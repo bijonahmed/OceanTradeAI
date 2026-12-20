@@ -14,7 +14,7 @@
                                     <LazyNuxtLink to="/admin/dashboard">Home</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/user/user-list">Back to List</LazyNuxtLink>
+                                    <LazyNuxtLink to="/usermanagement/userlist">Back to List</LazyNuxtLink>
                                 </li>
 
                             </ol>
@@ -228,7 +228,7 @@ const saveData = () => {
         .then((res) => {
             document.getElementById('formrest').reset();
             success_noti();
-            router.push('/user/user-list');
+            router.push('/usermanagement/userlist');
         }).catch(error => {
             if (error.response && error.response.status === 422) {
                 errors.value = error.response.data.errors;

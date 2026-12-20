@@ -256,25 +256,37 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #282c34;
+  background: linear-gradient(135deg, #111c3a 0%, #312e81 50%, #2563eb 100%);
 }
 
 .login {
-  width: 360px;
+  width: 380px;
   height: min-content;
-  padding: 20px;
+  padding: 24px;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+}
+
+.login .btn-dark {
+  background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+  border: 0;
   border-radius: 8px;
-  /* background: green; */
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.login .btn-dark:hover {
+  background: linear-gradient(135deg, #4338ca 0%, #1d4ed8 100%);
 }
 
 .img {
   width: 50px;
   height: 50px;
   cursor: pointer;
+  color: #4f46e5;
 }
 
 .img:hover {
-  color: rgb(0, 0, 255);
+  color: #2563eb;
 }
 
 .login h1 {

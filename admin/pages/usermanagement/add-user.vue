@@ -228,7 +228,13 @@ const saveData = () => {
         .then((res) => {
             document.getElementById('formrest').reset();
             success_noti();
-            router.push('/user/user-list');
+            // Land on the list that matches the role that was just created,
+            // so creating an Agent doesn't drop you on the User list.
+            const listByRole = {
+                1: '/usermanagement/superadmin-list',
+                4: '/usermanagement/agent-list',
+            };
+            router.push(listByRole[role_id] || '/usermanagement/userlist');
         }).catch(error => {
             if (error.response && error.response.status === 422) {
                 errors.value = error.response.data.errors;

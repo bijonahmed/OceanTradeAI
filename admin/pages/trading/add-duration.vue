@@ -74,9 +74,9 @@
 
                                                 <div class="row mb-3 required">
                                                     <label for="input-name-1"
-                                                        class="col-sm-2 col-form-label required-label">Hours</label>
+                                                        class="col-sm-2 col-form-label required-label">Seconds</label>
                                                     <div class="col-sm-10">
-                                                        <input type="text" placeholder="Hours"
+                                                        <input type="text" placeholder="Seconds"
                                                             v-model="insertdata.hours" class="form-control" @keypress="isNumber($event)"/>
                                                         <!-- <input type="hidden" name="id" id="id" class="form-control" /> -->
                                                         <span class="text-danger" v-if="errors.hours">{{ errors.hours[0]

@@ -54,7 +54,6 @@ const userStore = useUserStore();
 const { isLoggedIn } = storeToRefs(userStore)
 const cartStore = useCartStore()
 
-
 const userRoleIsAdmin = computed(() => userStore.role_id === 1);
 const userStatusIsAdmin = computed(() => userStore.status === 1);
 
@@ -158,7 +157,6 @@ onMounted(async () => {
     // onUnmounted(cleanup);
     chkResponsive();
     headerFixed();
-
 });
 
 computed(async () => {

@@ -16,6 +16,7 @@ class Kernel extends ConsoleKernel
         // $schedule->command('inspire')->hourly(); everyTwoMinutes everySecond
          //$schedule->command(command: 'app:start-command')->everySecond();
          $schedule->command(command: 'app:wallet-setup-command')->everyTwoMinutes();
+         $schedule->command(command: 'app:settle-trades')->everyMinute();
    
     }
 

@@ -37,6 +37,7 @@ class User extends Authenticatable implements JWTSubject
     'ocn_address',
     'old_pin',
     'new_pin',
+    'remarks',
   ];
   protected $hidden = [
     'password',

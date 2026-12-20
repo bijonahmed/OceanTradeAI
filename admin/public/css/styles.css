@@ -4,7 +4,8 @@
 }
 
 :root {
-  --color-primary: red;
+  /* Was red; used for the selected sidebar link and nav pills. */
+  --color-primary: #0d6efd;
 }
 
 body {}

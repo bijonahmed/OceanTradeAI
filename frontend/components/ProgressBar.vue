@@ -104,7 +104,7 @@
   }
   
   .countdown {
-    font-size: 24px;
+    font-size: 18px;
     margin-top: 20px;
   }
   

@@ -136,8 +136,10 @@ class BalanceController extends Controller
         $user_id = $userid;
         $row                    = User::find($user_id);
         $deposit                = Deposit::where('user_id', $user_id)->where('status', 1)->sum('deposit_amount');
-        $withdraw_usdt          = Withdraw::where('user_id', $user_id)->where('status', 1)->sum('usd_amount');
-        $withdraw_uic           = Withdraw::where('user_id', $user_id)->where('status', 1)->sum('uic_amount');
+        // The withdraw table stores the amount in `withdrawal_amount`; it has no
+        // usd_amount / uic_amount columns, and every request is USDT (TRC20).
+        $withdraw_usdt          = Withdraw::where('user_id', $user_id)->where('status', 1)->sum('withdrawal_amount');
+        $withdraw_uic           = 0;
         $reciv_usdt_amount      = SendReceived::where('receiver_user_id', $user_id)->where('wallet_type', 2)->sum('amount');
         $usdtAmount             = SendReceived::where('user_id', $user_id)->where('wallet_type', 2)->sum('amount');
 

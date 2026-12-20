@@ -79,6 +79,16 @@
                                         </div>
                                     </div>
 
+                                    <div class="row mb-3">
+                                        <label for="remarks" class="col-sm-3 col-form-label">Remarks</label>
+                                        <div class="col-sm-9">
+                                            <textarea class="form-control remarks" v-model="insertdata.remarks"
+                                                id="remarks" rows="3" placeholder="Remarks"></textarea>
+                                            <span class="text-danger" v-if="errors.remarks">{{ errors.remarks[0] }}</span>
+                                        </div>
+                                    </div>
+
+
 
                                     <div class="row mb-3">
                                         <label for="inputPhoneNo2" class="col-sm-3 col-form-label">KYC </label>
@@ -279,6 +289,7 @@ const insertdata = reactive({
     doc_file: '',
     password_confirmation: '',
     status: 1,
+    remarks: '',
 });
 
 const changePass = reactive({
@@ -313,6 +324,7 @@ const checkRow = () => {
         insertdata.addres = response.data.data.address;
         insertdata.email = response.data.data.email;
         insertdata.status = response.data.data.status;
+        insertdata.remarks = response.data.data.remarks || '';
         previewUrl.value = response.data.dataImg;
     });
 };
@@ -384,6 +396,7 @@ const saveData = () => {
     formData.append('phone', insertdata.phone);
     formData.append('addres', insertdata.addres);
     formData.append('status', insertdata.status);
+    formData.append('remarks', insertdata.remarks);
     formData.append('password', insertdata.password);
     formData.append('password_confirmation', insertdata.password_confirmation);
 

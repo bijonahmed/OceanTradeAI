@@ -8,7 +8,7 @@
                 <div class="d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center">
                         <div class="">
-                            <h5 class="coin-name">You have {{ count }} notifications</h5>
+                            <h5 class="coin-name">{{ `You have ${count} notifications` }}</h5>
                         </div>
                     </div>
                     <div>

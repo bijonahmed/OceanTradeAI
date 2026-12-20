@@ -21,5 +21,12 @@ class MiningHistory extends Authenticatable
         'mining_category_id',
         'boost_boot_setting_id',
         'entry_by',
+        'claimed_at',
+        'reward_amount',
+    ];
+
+    protected $casts = [
+        'claimed_at'    => 'datetime',
+        'reward_amount' => 'decimal:8',
     ];
 }

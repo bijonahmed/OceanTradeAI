@@ -1,6 +1,6 @@
 <template>
     <div class="dashboard show">
-        <title>Payment</title>
+        <title>Trade Complete</title>
 
         <DashboardSidebar />
         <div class="dashboard_main_content">
@@ -13,7 +13,7 @@
     </center>
                 <div class="dashboard__main">
                     <br/>
-                   <h2><center>Has been successfully buy.</center></h2>
+                   <h2><center>Trade completed successfully!</center></h2>
                 </div>
             </div>
         </div>

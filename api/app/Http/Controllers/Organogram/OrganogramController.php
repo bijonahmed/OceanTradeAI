@@ -18,8 +18,7 @@ class OrganogramController extends Controller
     public function __construct()
     {
         $this->middleware('auth:api');
-        $id = auth('api')->user();
-        $user = User::find($id->id);
+        $user = $this->apiUser();
         $this->userid = $user->id;
     }
     public function saveLevel(Request $request)

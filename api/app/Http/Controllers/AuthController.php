@@ -98,6 +98,12 @@ class AuthController extends Controller
     {
         $setting = Setting::find(1);
         $checkInviteUser  = User::where('inviteCode', $inviteCode)->first();
+
+        // No matching referrer (empty / invalid invite code) — nothing to pay out.
+        if (!$checkInviteUser) {
+            return;
+        }
+
         $firstLeveluserId = $checkInviteUser->id;
         if ($checkInviteUser) {
             $firstLeveluserId = $checkInviteUser->id;
@@ -159,7 +165,7 @@ class AuthController extends Controller
             'role_id'             => 2,
             'available_balance'   => !empty($setting->register_bonus) ? $setting->register_bonus : 0,
             'register_bonus'      => !empty($setting->register_bonus) ? $setting->register_bonus : 0,
-            'ref_id'              => $user->id,
+            'ref_id'              => $user?->id,
             'status'              => 1,
             'register_ip'         => $request->ip(),
           //  'otp'                 => $request->otp,
@@ -229,12 +235,29 @@ class AuthController extends Controller
     }
     public function logout()
     {
-        auth()->guard('api')->logout();
+        // Never let a stale/expired/blacklisted token turn the sign-out into a
+        // 500 — the local session is dropped by the frontend either way.
+        try {
+            auth()->guard('api')->logout();
+        } catch (\Throwable $e) {
+            // Token already invalidated or unreadable: nothing left to revoke.
+        }
+
         return response()->json(['message' => 'Successfully logged out']);
     }
     public function refresh()
     {
-        return $this->respondWithToken($this->guard('api')->refresh());
+        try {
+            return $this->respondWithToken($this->guard('api')->refresh());
+        } catch (\Throwable $e) {
+            // Expired / invalid token: answer 401 like every other
+            // unauthenticated request instead of bubbling up a 500.
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated.',
+                'error'   => 'session_expired',
+            ], 401);
+        }
     }
     protected function respondWithToken($token)
     {
@@ -314,7 +337,7 @@ class AuthController extends Controller
 
     public function updateprofile(Request $request)
     {
-        $user               = auth('api')->user();
+        $user               = $this->apiUser();
         $authId             = $user->id;
 
         $validator          = Validator::make($request->all(), [
@@ -355,7 +378,7 @@ class AuthController extends Controller
     }
     public function showProfileData(Request $request)
     {
-        $data                 = auth('api')->user();
+        $data                 = $this->apiUser();
         $id                   = (int)$data->id;
         $row                  =  User::where('id', $id)->first();
         $res['email']         =  !empty($row->email)  ? $row->email : "";

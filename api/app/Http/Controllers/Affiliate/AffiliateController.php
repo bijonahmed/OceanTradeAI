@@ -8,6 +8,7 @@ use Auth;
 use Validator;
 use Helper;
 use App\Models\Holiday;
+use App\Models\AffiliateSetup;
 use App\Models\User;
 use App\Models\Manufactures;
 use App\Models\Brands;
@@ -23,15 +24,9 @@ class AffiliateController extends Controller
     protected $userid;
     public function __construct()
     {
-
-        $id = auth('api')->user();
-
         $this->middleware('auth:api');
-        $id = auth('api')->user();
-        if (!empty($id->id)) {
-            $user = User::find($id->id);
-            $this->userid = $user->id;
-        }
+        $user = $this->apiUser();
+        $this->userid = $user->id;
     }
 
     public function getLevelOneDetails(Request $request)
@@ -127,6 +122,54 @@ class AffiliateController extends Controller
             'level_data'  => $checkL1,
             'teamCount'   => count($checkL1),
             'usdt'        => 15400,
+        ]);
+    }
+
+    /**
+     * Generic level history for Level 1 ... Level N, where N is the deepest
+     * active level configured in affiliate_setup.
+     * Walks the referral tree down to the requested level and returns the
+     * members found there, with the same shape as getLevelOne/Two/ThreeDetails.
+     */
+    public function getLevelDetailsByLevel(Request $request)
+    {
+        $level            = (int) $request->input('level', 1);
+        // Never walk past the deepest level configured in affiliate_setup.
+        $level            = max(1, min(AffiliateSetup::maxActiveLevel(), $level));
+
+        $email            = $request->email;
+        $frmDate          = $request->frmDate;
+        $toDate           = $request->toDate;
+
+        // Descend the tree level - 1 times to reach the parents of this level.
+        $parentIds        = [$this->userid];
+        for ($depth = 1; $depth < $level; $depth++) {
+            $parentIds = User::whereIn('ref_id', $parentIds)->pluck('id')->toArray();
+            if (empty($parentIds)) {
+                break;
+            }
+        }
+
+        $query = User::whereIn('ref_id', $parentIds)->select('id', 'ocn_id', 'ocn_address', 'name', 'email', 'created_at', 'ref_id');
+
+        if ($email) {
+            $query->where('email', 'like', '%' . $email . '%');
+        }
+
+        if ($frmDate && $toDate) {
+            $query->whereBetween('created_at', [$frmDate, $toDate]);
+        } elseif ($frmDate) {
+            $query->where('created_at', '>=', $frmDate);
+        } elseif ($toDate) {
+            $query->where('created_at', '<=', $toDate);
+        }
+
+        $levelData = $query->get();
+        return response()->json([
+            'level_data'  => $levelData,
+            'teamCount'   => count($levelData),
+            'usdt'        => 15400,
+            'level'       => $level,
         ]);
     }
 

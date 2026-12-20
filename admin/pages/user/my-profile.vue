@@ -30,7 +30,7 @@
                         <div class="card card-primary card-outline">
                             <div class="card-body box-profile">
                                 <div class="text-center">
-                                    <img class="profile-user-img img-fluid img-circle" src="/dist/img/avatar5.png"
+                                    <img class="profile-user-img img-fluid img-circle" src="/images/avatar.png"
                                         alt="User profile picture">
                                 </div>
                                 <h3 class="profile-username text-center">{{ insertdata.name }}</h3>
@@ -313,7 +313,7 @@ const updateprofile = () => {
     axios.post('/auth/updateprofile', formData, { headers })
         .then((res) => {
             success_noti();
-            router.push('/user/user-list');
+            router.push('/usermanagement/userlist');
         }).catch(error => {
             if (error.response && error.response.status === 422) {
                 errors.value = error.response.data.errors;
@@ -335,7 +335,7 @@ const updatePass = () => {
     axios.post('/auth/updatePassword', formData, { headers })
         .then((res) => {
             success_noti();
-            router.push('/user/user-list');
+            router.push('/usermanagement/userlist');
         }).catch(error => {
             if (error.response && error.response.status === 422) {
                 errors.value = error.response.data.errors;

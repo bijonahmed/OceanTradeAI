@@ -23,15 +23,9 @@ class BrandsController extends Controller
     protected $userid;
     public function __construct()
     {
-
-        $id = auth('api')->user();
-
         $this->middleware('auth:api');
-        $id = auth('api')->user();
-        if (!empty($id->id)) {
-            $user = User::find($id->id);
-            $this->userid = $user->id;
-        }
+        $user = $this->apiUser();
+        $this->userid = $user->id;
     }
 
     public function save(Request $request)

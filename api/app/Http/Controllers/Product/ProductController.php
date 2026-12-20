@@ -189,6 +189,24 @@ class ProductController extends Controller
         $data['total_users']    = User::where('role_id', 2)->where('status', 1)->count();
         $data['total_products'] = Product::where('status', 1)->count();
 
+        // User registrations per day for the last 30 days (oldest first).
+        $start = \Carbon\Carbon::today()->subDays(29)->toDateString();
+        $rows = User::where('role_id', 2)
+            ->where('created_at', '>=', $start . ' 00:00:00')
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+            ->groupBy('day')
+            ->pluck('total', 'day');
+
+        $registrations = [];
+        for ($i = 0; $i < 30; $i++) {
+            $day = \Carbon\Carbon::parse($start)->addDays($i)->toDateString();
+            $registrations[] = [
+                'date'  => $day,
+                'count' => (int) ($rows[$day] ?? 0),
+            ];
+        }
+        $data['user_registrations'] = $registrations;
+
         return response()->json($data);
     }
 

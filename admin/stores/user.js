@@ -44,16 +44,29 @@ export const useUserStore = defineStore("user", {
 
     async getUser() {
       let res = await $axios.post("/auth/me");
-      this.$state.id = res.data.data.id;
-      this.$state.full_name = res.data.data.full_name;
-      this.$state.email = res.data.data.email;
-      this.$state.role_id = res.data.data.role_id;
+      const data = res.data?.data ?? res.data ?? {};
+      this.$state.id = data.id ?? this.$state.id;
+      this.$state.full_name = data.full_name ?? data.name ?? this.$state.full_name;
+      this.$state.email = data.email ?? this.$state.email;
+      this.$state.role_id = data.role_id ?? this.$state.role_id;
+      this.$state.status = data.status ?? this.$state.status ?? 1;
       this.$state.isLoggedIn = true;
     },
 
     async logout() {
-      await $axios.post("/auth/logout");
-      this.resetState();
+      try {
+        await $axios.post("/auth/logout");
+      } catch (error) {
+        // The token can already be expired or blacklisted. The local
+        // session must still be cleared so the user is logged out.
+      } finally {
+        if (process.client) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("userrole");
+          delete $axios.defaults.headers.common["Authorization"];
+        }
+        this.resetState();
+      }
     },
 
     resetState() {
@@ -61,6 +74,8 @@ export const useUserStore = defineStore("user", {
       this.$state.full_name = "";
       this.$state.email = "";
       this.$state.api_token = "";
+      this.$state.role_id = "";
+      this.$state.status = "";
       this.$state.isLoggedIn = false;
     },
   },

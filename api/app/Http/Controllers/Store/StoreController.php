@@ -122,9 +122,9 @@ class StoreController extends Controller
 
             $chkInviteUser  = User::where('id', $chkUsersData->ref_id)->select('name', 'phone_number', 'email', 'ref_id', 'id')->first();
 
-            $inviteData['id']       = !empty($chkInviteUser->id) ? $chkInviteUser->id : "";
-            $inviteData['name']     = !empty($chkInviteUser->name) ? $chkInviteUser->name : "";
-            $inviteData['email']    = !empty($chkInviteUser->email) ? $chkInviteUser->email : "";
+            $inviteData['id']       = ($chkInviteUser && !empty($chkInviteUser->id)) ? $chkInviteUser->id : "";
+            $inviteData['name']     = ($chkInviteUser && !empty($chkInviteUser->name)) ? $chkInviteUser->name : "";
+            $inviteData['email']    = ($chkInviteUser && !empty($chkInviteUser->email)) ? $chkInviteUser->email : "";
 
             $active_stores  = MystoreHistory::where('user_id', $chkUsersData->id)->get();
             //   dd($active_stores);

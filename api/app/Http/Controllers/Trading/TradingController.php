@@ -32,8 +32,7 @@ class TradingController extends Controller
     public function __construct()
     {
         $this->middleware('auth:api');
-        $id = auth('api')->user();
-        $user = User::find($id->id);
+        $user = $this->apiUser();
         $this->userid = $user->id;
         $this->name = $user->name;
     }
@@ -124,30 +123,43 @@ class TradingController extends Controller
         }
     }
 
+    /**
+     * Mark trades as completed when their end time has passed.
+     */
+    private function settleCompletedTrades($userId = null)
+    {
+        $customTimeZone = 'Asia/Dhaka';
+        $now            = Carbon::now($customTimeZone)->format('Y-m-d H:i:s');
+
+        $query = Trade::where('status', 0)
+            ->whereNotNull('end_datetime')
+            ->where('end_datetime', '<=', $now);
+
+        if ($userId !== null) {
+            $query->where('user_id', $userId);
+        }
+
+        $query->update([
+            'status'           => 1,
+            'return_amount'    => DB::raw('tradeAmount + net_profit'),
+            'request_datetime' => $now,
+            'updated_at'       => $now,
+        ]);
+    }
+
     public function allTradingHistoryData()
     {
         try {
+            // Complete any trade whose end time has passed before returning the list.
+            $this->settleCompletedTrades($this->userid);
+
             $history = Trade::where('user_id', $this->userid)
                 ->join('trading_category', 'trade.category_id', '=', 'trading_category.id')
                 ->join('trading_subcategory', 'trade.subcategory_id', '=', 'trading_subcategory.id')
                 ->orderBy('id', 'desc')
                 ->select('trade.*', 'trading_category.name as category_name', 'trading_subcategory.name as subcategory_name')
                 ->get();
-            $customTimeZone = 'Asia/Dhaka';
-            $currentTime    = Carbon::now($customTimeZone);
-            // Format the datetime as needed
-            $realtimeUpdate = $currentTime->format('Y-m-d H:i:s');
-            
-            foreach ($history as $trade) {
-                if ($trade->request_datetime >= $realtimeUpdate) {
-                    $trade->request_datetime = $realtimeUpdate;
-                    $trade->save();
-                }
-            }
-            // foreach ($history as $trade) {
-            //     $trade->request_datetime = $realtimeUpdate;
-            //     $trade->save();
-            // }
+
             $response = [
                 'data'    => $history,
                 'message' => 'success'
@@ -184,10 +196,17 @@ class TradingController extends Controller
         $tradeID = $userId; // Assuming $userId is the tradeID
         $hash    = md5(time()); // Generate MD5 hash
 
+        // Duration is stored in seconds (trading_duration.hours keeps the value in seconds).
+        $durationSeconds = (int) ($request->durationSeconds ?? $request->durationHours ?? 0);
+        if ($durationSeconds <= 0) {
+            $durationRow     = TradingDuration::find($request->durationId);
+            $durationSeconds = $durationRow ? (int) $durationRow->hours : 0;
+        }
+
         $customTimeZone = 'Asia/Dhaka';
         $currentTime    = Carbon::now($customTimeZone);
         $endTime        = Carbon::now($customTimeZone);
-        $endTime->addHours($request->durationHours);
+        $endTime->addSeconds($durationSeconds);
         // Format the datetime as needed
         $start_datetime    = $currentTime->format('Y-m-d H:i:s');
         $end_datetime      = $endTime->format('Y-m-d H:i:s');
@@ -203,7 +222,7 @@ class TradingController extends Controller
             'subcategory_id'       => $request->subcategory_id,
             'durationId'           => $request->durationId,
             'durationDay'          => $request->durationDay,
-            'durationHours'        => $request->durationHours,
+            'durationHours'        => $durationSeconds,
             'durationPercentage'   => $request->percentage,
             'estProfit'            => $request->estProfit,
             'tradeAmount'          => $request->tradingAmount,
@@ -809,6 +828,9 @@ class TradingController extends Controller
 
         $udata['request_datetime'] = $realtimeUpdate;
         Trade::where('id', 1)->update($udata);
+
+        // Mark all trades whose end time has passed as completed.
+        $this->settleCompletedTrades();
 
         // Check if filter dates are provided
         if (!empty($filterFrmDate) && !empty($filterToDate)) {

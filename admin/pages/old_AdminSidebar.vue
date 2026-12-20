@@ -1,7 +1,7 @@
 <template>
 	<aside class="main-sidebar sidebar-dark-primary elevation-4">
 		<LazyNuxtLink to="/admin/dashboard" class="brand-link">
-			<img src="/dist/img/AdminLTELogo.png" alt="AdminLTE Logo" class="brand-image img-circle elevation-3"
+			<img src="~/assets/images/logo-img.png" alt="AdminLTE Logo" class="brand-image img-circle elevation-3"
 				style="opacity: .8">
 			<span class="brand-text font-weight-light">FutureGenIT</span>
 		</LazyNuxtLink>
@@ -114,7 +114,7 @@ const menuItems = ref([
 		route: null,
 		children: [
 			{ label: 'User Role', icon: 'fa-circle', route: '/user/rule-list' },
-			{ label: 'System User List', icon: 'fa-circle', route: '/user/user-list' },
+			{ label: 'System User List', icon: 'fa-circle', route: '/usermanagement/userlist' },
 			{ label: 'Partner List', icon: 'fa-circle', route: '/user/partner-list' }
 		]
 	},

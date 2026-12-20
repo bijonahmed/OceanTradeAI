@@ -1,30 +1,26 @@
 <template>
-    <title>User List</title>
+    <title>Affiliate Setup</title>
     <div>
-        <div class="content-wrapper">
+       <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>User List</p>
+                            <p>Affiliate Setup</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
                                 <li class="breadcrumb-item">
-                                    <LazyNuxtLink to="/admin/dashboard">Home</LazyNuxtLink>
+                                    <LazyNuxtLink to="/admin/dashboard">Dashboard</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/user/useradd">New</LazyNuxtLink>
+                                    <LazyNuxtLink to="/setting/affiliate/add-affiliate-setup">New Level</LazyNuxtLink>
                                 </li>
                             </ol>
                         </div>
                     </div>
                 </div>
             </section>
-
-
-
-           
 
             <section class="content">
                 <div class="container-fluid">
@@ -33,11 +29,12 @@
                             <div class="row">
                                 <div class="col-lg-8 col-md-8 col-sm-12 mb-2">
                                     <input type="text" v-model="searchQuery" class="form-control"
-                                        placeholder="Search email.." />
+                                        placeholder="Search by level or name" @keyup.enter="filterData" />
                                 </div>
 
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
                                     <select v-model="selectedFilter" class="form-control" @change="filterData">
+                                        <option value="0,1">All</option>
                                         <option value="1">Active</option>
                                         <option value="0">Inactive</option>
                                     </select>
@@ -56,52 +53,40 @@
                                 </div>
                                 <div class="card-body">
                                     <div>
-                                        <center>
-                <button @click="logoutUsers" class="btn btn-primary">
-                    logoutAllUsers
-                </button>
-            </center>
+
                                         <table class="table w-100 table-wrapper">
                                             <thead>
                                                 <tr>
-                                                    <th>Role</th>
-                                                    <th>Name</th>
-                                                    <th>Email</th>
-                                                    <th>Phone</th>
-                                                    <th>Password</th>
-                                                    <th class="text-center">Status</th>
+                                                    <th class="text-left">Level</th>
+                                                    <th class="text-left">Trade Profit Comm.</th>
                                                     <th class="text-center">Action</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 <tr v-for="item in productdata" :key="item.id">
-                                                    <td>{{ item.rulename }}</td>
-                                                    <td>{{ item.name }}</td>
-                                                    <td>{{ item.email }}</td>
-                                                    <td>{{ item.phone_number }}</td>
-                                                    <td>{{ item.show_password }}</td>
+                                                    <td class="text-left">{{ item.level }}</td>
+                                                    <td class="text-left">{{ item.trade_profit_comission }}%</td>
                                                     <td class="text-center">
-                                                        <span v-if="(item.status == 1)"> Active </span>
-                                                        <span v-else> Inactive </span>
+                                                        <button type="button" title="Edit"
+                                                            class="btn btn-sm btn-outline-primary mr-1"
+                                                            @click="edit(item.id)">
+                                                            <i class="fas fa-edit"></i> Edit
+                                                        </button>
+                                                        <!-- <button type="button" title="Delete"
+                                                            class="btn btn-sm btn-outline-danger"
+                                                            @click="deleteRow(item.id)">
+                                                            <i class="fas fa-trash"></i> Delete
+                                                        </button> -->
                                                     </td>
-                                                    <td>
-                                                        <center>
-                                                            <button type="button"><i class="fas fa-edit"
-                                                                    @click="edit(item.id)"></i></button>
-                                                            <button type="button"><i class="fas fa-key"
-                                                                    @click="changePass(item.id)"></i></button>
-                                                        </center>
-                                                    </td>
+                                                </tr>
+                                                <tr v-if="productdata.length === 0 && !loading">
+                                                    <td colspan="3" class="text-center">No record found</td>
                                                 </tr>
                                             </tbody>
                                             <tfoot>
                                                 <tr>
-                                                    <th>Role</th>
-                                                    <th>Name</th>
-                                                    <th>Email</th>
-                                                    <th>Phone</th>
-                                                    <th>Password</th>
-                                                    <th class="text-center">Status</th>
+                                                    <th class="text-left">Level</th>
+                                                    <th class="text-left">Trade Profit Comm.</th>
                                                     <th class="text-center">Action</th>
                                                 </tr>
                                             </tfoot>
@@ -133,15 +118,16 @@
         </div>
     </div>
 </template>
-
 <script setup>
 import { ref, watch, onMounted } from "vue";
 import axios from "axios";
+import Swal from "sweetalert2";
+
 definePageMeta({
     middleware: 'is-logged-out',
-    title: 'Profile' // Set your desired page title here
-
+    title: 'Affiliate Setup'
 })
+
 const router = useRouter();
 const loading = ref(false);
 const currentPage = ref(1);
@@ -149,18 +135,18 @@ const pageSize = 10;
 const totalRecords = ref(0);
 const totalPages = ref(0);
 const productdata = ref([]);
-const searchQuery = ref(""); // Add a ref for the search query
-const selectedFilter = ref(1); // Add a ref for the search query
+const searchQuery = ref("");
+const selectedFilter = ref('0,1');
 
 const fetchData = async (page) => {
     try {
         loading.value = true;
-        const response = await axios.get(`/user/allUsers`, {
+        const response = await axios.get(`/affiliate/affiliateSetupList`, {
             params: {
                 page: page,
                 pageSize: pageSize,
-                searchQuery: searchQuery.value, // Pass the search query parameter
-                selectedFilter: selectedFilter.value, // Pass the search query parameter
+                searchQuery: searchQuery.value,
+                selectedFilter: selectedFilter.value,
             },
         });
         productdata.value = response.data.data;
@@ -168,7 +154,7 @@ const fetchData = async (page) => {
         totalPages.value = response.data.total_pages;
         currentPage.value = response.data.current_page;
     } catch (error) {
-        // Handle error
+        console.error("An error occurred:", error);
     } finally {
         loading.value = false;
     }
@@ -178,89 +164,47 @@ onMounted(() => {
     fetchData(currentPage.value);
 });
 
-// Watch for changes in current page and fetch data accordingly
 watch(currentPage, (newPage) => {
     fetchData(newPage);
 });
 
-// Define a method to handle editing
 const edit = (id) => {
-
     router.push({
-        path: '/user/useredit',
+        path: '/setting/affiliate/edit-affiliate-setup',
         query: {
             parameter: id
         }
     });
-    // Your logic for editing goes here
-    console.log('Editing item with id:', id);
 };
 
-
-
-
-const logoutUsers = () => {
-    const formData = new FormData();
-   
-
-    const headers = {
-        'Content-Type': 'multipart/form-data'
-    };
-    axios.post('/api/logout/all', formData, { headers })
-        .then((res) => {
-            document.getElementById('formrest').reset();
-           // success_noti();
-           // router.push('/user/rule-list');
-        }).catch(error => {
-            if (error.response && error.response.status === 422) {
-                errors.value = error.response.data.errors;
-            } else {
-                // Handle other types of errors here
-                console.error('An error occurred:', error);
+const deleteRow = (id) => {
+    Swal.fire({
+        title: "Are you sure?",
+        text: "You won't be able to revert this!",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33",
+        confirmButtonText: "Yes, delete it!"
+    }).then(async (result) => {
+        if (result.isConfirmed) {
+            try {
+                await axios.get(`/affiliate/deleteAffiliateSetup/${id}`);
+                Swal.fire({
+                    title: "Deleted!",
+                    text: "Your record has been deleted.",
+                    icon: "success"
+                });
+                filterData();
+            } catch (error) {
+                Swal.fire("Error", "Could not delete this level.", "error");
             }
-        });
-};
-
-
-
-
-
-
-
-
-// Define a method to handle editing
-const changePass = (id) => {
-
-    router.push({
-        path: '/user/changePassword',
-        query: {
-            parameter: id
         }
     });
-    // Your logic for editing goes here
-    console.log('Change Password id:', id);
-};
- 
-// Define a method to handle deleting
-const deleteProduct = (id) => {
-    // Your logic for deleting goes here
-    console.log('Deleting item with id:', id);
 };
 
-// Define a method to handle previewing
-const preview = (id) => {
-    router.push({
-        path: '/products/preview',
-        query: {
-            parameter: id
-        }
-    });
-    console.log('Previewing item with id:', id);
-};
-
-// Compute the range of displayed pages
 const displayedPages = computed(() => {
-    const maxDisplayedPages = 10; // Maximum number of displayed pages
+    const maxDisplayedPages = 10;
     const startPage = Math.max(
         1,
         currentPage.value - Math.floor(maxDisplayedPages / 2)
@@ -276,7 +220,7 @@ const displayedPages = computed(() => {
 });
 
 const filterData = () => {
-    fetchData(1); // Reset to first page when search query changes
+    fetchData(1);
 };
 </script>
 
@@ -312,22 +256,16 @@ const filterData = () => {
     padding: 0.5rem;
 }
 
-.btnSize {
-    font-size: 12px;
-    padding: 3px;
-}
-
 /* Table */
 .table-wrapper {
     width: 100%;
-    /* max-width: 500px; */
     overflow-x: auto;
 }
 
 .table td,
 .table th {
-    padding: .2rem;
-    vertical-align: top;
+    padding: .4rem;
+    vertical-align: middle;
     border-top: 1px solid #dae2ea;
 }
 
@@ -338,11 +276,12 @@ table {
 
 th,
 td {
-    padding: 1px;
+    padding: 4px;
     text-align: left;
     border-bottom: 1px solid #ddd;
 }
 
 tr:hover {
     background-color: rgb(221, 221, 221);
-}</style>
+}
+</style>

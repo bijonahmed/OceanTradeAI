@@ -29,6 +29,9 @@ export default defineNuxtConfig({
     payloadExtraction: true,
   },
   //css: ["~/assets/css/main.css"],
+  // Global styles (not page scoped) — iOS style alert library used by
+  // ~/composables/useIosAlert.js
+  css: ["~/assets/css/ios-alert.css"],
 
   // postcss: {
   //   plugins: {
@@ -55,6 +58,16 @@ export default defineNuxtConfig({
     "@vite-pwa/nuxt",
   ],
   pwa: {
+    // Take a new build into use on the next page load, so an upload never
+    // keeps showing the old design.
+    registerType: "autoUpdate",
+    workbox: {
+      // Never serve the HTML shell from the cache: the server always has the
+      // newest index.html.
+      navigateFallback: null,
+      cleanupOutdatedCaches: true,
+      globPatterns: ["**/*.{js,css,png,svg,ico,webmanifest}"],
+    },
     manifest: {
       name: "UIC",
       short_name: "UIC",
@@ -74,7 +87,7 @@ export default defineNuxtConfig({
       ],
     },
     devOptions: {
-      enabled: true,
+      enabled: false,
       type: "module",
     },
   },
@@ -90,6 +103,7 @@ export default defineNuxtConfig({
         { rel: "stylesheet", href: "/app/fontawsome/css/all.min.css",},
         { rel: "stylesheet", href: "/app/dist/aos.css" },
         { rel: "stylesheet", href: "/app/dist/app.css"},
+        { rel: "stylesheet", href: "/app/dist/design-system.css"},
         
      //'~/assets/css/global.css', 
       ],
@@ -100,9 +114,20 @@ export default defineNuxtConfig({
         { src:"/app/js/jquery.easing.js", type: "text/javascript",},
         { src:"/app/js/app.js", type: "text/javascript",},
         { src:"/app/js/count-down.js", type: "text/javascript",},
+        { src:"/app/js/aos.js", type: "text/javascript",},
         { src:"https://s3.tradingview.com/tv.js", type: "text/javascript",},
         { src:"https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js", type: "text/javascript",},
         //{ src:"/app/js/mouse.js", type: "text/javascript",}
+        // The home page styles depend on body.home-nft. Set the class before the
+        // app bundle runs, so the design is correct even on a slow host.
+        {
+          tagPosition: "bodyClose",
+          type: "text/javascript",
+          innerHTML:
+            "(function(){var p=location.pathname.replace(/\\/index\\.html$/,'/');" +
+            "if(p==='/'||p===''){document.body.classList.add('home-nft','header-fixed');" +
+            "document.body.setAttribute('data-magic-cursor','show');}})();",
+        },
         
       ],
     },

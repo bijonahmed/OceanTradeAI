@@ -1,5 +1,33 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 
+const env = (globalThis as typeof globalThis & {
+  process?: { env?: Record<string, string | undefined> };
+}).process?.env ?? {};
+
+// ---------------------------------------------------------------------------
+// API base URL — the single source of truth for every axios call.
+//
+//   1. NUXT_PUBLIC_BASE_URL  explicit override. Read here at build time and
+//                            applied again by Nuxt at runtime, so one env var
+//                            changes the API without rebuilding.
+//   2. NODE_ENV              "production" (what `nuxt build` sets) -> live API,
+//                            anything else (i.e. `nuxt dev`) -> local API.
+//
+// plugins/axios.js consumes runtimeConfig.public.baseURL; before this it kept
+// its own private copy of the same ternary, which is why editing this file
+// never changed where requests actually went.
+// ---------------------------------------------------------------------------
+const LOCAL_API_BASE_URL = "http://127.0.0.1:8000/api/";
+const LIVE_API_BASE_URL = "https://apiocn.eduzenship.com/api/";
+
+const apiBaseURL =
+  env.NUXT_PUBLIC_BASE_URL ||
+  (env.NODE_ENV === "production" ? LIVE_API_BASE_URL : LOCAL_API_BASE_URL);
+
+console.log(
+  `[nuxt.config] NODE_ENV=${env.NODE_ENV ?? "(unset)"} -> API ${apiBaseURL}`
+);
+
 export default defineNuxtConfig({
     ssr: false,
   router: {
@@ -10,7 +38,10 @@ export default defineNuxtConfig({
  
   runtimeConfig: {
     public: {
-      baseURL: process.env.NODE_ENV === "production" ? "https://apiocn.eduzenship.com/api/" : "http://127.0.0.1:8000/api/",
+      baseURL: apiBaseURL,
+      // Public site domain used for invite links. Set NUXT_PUBLIC_SITE_URL
+      // in .env, otherwise the link uses the current browser domain.
+      siteURL: env.NUXT_PUBLIC_SITE_URL || "",
     },
   },
   pages: true,
@@ -59,7 +90,7 @@ export default defineNuxtConfig({
       ],
     },
     devOptions: {
-      enabled: true,
+      enabled: false,
       type: "module",
     },
   },
@@ -84,6 +115,8 @@ export default defineNuxtConfig({
         { rel: "stylesheet", href: "/plugins/summernote/summernote-bs4.min.css" },
         { rel: "stylesheet", href: "/plugins/toastr/toastr.min.css" },
         { rel: "stylesheet", href: "/css/styles.css" },
+        // Global colour theme for every admin page (load after styles.css).
+        { rel: "stylesheet", href: "/css/theme.css" },
         { rel: "stylesheet", href: "https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css" },
  
         
@@ -95,7 +128,7 @@ export default defineNuxtConfig({
         { src: "/plugins/jquery-ui/jquery-ui.min.js", type: "text/javascript"},
         { src: "/plugins/bootstrap/js/bootstrap.bundle.min.js",type: "text/javascript" },
         { src: "/plugins/chart.js/Chart.min.js",type: "text/javascript" },
-       // { src: "/plugins/sparklines/sparkline.js",type: "text/javascript" },
+               // { src: "/plugins/sparklines/sparkline.js",type: "text/javascript" },
         { src: "/plugins/jqvmap/jquery.vmap.min.js",type: "text/javascript" },
         { src: "/plugins/jqvmap/maps/jquery.vmap.usa.js",type: "text/javascript" },
         { src: "/plugins/jquery-knob/jquery.knob.min.js",type: "text/javascript"},
@@ -106,7 +139,7 @@ export default defineNuxtConfig({
         { src: "/plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js",type: "text/javascript" },
         // { src: "/dist/js/adminlte2167.js?v=3.2.0",type: "text/javascript" },
         { src: "/dist/js/adminlte.js",type: "text/javascript" },
-        { src: "/dist/js/pages/dashboard.js",type: "text/javascript" },
+        // { src: "/dist/js/pages/dashboard.js",type: "text/javascript" },
         { src: "/plugins/toastr/toastr.min.js",type: "text/javascript" },
         { src: "https://unpkg.com/sweetalert/dist/sweetalert.min.js",type: "text/javascript" },
         { src: "https://cdn.tiny.cloud/1/qagffr3pkuv17a8on1afax661irst1hbr4e6tbv888sz91jc/tinymce/6/tinymce.min.js",type: "text/javascript" },
@@ -114,3 +147,26 @@ export default defineNuxtConfig({
     },
   },
 });
+function defineNuxtConfig(arg0: {
+  ssr: boolean; router: { options: { hashMode: boolean; }; }; runtimeConfig: {
+    public: {
+      baseURL: string;
+      // Public site domain used for invite links. Set NUXT_PUBLIC_SITE_URL
+      // in .env, otherwise the link uses the current browser domain.
+      siteURL: any;
+    };
+  }; pages: boolean; devtools: { enabled: boolean; }; experimental: { payloadExtraction: boolean; };
+  //css: ["~/assets/css/main.css"],
+  postcss: { plugins: { tailwindcss: {}; autoprefixer: {}; }; }; plugins: string[]; modules: string[]; pwa: { manifest: { name: string; short_name: string; description: string; theme_color: string; icons: { src: string; sizes: string; type: string; }[]; }; devOptions: { enabled: boolean; type: string; }; }; app: {
+    head: {
+      charset: string; viewport: string;
+      // Add CSS file
+      link: { rel: string; href: string; }[];
+      // Add JavaScript file
+      script: { src: string; type: string; }[];
+    };
+  };
+}) {
+  return arg0;
+}
+

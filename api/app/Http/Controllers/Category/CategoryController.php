@@ -532,19 +532,33 @@ class CategoryController extends Controller
 
     public function getMiningMainCategorys()
     {
-
-        // $data = MiningCategory::where('status',1)->get();
-
         $categoryData = MiningCategory::where('status', 1)->get();
 
-        foreach ($categoryData as $v) {
-            $active_matching = MiningServicesBuyHistory::where('user_id', $this->userid)
-                ->where('mining_category_id', $v->id)->orderBy('created_at', 'desc')->first();
+        // One query for the whole list instead of one query per category.
+        // The old loop ran MiningServicesBuyHistory->first() for every row
+        // (N+1), which made this the slowest call on the pricing page.
+        // Rows come back newest-first, so the first row seen per category is
+        // that category's latest purchase - same rule as the old ->first().
+        $latestEndDateByCategory = [];
+        $buyRows = MiningServicesBuyHistory::where('user_id', $this->userid)
+            ->whereIn('mining_category_id', $categoryData->pluck('id')->all())
+            ->orderBy('created_at', 'desc')
+            ->get(['mining_category_id', 'end_date']);
 
+        foreach ($buyRows as $buyRow) {
+            $buyCategoryId = $buyRow->mining_category_id;
+            if (!array_key_exists($buyCategoryId, $latestEndDateByCategory)) {
+                $latestEndDateByCategory[$buyCategoryId] = $buyRow->end_date;
+            }
+        }
+
+        $today_date = date("Y-m-d");
+        $data = []; // always defined, even when no category exists yet
+        foreach ($categoryData as $v) {
             $enddate = null; // Default value if no active matching is found
-            $today_date = date("Y-m-d");
-            if ($active_matching && $active_matching->end_date >= $today_date) {
-                $enddate = $active_matching->end_date;
+            $activeEndDate = $latestEndDateByCategory[$v->id] ?? null;
+            if ($activeEndDate && $activeEndDate >= $today_date) {
+                $enddate = $activeEndDate;
             }
 
             $data[] = [

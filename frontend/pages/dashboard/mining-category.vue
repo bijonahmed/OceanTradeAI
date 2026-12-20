@@ -1,6 +1,6 @@
 <template>
     <div class="dashboard show">
-        <title>Pricing</title>
+        <title>Mining Category</title>
 
 
 
@@ -39,54 +39,54 @@
                         <div class="pricing_box">
                             <img src="assets/images/1.png" alt="" class="img-fluid">
                             <h1>Dolphin Digger</h1>
-                            <h4 class="price_">30 days</h4>
+                            <h4 class="price_">{{ `${30} Days` }}</h4>
                             <h4>$10.00</h4>
                             <ul class="options">
-                                <li>Save $0.00</li>
-                                <li>max mining $13</li>
-                                <li>max mining 1 hour</li>
+                                <li>{{ `Save ${'$0.00'}` }}</li>
+                                <li>{{ `Max Mining ${'$13'}` }}</li>
+                                <li>Max Time</li>
                                 <li>Live Support</li>
                             </ul>
                             <button class="btn-action-outline style-5" data-bs-toggle="modal"
-                                data-bs-target="#boostModal">purchase</button>
+                                data-bs-target="#boostModal">Purchase</button>
                         </div>
                         <div class="pricing_box">
                             <img src="assets/images/1.png" alt="" class="img-fluid">
                             <h1>Dolphin Digger</h1>
-                            <h4 class="price_">60 days</h4>
+                            <h4 class="price_">{{ `${60} Days` }}</h4>
                             <h4>$18.00</h4>
                             <ul class="options">
-                                <li>Save $2.00</li>
-                                <li>max mining $13</li>
-                                <li>max mining 1 hour</li>
+                                <li>{{ `Save ${'$2.00'}` }}</li>
+                                <li>{{ `Max Mining ${'$13'}` }}</li>
+                                <li>Max Time</li>
                                 <li>Live Support</li>
                             </ul>
                             <button class="btn-action-outline style-5" data-bs-toggle="modal"
-                                data-bs-target="#boostModal">purchase</button>
+                                data-bs-target="#boostModal">Purchase</button>
                         </div>
                         <div class="pricing_box">
                             <img src="assets/images/1.png" alt="" class="img-fluid">
                             <h1>Dolphin Digger</h1>
-                            <h4 class="price_">90 days</h4>
+                            <h4 class="price_">{{ `${90} Days` }}</h4>
                             <h4>$25.00</h4>
                             <ul class="options">
-                                <li>Save $5.00</li>
-                                <li>max mining $13</li>
-                                <li>max mining 1 hour</li>
+                                <li>{{ `Save ${'$5.00'}` }}</li>
+                                <li>{{ `Max Mining ${'$13'}` }}</li>
+                                <li>Max Time</li>
                                 <li>Live Support</li>
                             </ul>
                             <button class="btn-action-outline style-5" data-bs-toggle="modal"
-                                data-bs-target="#boostModal">purchase</button>
+                                data-bs-target="#boostModal">Purchase</button>
                         </div>
                         <div class="pricing_box">
                             <img src="assets/images/1.png" alt="" class="img-fluid">
                             <h1>Dolphin Digger</h1>
-                            <h4 class="price_">120 days</h4>
+                            <h4 class="price_">{{ `${120} Days` }}</h4>
                             <h4>$32.00</h4>
                             <ul class="options">
-                                <li>Save $8.00</li>
-                                <li>max mining $13</li>
-                                <li>max mining 1 hour</li>
+                                <li>{{ `Save ${'$8.00'}` }}</li>
+                                <li>{{ `Max Mining ${'$13'}` }}</li>
+                                <li>Max Time</li>
                                 <li>Live Support</li>
                             </ul>
                             <!-- <div class="mechine"> -->

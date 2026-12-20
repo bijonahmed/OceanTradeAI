@@ -7,7 +7,7 @@
                 <li><nuxt-link to="/"><i class="fab fa-pinterest"></i></nuxt-link></li>
                 <li><nuxt-link to="/"><i class="fab fa-instagram"></i></nuxt-link></li>
             </ul>
-            <p>Copyright © All Right Reserved</p>
+            <p>Copyright © All Rights Reserved</p>
         </div>
     </footer>
 </template>

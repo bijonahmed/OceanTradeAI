@@ -58,6 +58,6 @@ computed(async () => {
 <style>
 
 .menuli{
-	font-size: 25px; color: #1a6ca9; width: 100%;text-align: center;
+	font-size: 16px; color: #1a6ca9; width: 100%;text-align: center;
 }
 </style>

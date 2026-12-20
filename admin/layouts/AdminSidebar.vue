@@ -1,6 +1,10 @@
 <template>
   <!-- Main Sidebar Container -->
   <aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <!-- Brand Logo -->
+    <router-link to="/admin/dashboard" class="brand-link">
+      <span class="brand-text font-weight-light">OceanTradeAI</span>
+    </router-link>
     <!-- Sidebar -->
     <div class="sidebar">
       <!-- Sidebar Menu -->
@@ -10,18 +14,18 @@
       <nav class="mt-2">
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
           <li v-for="(menuItem, index) in menuItems" :key="index"
-            :class="{ 'nav-item': true, 'menu-open': menuItem.children }">
-            <router-link :to="menuItem.route ? menuItem.route : '#'" class="nav-link">
+            :class="{ 'nav-item': true, 'menu-open': !!menuItem.children }">
+            <router-link :to="menuItem.route ? menuItem.route : '#'" :class="['nav-link', { active: isItemActive(menuItem) }]">
               <i :class="'nav-icon fas ' + menuItem.icon"></i>
               <p>
                 {{ menuItem.label }}
-                <i v-if="menuItem.children" class="right fas fa-angle-left"></i>
+                <i v-if="menuItem.children" class="right fas fa-angle-down"></i>
               </p>
             </router-link>
 
             <ul v-if="menuItem.children" class="nav nav-treeview">
               <li v-for="(childItem, childIndex) in menuItem.children" :key="childIndex" class="nav-item">
-                <router-link :to="childItem.route" class="nav-link">
+                <router-link :to="childItem.route" :class="['nav-link', { active: route.path === childItem.route }]">
                   <p>{{ childItem.label }}</p>
                 </router-link>
               </li>
@@ -41,6 +45,11 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import axios from "axios";
 const router = useRouter();
+const route = useRoute();
+const isItemActive = (item) =>
+  item.route
+    ? route.path === item.route
+    : (item.children || []).some((child) => route.path === child.route);
 const isActive = ref(null);
 //const userStatusIsAdmin = computed(() => userStore.status === 1);
 const fetchData = async () => {
@@ -84,6 +93,7 @@ const menuItems = ref([
       //{ label: 'Partners Downline', icon: 'fa-circle', route: '/usermanagement/store-management' },
       { label: "Super Admin list", icon: "fa-circle", route: "/usermanagement/superadmin-list",},
       { label: "User list", icon: "fa-circle", route: "/usermanagement/userlist", },
+        { label: "Agent list", icon: "fa-circle", route: "/usermanagement/agent-list", },
       { label: 'Affiliate ', icon: 'fa-circle', route: '/usermanagement/affiliate' },
       // {
       //   label: "Admin list",
@@ -127,6 +137,15 @@ const menuItems = ref([
     ]
   },
   
+
+  {
+    label: "Affiliate Setup",
+    icon: "fa-user-friends",
+    badge: "",
+    open: false,
+    route: "/setting/affiliate/affiliate-setup-list",
+    children: null,
+  },
 
   //new menu
   {
@@ -211,6 +230,37 @@ const toggleMenu = (item) => {
 body:not(.layout-fixed) .main-sidebar {
   min-height: 100vh;
   position: fixed;
+}
+
+/* Let the sidebar menu scroll when it is taller than the screen */
+.sidebar {
+  height: calc(100% - 3.5rem);
+  overflow-y: auto;
+}
+
+.sidebar .nav-sidebar {
+  margin-bottom: 1rem;
+}
+
+/* 15px text for every menu item, main and sub items */
+.main-sidebar .nav-sidebar .nav-link,
+.main-sidebar .nav-sidebar .nav-link p {
+  font-size: 15px !important;
+}
+
+/* Menu icons follow the larger text */
+.main-sidebar .nav-sidebar .nav-icon {
+  font-size: 16px !important;
+}
+
+/* Brand logo matches the menu size */
+.main-sidebar .brand-text {
+  font-size: 15px !important;
+}
+
+/* Every sub menu stays open, so the full menu is always visible */
+.main-sidebar .nav-sidebar .nav-treeview {
+  display: block;
 }
 
 .disabled {

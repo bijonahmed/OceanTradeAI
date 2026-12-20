@@ -7,12 +7,12 @@
 @import '../bootstrap/css/bootstrap.min.css';
 @import '../../assets/style.css';
 @import 'aos.css';
-@import url("https://fonts.googleapis.com/css2?family=Zen+Dots&amp;display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&amp;display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Russo+One&amp;display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@600&amp;display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Rowdies:wght@700&amp;display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&amp;display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Zen+Dots&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Russo+One&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Rowdies:wght@700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap");
 
 * {
   margin: 0;
@@ -15244,6 +15244,74 @@ screen and (max-height: 300px) {
   align-items: center;
   margin-top: 10px;
   letter-spacing: 0px;
+}
+
+.timer-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  min-height: 34px;
+}
+
+.timer-loading p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 500;
+  background: linear-gradient(90deg, #f54097, #c004de, #3f26d9, #14d2c8, #f54097);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: timerTextShine 2.4s linear infinite;
+}
+
+/* Colourful spinner: a ring with many colours, not one flat colour */
+.timer-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #f54097, #c004de, #3f26d9, #14d2c8, #ffd166, #f54097);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation: timerSpin 0.9s linear infinite;
+  flex: 0 0 auto;
+}
+
+@keyframes timerSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes timerTextShine {
+  to { background-position: -300% 0; }
+}
+
+/* Colourful countdown bar under each machine timer */
+.sm_timer_bar {
+  width: 100%;
+  max-width: 170px;
+  height: 8px;
+  margin: 10px auto 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+
+.sm_timer_bar_fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #f54097, #c004de, #3f26d9, #14d2c8);
+  background-size: 200% 100%;
+  box-shadow: 0 0 10px rgba(192, 4, 222, 0.65);
+  animation: timerBarShine 3s linear infinite;
+  transition: width 1s linear;
+}
+
+@keyframes timerBarShine {
+  to { background-position: -200% 0; }
 }
 
 .sm_timer strong {

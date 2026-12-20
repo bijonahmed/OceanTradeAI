@@ -27,7 +27,7 @@
                         <tr v-for="(item, index) in formattedCart" :key="index">
                             <td>{{ item.name }}</td>
                             <td>{{ item.quantity }}</td>
-                            <td> <img :src="item.image" alt="Product Image" style="width: 50px; height: 50px;"></td>
+                            <td> <img :src="item.image" :alt="'Product Image'" style="width: 50px; height: 50px;"></td>
                             <td> <button @click="deleteProduct(item.id)">Delete</button></td>
                         </tr>
                     </tbody>

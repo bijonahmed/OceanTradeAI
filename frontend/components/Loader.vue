@@ -2,7 +2,7 @@
     <div>
         <div class="loader-container">
             <center class="loader-text">Loading...</center>
-            <img src="/loader.gif" alt="Loader" />
+            <img src="/loader.gif" :alt="'Loader'" />
         </div>
     </div>
 </template>

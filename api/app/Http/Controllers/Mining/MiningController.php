@@ -19,6 +19,7 @@ use App\Models\Deposit;
 use App\Models\MiningCategory;
 use App\Models\MiningCategoryDuration;
 use App\Models\MiningHistory;
+use App\Models\MiningProgress;
 use App\Models\MiningServicesBuyHistory;
 use App\Models\Mystore;
 use App\Models\PostCategory;
@@ -283,33 +284,12 @@ class MiningController extends Controller
 
     public function increastMiningCountdownBalance(Request $request)
     {
-        if (!empty($request->id)) {
-
-            // Find existing record
-            $existingRecord = UserMiningLog::where('user_id', $this->userid)
-                ->where('mining_cat_id', $request->id)
-                ->first();
-
-            // Prepare data to insert or update
-            $data = [
-                'user_id'       => $this->userid,
-                'mining_cat_id' => $request->id,
-                'ocn_balance'   => $request->number,
-            ];
-
-            if ($existingRecord) {
-                // Update existing record
-                UserMiningLog::where('id', $existingRecord->id)->update($data);
-            } else {
-                // Delete all existing records for the user_id and mining_cat_id combination
-                UserMiningLog::where('user_id', $this->userid)
-                    ->where('mining_cat_id', $request->id)
-                    ->delete();
-
-                // Insert new record
-                UserMiningLog::insert($data);
-            }
-        }
+        // Disabled: this old endpoint trusted an OCN amount sent by the browser.
+        // Mining rewards are now added only by claimMiningReward(), after the
+        // server checks the run owner, the end time and the claim state.
+        return response()->json([
+            'message' => 'Direct balance updates are disabled. Collect mining rewards from the mining page.',
+        ], 403);
     }
 
     public function getusdtBalance()
@@ -964,5 +944,472 @@ class MiningController extends Controller
             'data' => $row,
         ];
         return response()->json($response);
+    }
+
+    // Saved progress of the active mining run for the logged in user.
+    // Restores the bar after reload, logout or a new device.
+    public function getProgress(Request $request)
+    {
+        $customTimeZone   = 'Asia/Dhaka';
+        $now              = Carbon::now($customTimeZone);
+        $miningCategoryId = (int) $request->mining_category_id;
+
+        $run = MiningHistory::where('user_id', $this->userid)
+            ->where('mining_category_id', $miningCategoryId)
+            ->where('status', 1)
+            ->where('end_time', '>', $now->format('Y-m-d H:i:s'))
+            ->orderBy('id', 'desc')
+            ->first();
+
+        if (!$run) {
+            return response()->json([
+                'running'            => false,
+                'mining_history_id'  => null,
+                'progress_percent'   => 0,
+                'saved_percent'      => 0,
+                'server_time'        => $now->format('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $start = Carbon::parse($run->start_time, $customTimeZone);
+        $end   = Carbon::parse($run->end_time, $customTimeZone);
+        $total = $end->getTimestamp() - $start->getTimestamp();
+        $done  = $now->getTimestamp() - $start->getTimestamp();
+        $timePercent = $total > 0 ? min(100, max(0, ($done / $total) * 100)) : 0;
+
+        $row   = MiningProgress::where('user_id', $this->userid)
+            ->where('mining_history_id', $run->id)
+            ->first();
+        $saved = $row ? (float) $row->progress_percent : 0;
+
+        // Never move back: use the later of the saved value and the real time value
+        $percent = round(min(100, max($timePercent, $saved)), 2);
+
+        if (!$row || $percent > $saved) {
+            MiningProgress::updateOrCreate(
+                ['user_id' => $this->userid, 'mining_history_id' => $run->id],
+                ['mining_category_id' => $miningCategoryId, 'progress_percent' => $percent]
+            );
+        }
+
+        return response()->json([
+            'running'           => true,
+            'mining_history_id' => $run->id,
+            'progress_percent'  => $percent,
+            'saved_percent'     => $saved,
+            'server_time'       => $now->format('Y-m-d H:i:s'),
+        ]);
+    }
+
+    // Save the progress percent of a mining run. One row per user and run.
+    public function saveProgress(Request $request)
+    {
+        $data = $request->validate([
+            'mining_history_id' => 'required|integer',
+            'progress_percent'  => 'required|numeric|min:0|max:100',
+        ]);
+
+        $run = MiningHistory::where('id', $data['mining_history_id'])
+            ->where('user_id', $this->userid)
+            ->first();
+
+        if (!$run) {
+            return response()->json(['status' => 0, 'message' => 'Mining process not found'], 404);
+        }
+
+        $row = MiningProgress::firstOrNew([
+            'user_id'           => $this->userid,
+            'mining_history_id' => $run->id,
+        ]);
+        $row->mining_category_id = $run->mining_category_id;
+
+        $newPercent = round((float) $data['progress_percent'], 2);
+        if (!$row->exists || $newPercent > (float) $row->progress_percent) {
+            $row->progress_percent = $newPercent;
+            $row->save();
+        }
+
+        return response()->json([
+            'status'            => 1,
+            'mining_history_id' => $run->id,
+            'progress_percent'  => (float) $row->progress_percent,
+        ]);
+    }
+
+    // State of the interactive mining button for one machine category.
+    public function interactiveState(Request $request)
+    {
+        $category = MiningCategory::where('id', (int) $request->mining_category_id)->first();
+
+        if (!$category) {
+            return response()->json(['message' => 'Mining category not found.'], 404);
+        }
+
+        $now = Carbon::now('Asia/Dhaka');
+
+        return response()->json($this->interactiveStatePayload($category, $now));
+    }
+
+    // Start a mining run. The server sets the duration and the reward.
+    // A user can have only one unclaimed run per machine category.
+    public function startMining(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'mining_category_id' => 'required|integer|min:1',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'A valid mining category is required.'], 422);
+        }
+
+        $category = MiningCategory::where('id', (int) $request->mining_category_id)
+            ->where('status', 1)
+            ->first();
+
+        if (!$category) {
+            return response()->json(['message' => 'Mining category not found.'], 404);
+        }
+
+        // Only a user with an active machine for this category can start a run.
+        if (!$this->hasActiveMiningAccess((int) $category->id)) {
+            return response()->json(['message' => 'You do not have an active mining machine for this category.'], 403);
+        }
+
+        $now = Carbon::now('Asia/Dhaka');
+
+        DB::transaction(function () use ($category, $now) {
+            // Only the latest run for this user and machine is authoritative.
+            $existing = MiningHistory::where('user_id', $this->userid)
+                ->where('mining_category_id', $category->id)
+                ->orderBy('id', 'desc')
+                ->lockForUpdate()
+                ->first();
+
+            // A running run or a finished run that is not claimed yet blocks a new run.
+            if ($existing && (int) $existing->status === 1 && $existing->claimed_at === null) {
+                return;
+            }
+
+            // Close stale active rows from older duplicate runs.
+            MiningHistory::where('user_id', $this->userid)
+                ->where('mining_category_id', $category->id)
+                ->where('status', 1)
+                ->update(['status' => 0]);
+
+            $seconds = (int) ($category->second ?? 0);
+            if ($seconds <= 0) {
+                $seconds = (int) round(((float) $category->duration_in_hour) * 3600);
+            }
+            if ($seconds <= 0) {
+                $seconds = 3600;
+            }
+
+            $reward = round($seconds * (float) $category->minining_amount_per_secnd, 8);
+            $end    = $now->copy()->addSeconds($seconds);
+
+            MiningHistory::create([
+                'start_time'             => $now->format('Y-m-d H:i:s'),
+                'end_time'               => $end->format('Y-m-d H:i:s'),
+                'duration'               => !empty($category->duration_in_hour) ? $category->duration_in_hour : round($seconds / 3600, 2),
+                'user_id'                => $this->userid,
+                'status'                 => 1,
+                'ip'                     => request()->ip() ?: ($_SERVER['REMOTE_ADDR'] ?? ''),
+                'boost_boot_setting_id'  => 0,
+                'mining_category_id'     => $category->id,
+                'reward_amount'          => $reward,
+            ]);
+        });
+
+        return response()->json($this->interactiveStatePayload($category, $now->copy()));
+    }
+
+    // Collect the reward of a finished run. Safe against double clicks, duplicate
+    // claims and client-side reward values: the server checks the run owner,
+    // the end time, the claim state and the reward amount inside a transaction.
+    public function claimMiningReward(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'run_id' => 'required|integer|min:1',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'A valid mining run is required.'], 422);
+        }
+
+        $now = Carbon::now('Asia/Dhaka');
+
+        try {
+            $result = DB::transaction(function () use ($request, $now) {
+                $run = MiningHistory::where('id', (int) $request->run_id)
+                    ->where('user_id', $this->userid)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$run) {
+                    return ['error' => 404, 'message' => 'Mining run not found.'];
+                }
+
+                if ($run->claimed_at !== null) {
+                    return ['error' => 409, 'message' => 'This reward was already claimed.'];
+                }
+
+                if ((int) $run->status !== 1) {
+                    return ['error' => 422, 'message' => 'This mining run is not active.'];
+                }
+
+                $end = Carbon::parse($run->end_time, 'Asia/Dhaka');
+                if ($now->getTimestamp() < $end->getTimestamp()) {
+                    return ['error' => 422, 'message' => 'Mining is still running.'];
+                }
+
+                $category = MiningCategory::where('id', $run->mining_category_id)->first();
+                if (!$category) {
+                    return ['error' => 404, 'message' => 'Mining category not found.'];
+                }
+
+                if (!$this->hasActiveMiningAccess((int) $category->id)) {
+                    return ['error' => 403, 'message' => 'You do not have an active mining machine for this category.'];
+                }
+
+                $reward = $this->rewardForCategory($category, $run);
+                if ($reward <= 0) {
+                    return ['error' => 422, 'message' => 'This run has no reward.'];
+                }
+
+                // One balance row per user and category. Lock it so two claims
+                // can never overwrite each other.
+                $log = UserMiningLog::where('user_id', $this->userid)
+                    ->where('mining_cat_id', $run->mining_category_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$log) {
+                    $log = UserMiningLog::create([
+                        'user_id'       => $this->userid,
+                        'mining_cat_id' => $run->mining_category_id,
+                        'ocn_balance'   => '0',
+                    ]);
+                    $log = UserMiningLog::where('id', $log->id)->lockForUpdate()->first();
+                }
+
+                $current    = is_numeric($log->ocn_balance) ? (float) $log->ocn_balance : 0;
+                $newBalance = round($current + $reward, 8);
+
+                $log->ocn_balance = $this->formatOcnAmount($newBalance);
+                $log->save();
+
+                $run->claimed_at    = $now;
+                $run->status        = 0;
+                $run->reward_amount = $reward;
+                $run->save();
+
+                // Close older duplicate active rows so they can never be claimed.
+                MiningHistory::where('user_id', $this->userid)
+                    ->where('mining_category_id', $run->mining_category_id)
+                    ->where('status', 1)
+                    ->update(['status' => 0]);
+
+                $this->storeRunProgress($run, 100);
+
+                return [
+                    'ok'                 => true,
+                    'reward'             => $reward,
+                    'category_balance'   => $newBalance,
+                    'mining_category_id' => (int) $run->mining_category_id,
+                ];
+            });
+        } catch (\Throwable $e) {
+            \Log::error('Error claiming mining reward: ' . $e->getMessage());
+
+            return response()->json(['message' => 'Could not collect the reward. Please try again.'], 500);
+        }
+
+        if (isset($result['error'])) {
+            return response()->json(['message' => $result['message']], $result['error']);
+        }
+
+        $category = MiningCategory::find($result['mining_category_id']);
+        $state    = $category
+            ? $this->interactiveStatePayload($category, $now->copy())
+            : ['state' => 'idle', 'run_id' => null, 'progress_percent' => 0];
+
+        $state['claimed_amount']    = $result['reward'];
+        $state['claimed_formatted'] = $this->formatRewardAmount($result['reward']);
+
+        return response()->json($state);
+    }
+
+    // Build the state for the mining button: idle, running or ready to claim.
+    private function interactiveStatePayload(MiningCategory $category, Carbon $now)
+    {
+        if (!$this->hasActiveMiningAccess((int) $category->id)) {
+            return $this->idleInteractiveState($category, $now);
+        }
+
+        // Only the latest run counts. Older active rows are stale duplicates
+        // and are closed, so they cannot be claimed after the latest run.
+        $latest = MiningHistory::where('user_id', $this->userid)
+            ->where('mining_category_id', $category->id)
+            ->orderBy('id', 'desc')
+            ->first();
+
+        $run = ($latest && (int) $latest->status === 1 && $latest->claimed_at === null)
+            ? $latest
+            : null;
+
+        if ($latest && !$run) {
+            MiningHistory::where('user_id', $this->userid)
+                ->where('mining_category_id', $category->id)
+                ->where('status', 1)
+                ->update(['status' => 0]);
+        }
+
+        $reward = $run
+            ? $this->rewardForCategory($category, $run)
+            : $this->rewardForCategory($category);
+
+        $base = [
+            'mining_category_id' => (int) $category->id,
+            'server_now_ms'      => $now->getTimestamp() * 1000,
+            'reward_amount'      => $reward,
+            'reward_formatted'   => $this->formatRewardAmount($reward),
+        ];
+
+        if (!$run) {
+            return $this->idleInteractiveState($category, $now);
+        }
+
+        $start = Carbon::parse($run->start_time, 'Asia/Dhaka');
+        $end   = Carbon::parse($run->end_time, 'Asia/Dhaka');
+
+        $startTs      = $start->getTimestamp();
+        $endTs        = $end->getTimestamp();
+        $nowTs        = $now->getTimestamp();
+        $totalSeconds = max(0, $endTs - $startTs);
+
+        if ($nowTs >= $endTs) {
+            $this->storeRunProgress($run, 100);
+
+            return array_merge($base, [
+                'state'            => 'claimable',
+                'run_id'           => (int) $run->id,
+                'start_at_ms'      => $startTs * 1000,
+                'end_at_ms'        => $endTs * 1000,
+                'duration_seconds' => $totalSeconds,
+                'progress_percent' => 100,
+            ]);
+        }
+
+        $done        = max(0, $nowTs - $startTs);
+        $timePercent = $totalSeconds > 0 ? min(100, max(0, ($done / $totalSeconds) * 100)) : 0;
+
+        $row   = MiningProgress::where('user_id', $this->userid)
+            ->where('mining_history_id', $run->id)
+            ->first();
+        $saved = $row ? (float) $row->progress_percent : 0;
+
+        // Never move back: use the later of the saved value and the real time value.
+        $percent = round(min(99.99, max($timePercent, $saved)), 2);
+
+        if (!$row || $percent > $saved) {
+            $this->storeRunProgress($run, $percent);
+        }
+
+        return array_merge($base, [
+            'state'            => 'running',
+            'run_id'           => (int) $run->id,
+            'start_at_ms'      => $startTs * 1000,
+            'end_at_ms'        => $endTs * 1000,
+            'duration_seconds' => $totalSeconds,
+            'progress_percent' => $percent,
+        ]);
+    }
+
+    // True when the user owns an active machine for this category.
+    private function hasActiveMiningAccess(int $categoryId): bool
+    {
+        return MiningServicesBuyHistory::where('user_id', $this->userid)
+            ->where('mining_category_id', $categoryId)
+            ->where('end_date', '>=', Carbon::now('Asia/Dhaka')->format('Y-m-d'))
+            ->exists();
+    }
+
+    private function idleInteractiveState(MiningCategory $category, Carbon $now)
+    {
+        $reward  = $this->rewardForCategory($category);
+        $seconds = (int) ($category->second ?? 0);
+        if ($seconds <= 0) {
+            $seconds = (int) round(((float) $category->duration_in_hour) * 3600);
+        }
+
+        return [
+            'mining_category_id' => (int) $category->id,
+            'server_now_ms'      => $now->getTimestamp() * 1000,
+            'reward_amount'      => $reward,
+            'reward_formatted'   => $this->formatRewardAmount($reward),
+            'state'              => 'idle',
+            'run_id'             => null,
+            'start_at_ms'        => null,
+            'end_at_ms'          => null,
+            'duration_seconds'   => $seconds,
+            'progress_percent'   => 0,
+        ];
+    }
+
+    // Reward for one run, always calculated on the server.
+    private function rewardForCategory(MiningCategory $category, ?MiningHistory $run = null): float
+    {
+        if ($run && $run->reward_amount !== null && (float) $run->reward_amount > 0) {
+            return round((float) $run->reward_amount, 8);
+        }
+
+        $seconds = 0;
+        if ($run) {
+            $start   = Carbon::parse($run->start_time, 'Asia/Dhaka');
+            $end     = Carbon::parse($run->end_time, 'Asia/Dhaka');
+            $seconds = max(0, $end->getTimestamp() - $start->getTimestamp());
+        }
+
+        if ($seconds <= 0) {
+            $seconds = (int) ($category->second ?? 0);
+        }
+        if ($seconds <= 0) {
+            $seconds = (int) round(((float) $category->duration_in_hour) * 3600);
+        }
+
+        return round($seconds * (float) $category->minining_amount_per_secnd, 8);
+    }
+
+    private function storeRunProgress(MiningHistory $run, $percent): void
+    {
+        $row = MiningProgress::firstOrNew([
+            'user_id'           => $this->userid,
+            'mining_history_id' => $run->id,
+        ]);
+        $row->mining_category_id = $run->mining_category_id;
+
+        $newPercent = round((float) $percent, 2);
+        if (!$row->exists || $newPercent > (float) $row->progress_percent) {
+            $row->progress_percent = $newPercent;
+            $row->save();
+        }
+    }
+
+    private function formatRewardAmount($amount): string
+    {
+        $amount = (float) $amount;
+
+        if (abs($amount - round($amount)) < 0.00000001) {
+            return number_format(round($amount), 0, '.', ',');
+        }
+
+        return rtrim(rtrim(number_format($amount, 8, '.', ','), '0'), '.');
+    }
+
+    private function formatOcnAmount($amount): string
+    {
+        $text = rtrim(rtrim(number_format((float) $amount, 8, '.', ''), '0'), '.');
+
+        return $text === '' ? '0' : $text;
     }
 }

@@ -1,38 +1,41 @@
 <template>
-  <div>
-    <title>Sign Up</title>
+  <div class="auth-page">
+    <title>Sign up</title>
+    <span class="auth-page__orb auth-page__orb--one" aria-hidden="true"></span>
+    <span class="auth-page__orb auth-page__orb--two" aria-hidden="true"></span>
+
     <section class="sign-in sign-up">
       <div class="container">
         <div class="row">
           <div class="col-md-12">
-            <div class="sign-in__top center">
-              <nuxt-link to="/">
-                <img id="site-logo" src="assets/images/logo.png" alt="OCN" width="165" height="40"
-                  data-retina="assets/images/logo/logo-main@x2.png" data-width="165" data-height="40">
-              </nuxt-link>
-            </div>
-            <div class="sign-in__main">
-              <div class="top center">
-                <h3 class="title">Sign up</h3>
-                <p class="fs-17">Create New OCN Account</p>
+            <div class="sign-in__main auth-card">
+              <div class="sign-in__top auth-logo center">
+                <nuxt-link to="/">
+                  <img src="/assets/images/logo.png" alt="OceanTradeAI">
+                </nuxt-link>
               </div>
+
+              <div class="top center auth-head">
+                <span class="auth-eyebrow">Create Account</span>
+                <h3 class="title">Sign up</h3>
+                <p class="fs-14">Create New OCN Account</p>
+              </div>
+
               <center>
                 <div class="loading-indicator" v-if="loading" style="text-align: center;">
                   <Loader />
                 </div>
               </center>
+
               <form @submit.prevent="register()">
                 <div class="form-group">
                   <label>Email address <span>*</span> </label>
                   <div class="input_bt_group">
                     <input type="text" placeholder="example@gmail.com" class="form-control" v-model="email">
                     <span class="text-danger" v-if="errors.email">{{ errors.email[0] }}</span>
-                    <!-- <button class="btn_copy" @click="sendCode" :disabled="buttonDisabled">Send code
-                      <span v-if="loading"><span style="color:white">Loading...</span></span>
-                    </button> -->
                   </div>
-
                 </div>
+
                 <div class="form-group d-none">
                   <label for="code">OTP Code<span>*</span></label>
                   <input type="text" class="form-control" id="code" placeholder="OTP" v-model="otp">
@@ -41,42 +44,90 @@
                   <span class="text-danger" v-if="errors.otp">{{ errors.otp[0] }}</span>
                   <span class="text-danger" v-if="errors.invaliteotp">{{ errors.invaliteotp[0] }}</span>
                 </div>
+
                 <div class="form-group">
-                  <label for="exampleInputPassword1">Password<span>*</span></label>
-                  <input id="newpass" :type="passwordFieldType" name="password" class="form-control" v-model="password">
+                  <label for="newpass">Password<span>*</span></label>
+                  <div class="auth-password">
+                    <input id="newpass" :type="showPassword ? 'text' : 'password'" name="password"
+                      class="form-control auth-password__input" :placeholder="'Password'" v-model="password">
+                    <button type="button" class="auth-password__toggle"
+                      :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                      :aria-pressed="showPassword" @click="showPassword = !showPassword">
+                      <svg v-if="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path
+                          d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                        </path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                      </svg>
+                    </button>
+                  </div>
                   <span class="text-danger" v-if="errors.password">{{ errors.password[0] }}</span>
                 </div>
+
                 <div class="form-group">
-                  <label for="exampleInputPassword1">Confirm Password<span>*</span></label>
-                  <input id="repass" :type="confirmPasswordFieldType" name="password" class="form-control"
-                    v-model="confirmPassword">
+                  <label for="repass">Confirm Password<span>*</span></label>
+                  <div class="auth-password">
+                    <input id="repass" :type="showConfirmPassword ? 'text' : 'password'" name="password"
+                      class="form-control auth-password__input" :placeholder="'Confirm password'"
+                      v-model="confirmPassword">
+                    <button type="button" class="auth-password__toggle"
+                      :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
+                      :aria-pressed="showConfirmPassword" @click="showConfirmPassword = !showConfirmPassword">
+                      <svg v-if="!showConfirmPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                      <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path
+                          d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+                        </path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                      </svg>
+                    </button>
+                  </div>
                   <span class="text-danger" v-if="errors.password_confirmation">{{ errors.password_confirmation[0]
                     }}</span>
                 </div>
+
                 <div class="form-group">
-                  <label for="exampleInputPassword1">Ref. <span>*</span></label>
-                  <input type="text" class="form-control" placeholder="Invite code" v-model="inviteCode">
+                  <label for="invitecode">Ref. <span>*</span></label>
+                  <input id="invitecode" type="text" class="form-control" :placeholder="'Invite code'" v-model="inviteCode">
                   <span class="text-danger" v-if="errors.inviteCode">{{ errors.inviteCode[0] }}</span>
                 </div>
-                <div class="form-check">
-                  <div class="left" style="height: 20px;">
-                    <input type="checkbox" checked class="form-check-input" id="exampleCheck1">
-                    <label class="form-check-label" for="exampleCheck1">I agree to the <a href="#">Terms
-                        of User</a></label>
-                  </div>
-                </div>
-                <button type="submit" class="btn-action style-1"><span>Sign Up</span> </button>
+
+                <label class="auth-check" for="agreeTerms">
+                  <input type="checkbox" class="auth-check__input" id="agreeTerms" checked>
+                  <span class="auth-check__box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <span class="auth-check__text">
+                    I agree to the <a href="#" @click.prevent.stop>Terms of User</a>
+                  </span>
+                </label>
+
+                <button type="submit" class="btn-action style-1 auth-submit" :disabled="loading">
+                  <span>{{ loading ? 'Signing Up...' : 'Sign Up' }}</span>
+                </button>
               </form>
 
+              <p class="bottom">Already have an account? <nuxt-link to="/sign-in">Sign in</nuxt-link></p>
             </div>
-
-            <p class="bottom">Dont have an account? <nuxt-link to="/sign-in">Sign in</nuxt-link></p>
           </div>
         </div>
       </div>
     </section>
   </div>
-
 </template>
 
 
@@ -99,8 +150,8 @@ let inviteCode = ref(null);
 let confirmPassword = ref(null);
 let otp = ref(null)
 
-const passwordFieldType = ref('password');
-const confirmPasswordFieldType = ref('password');
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
 
 const checkEmail = async () => {
   try {
@@ -168,12 +219,491 @@ const register = async () => {
 
 }
 
- 
+
 let queryParams = {};
 if (process.client) {
   queryParams = new URLSearchParams(window.location.search);
-  const codeValue = queryParams.toString().split('=')[1];
-  console.log("----" + codeValue);
-  inviteCode.value = codeValue;
+  const codeValue = (queryParams.get('code') || '').trim();
+
+  // Ignore broken links such as ?code=null / ?code=undefined so the
+  // referrer field stays empty instead of sending the literal "null".
+  if (codeValue && !['null', 'undefined'].includes(codeValue.toLowerCase())) {
+    inviteCode.value = codeValue;
+  } else {
+    inviteCode.value = null;
+  }
 }
 </script>
+
+<style scoped>
+/* ============================================================
+   Sign-up screen — same theme as sign-in.vue (#C004DE).
+   iPhone-style frosted glass on a dark purple background.
+   ============================================================ */
+.auth-page {
+    --auth-accent: #c004de;
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 56px 16px;
+    overflow: hidden;
+    background:
+        radial-gradient(55% 45% at 12% 8%, rgba(192, 4, 222, 0.24), transparent 62%),
+        radial-gradient(48% 52% at 90% 88%, rgba(63, 38, 217, 0.24), transparent 65%),
+        #07000a;
+}
+
+/* dotted texture */
+.auth-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    background-size: 26px 26px;
+    opacity: 0.35;
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 40%, #000 0%, transparent 85%);
+    mask-image: radial-gradient(70% 60% at 50% 40%, #000 0%, transparent 85%);
+    pointer-events: none;
+}
+
+.auth-page__orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+}
+
+.auth-page__orb--one {
+    top: -140px;
+    left: -120px;
+    width: 380px;
+    height: 380px;
+    background: rgba(192, 4, 222, 0.35);
+}
+
+.auth-page__orb--two {
+    right: -140px;
+    bottom: -160px;
+    width: 340px;
+    height: 340px;
+    background: rgba(63, 38, 217, 0.32);
+}
+
+/* Transparent section so the page background shows through */
+.auth-page .sign-in {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+.auth-page .sign-in .container {
+    max-width: 540px;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.auth-page .sign-in .row {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.auth-page .sign-in .row>[class*="col-"] {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* ---------- Frosted glass card ---------- */
+.auth-page .sign-in .sign-in__main {
+    position: relative;
+    max-width: 100%;
+    margin: 0 auto !important;
+    padding: 42px 44px 32px !important;
+    border: 1px solid transparent;
+    border-radius: 28px !important;
+    background:
+        radial-gradient(95% 60% at 50% 0%, rgba(192, 4, 222, 0.20), transparent 62%) padding-box,
+        linear-gradient(168deg, rgba(28, 10, 42, 0.55) 0%, rgba(10, 3, 16, 0.64) 60%, rgba(24, 7, 38, 0.58) 100%) padding-box,
+        linear-gradient(150deg, rgba(218, 72, 255, 0.7), rgba(94, 9, 120, 0.18) 45%, rgba(218, 72, 255, 0.55)) border-box !important;
+    box-shadow:
+        0 44px 90px -48px rgba(192, 4, 222, 0.95),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(160%);
+    backdrop-filter: blur(30px) saturate(160%);
+}
+
+.auth-page .sign-in .sign-in__main::after {
+    content: "";
+    position: absolute;
+    top: -120px;
+    right: -100px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(192, 4, 222, 0.28), transparent 65%);
+    filter: blur(6px);
+    pointer-events: none;
+}
+
+/* ---------- Logo & heading ---------- */
+.auth-page .auth-logo {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.auth-page .auth-logo img {
+    height: 46px !important;
+    width: auto;
+    max-height: 46px;
+    filter: drop-shadow(0 0 20px rgba(192, 4, 222, 0.45));
+}
+
+.auth-page .sign-in .sign-in__main .top {
+    position: relative;
+    z-index: 1;
+}
+
+.auth-page .auth-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border: 1px solid rgba(192, 4, 222, 0.4);
+    border-radius: 40px;
+    background: rgba(192, 4, 222, 0.1);
+    color: #e9bbff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2.4px;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.auth-page .auth-eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #c004de;
+    box-shadow: 0 0 10px 2px rgba(192, 4, 222, 0.85);
+}
+
+.auth-page .sign-in .sign-in__main .top .title {
+    margin: 14px 0 8px;
+    font-size: 32px;
+    line-height: 1.15;
+    background: linear-gradient(92deg, #ffffff 0%, #f0c9ff 55%, #c004de 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: #ffffff !important;
+}
+
+.auth-page .sign-in .sign-in__main .top p {
+    margin: 0;
+    color: #b9a5c9 !important;
+    font-size: 14px;
+}
+
+/* ---------- Form ---------- */
+.auth-page .sign-in .sign-in__main form {
+    position: relative;
+    z-index: 1;
+    margin-top: 26px;
+}
+
+.auth-page .sign-in .sign-in__main form .form-group {
+    margin-bottom: 18px;
+}
+
+.auth-page .sign-in .sign-in__main form .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #e7d7f4;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+.auth-page .sign-in .sign-in__main form .form-group label span {
+    color: #ff5db8;
+}
+
+.auth-page .sign-in .sign-in__main form .form-group input {
+    width: 100%;
+    height: auto !important;
+    margin-bottom: 0 !important;
+    padding: 13px 16px !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    line-height: 1.4;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.auth-page .sign-in .sign-in__main form .form-group input:focus {
+    outline: none !important;
+    border-color: rgba(192, 4, 222, 0.85) !important;
+    background: rgba(192, 4, 222, 0.07) !important;
+    box-shadow:
+        0 0 0 4px rgba(192, 4, 222, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    color: #ffffff !important;
+}
+
+.auth-page .sign-in .sign-in__main form .form-group input::placeholder {
+    color: rgba(246, 246, 246, 0.38) !important;
+    opacity: 1;
+}
+
+.auth-page .sign-in .sign-in__main input:-webkit-autofill,
+.auth-page .sign-in .sign-in__main input:-webkit-autofill:hover,
+.auth-page .sign-in .sign-in__main input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px rgba(20, 8, 30, 1) inset;
+    caret-color: #ffffff;
+}
+
+.auth-page .sign-in .sign-in__main .text-danger {
+    display: block;
+    margin-top: 6px;
+    color: #ff7aa8 !important;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* OTP helper text */
+.auth-page .sign-in .sign-in__main form .form-group p {
+    margin-top: 8px;
+    color: #b9a5c9 !important;
+    font-size: 12px;
+}
+
+/* ---------- Password field with show/hide toggle ---------- */
+.auth-page .auth-password {
+    position: relative;
+}
+
+.auth-page .sign-in .sign-in__main form .form-group input.auth-password__input {
+    padding-right: 54px !important;
+}
+
+.auth-page .auth-password__toggle {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: rgba(246, 246, 246, 0.55);
+    cursor: pointer;
+    transition: color 0.25s ease, background 0.25s ease;
+}
+
+.auth-page .auth-password__toggle:hover {
+    color: #ffffff;
+    background: rgba(192, 4, 222, 0.18);
+}
+
+.auth-page .auth-password__toggle:focus-visible {
+    outline: 2px solid rgba(192, 4, 222, 0.65);
+    outline-offset: 2px;
+}
+
+.auth-page .auth-password__toggle svg {
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+}
+
+/* ---------- Terms checkbox ---------- */
+.auth-page .sign-in .sign-in__main form .auth-check {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 2px;
+    padding: 0;
+    cursor: pointer;
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check__input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check__box {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid rgba(192, 4, 222, 0.55);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check__box svg {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check__input:checked+.auth-check__box {
+    border-color: transparent;
+    background: linear-gradient(135deg, #f54097 0%, #c004de 55%, #3f26d9 100%);
+    box-shadow: 0 0 0 3px rgba(192, 4, 222, 0.18), 0 6px 16px -8px rgba(192, 4, 222, 0.95);
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check__input:checked+.auth-check__box svg {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check__input:focus-visible+.auth-check__box {
+    box-shadow: 0 0 0 4px rgba(192, 4, 222, 0.35);
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check:hover .auth-check__box {
+    border-color: rgba(227, 123, 255, 0.85);
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check__text {
+    color: #c9b6d8;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check a {
+    color: #e37bff !important;
+    font-weight: 600;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.auth-page .sign-in .sign-in__main form .auth-check a:hover {
+    color: #ffffff !important;
+    text-shadow: 0 0 14px rgba(192, 4, 222, 0.85);
+}
+
+/* ---------- Submit ---------- */
+.auth-page .sign-in .sign-in__main form .auth-submit.btn-action.style-1 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    min-height: 0 !important;
+    margin: 24px 0 0 !important;
+    padding: 15px 18px !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(92deg, #f54097 0%, #c004de 52%, #3f26d9 100%) !important;
+    color: #ffffff !important;
+    font-size: 16px !important;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    box-shadow:
+        0 18px 38px -18px rgba(192, 4, 222, 0.95),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 0.3s ease, filter 0.3s ease;
+}
+
+.auth-page .sign-in .sign-in__main form .auth-submit.btn-action.style-1:hover {
+    background: linear-gradient(92deg, #f54097 0%, #c004de 52%, #3f26d9 100%) !important;
+    transform: translateY(-2px);
+    filter: brightness(1.07);
+    box-shadow:
+        0 26px 48px -20px rgba(192, 4, 222, 1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.auth-page .sign-in .sign-in__main form .auth-submit.btn-action.style-1:active {
+    transform: scale(0.98);
+}
+
+.auth-page .sign-in .sign-in__main form .auth-submit.btn-action.style-1:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+
+/* ---------- Bottom link ---------- */
+.auth-page .sign-in .sign-in__main .bottom {
+    position: relative;
+    z-index: 1;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: #b9a5c9 !important;
+    font-size: 14px;
+    text-align: center;
+}
+
+.auth-page .sign-in .sign-in__main .bottom a {
+    color: #e37bff !important;
+    font-weight: 700;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.auth-page .sign-in .sign-in__main .bottom a:hover {
+    color: #ffffff !important;
+    text-shadow: 0 0 14px rgba(192, 4, 222, 0.85);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 575px) {
+    .auth-page {
+        padding: 28px 12px;
+    }
+
+    .auth-page .sign-in .sign-in__main {
+        padding: 30px 20px 24px !important;
+        border-radius: 22px !important;
+    }
+
+    .auth-page .auth-logo img {
+        height: 38px !important;
+        max-height: 38px;
+    }
+
+    .auth-page .sign-in .sign-in__main .top .title {
+        font-size: 26px;
+    }
+}
+</style>

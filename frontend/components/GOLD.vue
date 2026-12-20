@@ -3,7 +3,7 @@
     <div class="dashboard__main">
       <div class="row">
         <div class="col-md-6">
-          <a href="#" @click.prevent="goBack"><i class="fa-solid fa-arrow-left"></i></a>
+          <a href="#" @click.prevent="goBack" :title="'Back'"><i class="fa-solid fa-arrow-left"></i></a>
         </div>
       </div>
       <div class="row">
@@ -90,7 +90,7 @@
   }
   
   .top_left h1 {
-    font-size: 24px;
+    font-size: 18px;
     color: #fff;
   }
   

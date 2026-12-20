@@ -32,6 +32,7 @@ use App\Http\Middleware\CheckUserStatus;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\ResetPasswordController;
 use App\Http\Controllers\Affiliate\AffiliateController;
+use App\Http\Controllers\Affiliate\AffiliateSetupController;
 use App\Http\Controllers\Loan\LoanController;
 use App\Http\Controllers\Trading\TradingController;
 use App\Http\Controllers\Reward\RewardCenterController;
@@ -75,6 +76,12 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         Route::get('getLevelTwoDetails', [AffiliateController::class, 'getLevelTwoDetails']);
         Route::get('getLevelThreeDetails', [AffiliateController::class, 'getLevelThreeDetails']);
         Route::get('getLevelthree', [AffiliateController::class, 'getLevelthree']);
+        Route::get('getLevelDetailsByLevel', [AffiliateController::class, 'getLevelDetailsByLevel']);
+        Route::get('getAffiliateSetup', [AffiliateSetupController::class, 'getAffiliateSetup']);
+        Route::get('affiliateSetupList', [AffiliateSetupController::class, 'affiliateSetupList']);
+        Route::get('affiliateSetupRow/{id}', [AffiliateSetupController::class, 'affiliateSetupRow']);
+        Route::post('saveAffiliateSetup', [AffiliateSetupController::class, 'saveAffiliateSetup']);
+        Route::get('deleteAffiliateSetup/{id}', [AffiliateSetupController::class, 'deleteAffiliateSetup']);
     });
 
     Route::group([
@@ -320,6 +327,11 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         Route::get('buyForFriend', [MiningController::class, 'buyForFriend']);
         Route::get('checkMiningProcess', [MiningController::class, 'checkMiningProcess']);
         Route::get('miningProcessState', [MiningController::class, 'miningProcessState']);
+        Route::get('getProgress', [MiningController::class, 'getProgress']);
+        Route::post('saveProgress', [MiningController::class, 'saveProgress']);
+        Route::get('interactiveState', [MiningController::class, 'interactiveState']);
+        Route::post('startMining', [MiningController::class, 'startMining']);
+        Route::post('claimMiningReward', [MiningController::class, 'claimMiningReward']);
         Route::get('getusdtBalance', [MiningController::class, 'getusdtBalance']);
     });
 

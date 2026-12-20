@@ -59,7 +59,7 @@
                                                 <tr>
                                                     <th class="text-left">Name</th>
                                                     <th class="text-center">Percentage (%)</th>
-                                                    <th class="text-left">Hours</th>
+                                                    <th class="text-left">Seconds</th>
                                                     <th class="text-center">Status</th>
                                                     <th class="text-center">Action</th>
                                                 </tr>
@@ -86,7 +86,7 @@
                                                 <tr>
                                                     <th class="text-left">Name</th>
                                                     <th class="text-center">Percentage (%)</th>
-                                                    <th class="text-left">Hours</th>
+                                                    <th class="text-left">Seconds</th>
                                                     <th class="text-center">Status</th>
                                                     <th class="text-center">Action</th>
                                                 </tr>

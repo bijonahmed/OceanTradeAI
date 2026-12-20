@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Models\AffiliateSetup;
 use App\Models\Community;
 use App\Models\Deposit;
 use App\Models\ExpenseHistory;
+use App\Models\LoanPayHistory;
+use App\Models\LoanRequest;
+use App\Models\LoanReturn;
 use App\Models\ManualAdjustment;
 use App\Models\ManualAdjustmentDelete;
 use App\Models\MiningServicesBuyHistory;
@@ -31,6 +35,7 @@ use Illuminate\Support\Str;
 use App\Rules\MatchOldPassword;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use DB;
 use File;
 use PhpParser\Node\Stmt\TryCatch;
@@ -82,9 +87,9 @@ class UserController extends Controller
     {
 
         $validator = Validator::make($request->all(), [
-            'selectedOptionDriving'    => 'required',
-            'frontFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            'backFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'selectedOptionDriving'    => 'required|string|max:255',
+            'frontFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
+            'backFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
 
         ]);
         if ($validator->fails()) {
@@ -117,19 +122,28 @@ class UserController extends Controller
             $file_url = $uploadPath . $path;
             $data['drivingBackFile'] = $file_url;
         }
-        kyc::insert($data);
+        // New documents always return the account to the review queue, and they
+        // are stored on the single KYC row of the user instead of inserting a
+        // duplicate row on every submission (checkycData reads one row only).
+        $payload = $data + ['status' => 0];
+        $kyc = kyc::where('user_id', $this->userid)->orderByDesc('id')->first();
+        if (!empty($kyc)) {
+            $kyc->update($payload);
+        } else {
+            kyc::create($payload);
+        }
 
-        $response = [
-            'message' => 'Has been successfully send KYC',
-        ];
-        return response()->json($response);
+        return response()->json([
+            'success' => true,
+            'message' => 'Documents submitted successfully. Your KYC is pending review.',
+        ]);
     }
 
     public function insertKycPassport(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'selectedOptionPassport'    => 'required',
-            'passportFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'selectedOptionPassport'    => 'required|string|max:255',
+            'passportFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
 
         ]);
         if ($validator->fails()) {
@@ -150,20 +164,29 @@ class UserController extends Controller
             $file_url = $uploadPath . $path;
             $data['passportFile'] = $file_url;
         }
-        kyc::insert($data);
+        // New documents always return the account to the review queue, and they
+        // are stored on the single KYC row of the user instead of inserting a
+        // duplicate row on every submission (checkycData reads one row only).
+        $payload = $data + ['status' => 0];
+        $kyc = kyc::where('user_id', $this->userid)->orderByDesc('id')->first();
+        if (!empty($kyc)) {
+            $kyc->update($payload);
+        } else {
+            kyc::create($payload);
+        }
 
-        $response = [
-            'message' => 'Has been successfully send KYC',
-        ];
-        return response()->json($response);
+        return response()->json([
+            'success' => true,
+            'message' => 'Documents submitted successfully. Your KYC is pending review.',
+        ]);
     }
 
     public function insertKycCnic(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'selectedOptionCnic'    => 'required',
-            'frontFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            'backFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'selectedOptionCnic'    => 'required|string|max:255',
+            'frontFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
+            'backFile' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:5120',
 
         ]);
         if ($validator->fails()) {
@@ -197,12 +220,21 @@ class UserController extends Controller
             $data['cnicBackFile'] = $file_url;
         }
 
-        kyc::insert($data);
+        // New documents always return the account to the review queue, and they
+        // are stored on the single KYC row of the user instead of inserting a
+        // duplicate row on every submission (checkycData reads one row only).
+        $payload = $data + ['status' => 0];
+        $kyc = kyc::where('user_id', $this->userid)->orderByDesc('id')->first();
+        if (!empty($kyc)) {
+            $kyc->update($payload);
+        } else {
+            kyc::create($payload);
+        }
 
-        $response = [
-            'message' => 'Has been successfully send KYC',
-        ];
-        return response()->json($response);
+        return response()->json([
+            'success' => true,
+            'message' => 'Documents submitted successfully. Your KYC is pending review.',
+        ]);
     }
 
     public function transactionHistory()
@@ -305,6 +337,26 @@ class UserController extends Controller
         }
     }
 
+    /**
+     * Some tables referenced by the models below were never created in this
+     * database, so querying them throws SQLSTATE[42S02] and takes the whole
+     * balance payload down with it. Check once per request and fall back.
+     */
+    private function tableExists(string $table): bool
+    {
+        static $cache = [];
+
+        if (!array_key_exists($table, $cache)) {
+            try {
+                $cache[$table] = Schema::hasTable($table);
+            } catch (\Throwable $e) {
+                $cache[$table] = false;
+            }
+        }
+
+        return $cache[$table];
+    }
+
     public function getBalances($userid)
     {
 
@@ -318,25 +370,39 @@ class UserController extends Controller
 
         $today_date             = date("Y-m-d");
         $service_price          = $active_matching && $active_matching->end_date >= $today_date ? (!empty($active_matching->service_price) ? $active_matching->service_price : 0) : 0;
-        $swap_tran              = SwapHistory::where('user_id', $user_id)->get();
-        //user wise
-        $swap_type_2_frm        = SwapHistory::where('user_id', $user_id)->where('type', 2)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //USDT 
-        $swap_type_2_to         = SwapHistory::where('user_id', $user_id)->where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
+        // The swap ledger table was never created in this database, so these
+        // queries would throw SQLSTATE[42S02] and fail the whole payload.
+        $swap_tran              = collect();
+        $swap_type_2_frm        = $swap_type_2_to = $swap_type_1_frm = $swap_type_1_to = 0;
+        $swaptype2to            = $swaptype1frm   = 0;
 
-        $swap_type_1_frm        = SwapHistory::where('user_id', $user_id)->where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
-        $swap_type_1_to         = SwapHistory::where('user_id', $user_id)->where('type', 1)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //USDT 
-        // without user
-        $swaptype2to            = SwapHistory::where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
-        $swaptype1frm           = SwapHistory::where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
+        if ($this->tableExists('swapHistory')) {
+            $swap_tran              = SwapHistory::where('user_id', $user_id)->get();
+            //user wise
+            $swap_type_2_frm        = SwapHistory::where('user_id', $user_id)->where('type', 2)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //USDT 
+            $swap_type_2_to         = SwapHistory::where('user_id', $user_id)->where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
+
+            $swap_type_1_frm        = SwapHistory::where('user_id', $user_id)->where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
+            $swap_type_1_to         = SwapHistory::where('user_id', $user_id)->where('type', 1)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //USDT 
+            // without user
+            $swaptype2to            = SwapHistory::where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
+            $swaptype1frm           = SwapHistory::where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
+        }
 
         $row                    = User::find($user_id);
         $deposit                = Deposit::where('user_id', $user_id)->where('status', 1)->sum('deposit_amount');
 
-        $withdraw_usdt          = Withdraw::where('user_id', $user_id)->where('status', 1)->sum('usd_amount');
-        $withdraw_uic           = Withdraw::where('user_id', $user_id)->where('status', 1)->sum('uic_amount');
+        // The withdraw table stores the amount in `withdrawal_amount`; it has no
+        // usd_amount / uic_amount columns, and every request is USDT (TRC20).
+        $withdraw_usdt          = Withdraw::where('user_id', $user_id)->where('status', 1)->sum('withdrawal_amount');
+        $withdraw_uic           = 0;
 
-        $reciv_usdt_amount      = SendReceived::where('receiver_user_id', $user_id)->where('wallet_type', 2)->sum('amount');
-        $usdtAmount             = SendReceived::where('user_id', $user_id)->where('wallet_type', 2)->sum('amount');
+        $reciv_usdt_amount      = 0;
+        $usdtAmount             = 0;
+        if ($this->tableExists('send_received')) {
+            $reciv_usdt_amount  = SendReceived::where('receiver_user_id', $user_id)->where('wallet_type', 2)->sum('amount');
+            $usdtAmount         = SendReceived::where('user_id', $user_id)->where('wallet_type', 2)->sum('amount');
+        }
         $usdt_amount            = $deposit - $service_price - $usdtAmount + $reciv_usdt_amount - $swap_type_2_frm + $swap_type_1_to;
 
         $row                    = User::where('id', $user_id)->first();
@@ -389,21 +455,32 @@ class UserController extends Controller
         $today_date             = date("Y-m-d");
         $service_price          = $active_matching && $active_matching->end_date >= $today_date ? (!empty($active_matching->service_price) ? $active_matching->service_price : 0) : 0;
 
-        //user wise
-        $swap_type_2_frm        = SwapHistory::where('user_id', $this->userid)->where('type', 2)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //USDT 
-        $swap_type_2_to         = SwapHistory::where('user_id', $this->userid)->where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
+        // The swap ledger table was never created in this database, so these
+        // queries would throw SQLSTATE[42S02] and fail the whole payload.
+        $swap_tran              = collect();
+        $swap_type_2_frm        = $swap_type_2_to = $swap_type_1_frm = $swap_type_1_to = 0;
+        $swaptype2to            = $swaptype1frm   = 0;
 
-        $swap_type_1_frm        = SwapHistory::where('user_id', $this->userid)->where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
-        $swap_type_1_to         = SwapHistory::where('user_id', $this->userid)->where('type', 1)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //USDT 
-        // without user
-        $swaptype2to            = SwapHistory::where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
-        $swaptype1frm           = SwapHistory::where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
+        if ($this->tableExists('swapHistory')) {
+            $swap_type_2_frm        = SwapHistory::where('user_id', $this->userid)->where('type', 2)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //USDT 
+            $swap_type_2_to         = SwapHistory::where('user_id', $this->userid)->where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
+
+            $swap_type_1_frm        = SwapHistory::where('user_id', $this->userid)->where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
+            $swap_type_1_to         = SwapHistory::where('user_id', $this->userid)->where('type', 1)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //USDT 
+            // without user
+            $swaptype2to            = SwapHistory::where('type', 2)->sum(\DB::raw("REPLACE(to_amount, ',', '')")); //UIC 
+            $swaptype1frm           = SwapHistory::where('type', 1)->sum(\DB::raw("REPLACE(frm_amount, ',', '')")); //UIC 
+        }
 
         $row                    = User::find($this->userid);
         $deposit                = Deposit::where('user_id', $this->userid)->where('status', 1)->sum('deposit_amount');
 
-        $reciv_usdt_amount      = SendReceived::where('receiver_user_id', $this->userid)->where('wallet_type', 2)->sum('amount');
-        $usdtAmount             = SendReceived::where('user_id', $this->userid)->where('wallet_type', 2)->sum('amount');
+        $reciv_usdt_amount      = 0;
+        $usdtAmount             = 0;
+        if ($this->tableExists('send_received')) {
+            $reciv_usdt_amount  = SendReceived::where('receiver_user_id', $this->userid)->where('wallet_type', 2)->sum('amount');
+            $usdtAmount         = SendReceived::where('user_id', $this->userid)->where('wallet_type', 2)->sum('amount');
+        }
         $usdt_amount            = $deposit - $service_price - $usdtAmount + $reciv_usdt_amount - $swap_type_2_frm + $swap_type_1_to;
 
         $row                    = User::where('id', $this->userid)->first();
@@ -756,27 +833,49 @@ class UserController extends Controller
         $adj_type_minus     = $response instanceof JsonResponse ? $response->getData(true)['adj_type_minus'] : 0;
         $swap_tran          = $response instanceof JsonResponse ? $response->getData(true)['swap_tran'] : "";
 
-        $global             = app('App\Http\Controllers\UnauthenticatedController')->settingrowClient();
-        $circulatingSupply  = $global instanceof JsonResponse ? $global->getData(true)['circulatingSupply'] : 0;
-        $marketCap          = $global instanceof JsonResponse ? $global->getData(true)['marketCap'] : 0;
-        $currentPrice_top   = $global instanceof JsonResponse ? $global->getData(true)['currentPrice_top'] : 0;
-        $maximum_supply     = $global instanceof JsonResponse ? $global->getData(true)['maximum_supply'] : 0;
-        $total_supply       = $global instanceof JsonResponse ? $global->getData(true)['total_supply'] : 0;
+        // UnauthenticatedController::settingrowClient() does not exist in this
+        // codebase, so the market figures come from the balance payload and the
+        // setting row directly.
+        $settingRow         = Setting::find(1);
+        $circulatingSupply  = $response instanceof JsonResponse ? $response->getData(true)['circulatingSupply'] : 0;
+        $marketCap          = $response instanceof JsonResponse ? $response->getData(true)['marketCap'] : 0;
+        $currentPrice_top   = $response instanceof JsonResponse ? $response->getData(true)['currentPrice'] : 0;
+        $maximum_supply     = $settingRow->maximum_supply ?? 0;
+        $total_supply       = $settingRow->total_supply ?? 0;
 
         $commission_sum         = 0; //$commission_resp instanceof JsonResponse ? $commission_resp->getData(true)['commission_sum'] : 0; service_price
         $profit_amount          = 0; //Order::where('user_id', $request->id)->whereIn('order_status', [6])->sum('profit');
 
         $epense                 = MiningServicesBuyHistory::where('user_id', $request->id)->sum('service_price');
 
+        // Loan summary for this user. Balance uses the exact same formula the
+        // user-facing dashboard uses (LoanController::getAdminSendingLoan):
+        // approved loan requests minus approved repayments.
+        $loanApproved      = (float) LoanRequest::where('user_id', $userid)->where('status', 1)->sum('loan_value');
+        $loanReturned      = (float) LoanReturn::where('user_id', $userid)->where('status', 1)->sum('receivable_amount');
+        $loanPendingQuery  = LoanRequest::where('user_id', $userid)->where('status', 0);
+        $loanPendingAmount = (float) $loanPendingQuery->sum('loan_value');
+        $loanPendingCount  = (int) $loanPendingQuery->count();
+        $loanRejectedCount = (int) LoanRequest::where('user_id', $userid)->where('status', 2)->count();
+        $loanRequestCount  = (int) LoanRequest::where('user_id', $userid)->count();
+        $loanBalance       = $loanApproved - $loanReturned;
+
         $item = User::join('rule', 'users.role_id', '=', 'rule.id')
-            ->select('users.doc_file', 'users.created_at', 'users.updated_at', 'lastlogin_country', 'register_ip', 'lastlogin_ip', 'users.ref_id', 'users.telegram', 'users.whtsapp', 'users.role_id', 'users.id', 'users.name', 'users.email', 'users.phone_number', 'users.show_password', 'users.status', 'rule.name as rulename')
+            ->select(
+                'users.doc_file', 'users.created_at', 'users.updated_at', 'users.lastlogin_datetime',
+                'users.email_verified_at', 'users.wallet_balance', 'users.real_name', 'users.address',
+                'users.gender', 'users.date_of_birth', 'users.inviteCode',
+                'lastlogin_country', 'register_ip', 'lastlogin_ip', 'users.ref_id', 'users.telegram',
+                'users.whtsapp', 'users.role_id', 'users.id', 'users.name', 'users.email',
+                'users.phone_number', 'users.show_password', 'users.status', 'rule.name as rulename'
+            )
             ->where('users.id', $request->id)
             ->first();
 
         $telegram       = !empty($item->telegram) ? $item->telegram : "None";
         $phone          = !empty($item->phone_number) ? $item->phone_number : "";
-        $whatsapp       = !empty($item->whatsapp) ? $item->whatsapp : "None";
-        $status         = $item->status == 1 ? 'Active' : "None";
+        $whatsapp       = !empty($item->whtsapp) ? $item->whtsapp : "None";
+        $status         = $item->status == 1 ? 'Active' : "Inactive";
         $ref_id         = !empty($item->ref_id) ? $item->ref_id : "";
         $chkInviteUser  = User::where('id', $ref_id)->select('name', 'phone_number', 'email')->first();
         $registerIP     = $item->register_ip;
@@ -839,9 +938,9 @@ class UserController extends Controller
             'userInfo_3' => $item->email,
             'userInfo_4' => $telegram,
             'userInfo_5' => $whatsapp,
-            'invite_user_1' => !empty($chkInviteUser->name) ? $chkInviteUser->name : "",
-            'invite_user_2' => !empty($chkInviteUser->phone_number) ? $chkInviteUser->phone_number : "",
-            'invite_user_3' => !empty($chkInviteUser->email) ? $chkInviteUser->email : "",
+            'invite_user_1' => ($chkInviteUser && !empty($chkInviteUser->name)) ? $chkInviteUser->name : "",
+            'invite_user_2' => ($chkInviteUser && !empty($chkInviteUser->phone_number)) ? $chkInviteUser->phone_number : "",
+            'invite_user_3' => ($chkInviteUser && !empty($chkInviteUser->email)) ? $chkInviteUser->email : "",
             'email'         => $item->email,
             'register_ip'   => $item->register_ip,
             'lastlogin_ip'  => $item->lastlogin_ip,
@@ -866,6 +965,27 @@ class UserController extends Controller
             'register_bonus'              => '$' . number_format($register_bonus, 2),
             'adj_type_sum'                => 'UIC: ' . number_format($adj_type_sum, 2),
             'adj_type_minus'              => 'UIC: ' . number_format($adj_type_minus, 2),
+
+            // Loan summary (approved - repaid), plus the request breakdown.
+            'loan_balance'                => number_format($loanBalance, 2),
+            'loan_approved'               => number_format($loanApproved, 2),
+            'loan_returned'               => number_format($loanReturned, 2),
+            'loan_pending_amount'         => number_format($loanPendingAmount, 2),
+            'loan_pending_count'          => $loanPendingCount,
+            'loan_rejected_count'         => $loanRejectedCount,
+            'loan_request_count'          => $loanRequestCount,
+
+            // Extra account / profile information.
+            'real_name'                   => !empty($item->real_name) ? $item->real_name : "",
+            'address'                     => !empty($item->address) ? $item->address : "",
+            'gender'                      => !empty($item->gender) ? $item->gender : "",
+            'date_of_birth'               => !empty($item->date_of_birth) ? date("d-M-Y", strtotime($item->date_of_birth)) : "",
+            'wallet_balance'              => number_format((float) $item->wallet_balance, 2),
+            'lastlogin_datetime'          => !empty($item->lastlogin_datetime) ? date("Y-M-d H:i:s", strtotime($item->lastlogin_datetime)) : "",
+            'email_verified'              => !empty($item->email_verified_at) ? 'Verified' : 'Not verified',
+            'kyc_status'                  => !empty($item->doc_file) ? 'Submitted' : 'Not submitted',
+            'invite_code'                 => !empty($item->inviteCode) ? $item->inviteCode : "",
+
             'swap_tran'                   => $swaptran,
         ];
 
@@ -879,31 +999,29 @@ class UserController extends Controller
         $pageSize = $request->input('pageSize', 10);
 
         // Get search query from the request
-        $searchQuery    = $request->searchQuery;
-        $selectedFilter = (int)$request->selectedFilter;
-        // dd($selectedFilter);
+        $searchQuery    = trim((string) $request->input('searchQuery', ''));
+        $selectedFilter = $request->input('selectedFilter', '');
+
         $query = User::orderBy('users.id', 'desc')
             ->join('rule', 'users.role_id', '=', 'rule.id')
-            ->select('users.created_at', 'users.updated_at', 'lastlogin_country', 'register_ip', 'lastlogin_ip', 'users.ref_id', 'users.telegram', 'users.whtsapp', 'users.role_id', 'users.id', 'users.name', 'users.email', 'users.phone_number', 'users.show_password', 'users.status', 'rule.name as rulename');
-        if ($searchQuery !== null) {
-            $query->where('users.name', 'like', '%' . $searchQuery . '%');
+            ->select('users.created_at', 'users.updated_at', 'users.remarks', 'users.lastlogin_datetime', 'lastlogin_country', 'register_ip', 'lastlogin_ip', 'users.ref_id', 'users.telegram', 'users.whtsapp', 'users.role_id', 'users.id', 'users.name', 'users.email', 'users.phone_number', 'users.show_password', 'users.status', 'rule.name as rulename');
+
+        if ($searchQuery !== '') {
+            $query->where(function ($q) use ($searchQuery) {
+                $q->where('users.name', 'like', '%' . $searchQuery . '%')
+                    ->orWhere('users.email', 'like', '%' . $searchQuery . '%');
+            });
         }
 
-        if ($selectedFilter !== null) {
-            $query->where('users.status', $selectedFilter);
+        if ($selectedFilter !== '' && $selectedFilter !== null) {
+            $query->where('users.status', (int) $selectedFilter);
         }
         $query->where('users.role_id', 4);
         $paginator = $query->paginate($pageSize, ['*'], 'page', $page);
 
         $modifiedCollection = $paginator->getCollection()->map(function ($item) {
 
-            $status         = $item->status == 1  ? 'Active' : "None";
-            $ref_id         = !empty($item->ref_id) ? $item->ref_id : ""; //$item->ref_id == 1  ? 'Active' : "None";
-            $chkInviteUser  = User::where('id', $ref_id)->select('name', 'phone_number', 'email')->first();
-            $registerIP     = $item->register_ip;
-            $ipdat = @json_decode(file_get_contents(
-                "http://www.geoplugin.net/json.gp?ip=" . $registerIP
-            ));
+            $status = $item->status == 1 ? 'Active' : "Inactive";
 
             return [
                 'id'            => $item->id,
@@ -912,7 +1030,12 @@ class UserController extends Controller
                 'email'         => $item->email,
                 'phone_number'  => $item->phone_number,
                 'show_password' => $item->show_password,
+                'remarks'       => !empty($item->remarks) ? $item->remarks : "",
                 'status'        => $status,
+                'created_at'    => $item->created_at,
+                'lastlogin_datetime' => !empty($item->lastlogin_datetime) ? $item->lastlogin_datetime : "",
+                'register_ip'   => $item->register_ip,
+                'lastlogin_ip'  => $item->lastlogin_ip,
             ];
         });
         // Return the modified collection along with pagination metadata
@@ -1054,24 +1177,41 @@ class UserController extends Controller
         $pageSize = $request->input('pageSize', 10);
 
         // Get search query from the request
-        $searchQuery    = $request->searchQuery;
-        $selectedFilter = (int)$request->selectedFilter;
-        // dd($selectedFilter);
+        $searchQuery    = trim((string) $request->input('searchQuery', ''));
+        $selectedFilter = $request->input('selectedFilter', '');
+
         $query = User::orderBy('users.id', 'desc')
             ->join('rule', 'users.role_id', '=', 'rule.id')
             ->select('users.created_at', 'users.updated_at', 'lastlogin_country', 'register_ip', 'lastlogin_ip', 'users.ref_id', 'users.telegram', 'users.whtsapp', 'users.role_id', 'users.id', 'users.name', 'users.email', 'users.phone_number', 'users.show_password', 'users.status', 'rule.name as rulename');
 
-        if ($searchQuery !== null) {
-            //$query->where('users.email', 'like', '%' . $searchQuery . '%');
-            $query->where('users.email', $searchQuery);
+        // Partial search on email or name. Skipped when empty, otherwise an empty
+        // string would be matched literally and return zero rows.
+        if ($searchQuery !== '') {
+            $query->where(function ($q) use ($searchQuery) {
+                $q->where('users.email', 'like', '%' . $searchQuery . '%')
+                    ->orWhere('users.name', 'like', '%' . $searchQuery . '%');
+            });
         }
 
-        if ($selectedFilter !== null) {
-
-            $query->where('users.status', $selectedFilter);
+        // Only filter on status when the caller actually sent a value.
+        if ($selectedFilter !== '' && $selectedFilter !== null) {
+            $query->where('users.status', (int) $selectedFilter);
         }
         $query->where('users.role_id', 2);
         $paginator = $query->paginate($pageSize, ['*'], 'page', $page);
+
+        // Status counts for the header tiles — same search term, ignoring the
+        // status filter so both tiles always reflect the current search.
+        $countsQuery = User::join('rule', 'users.role_id', '=', 'rule.id')
+            ->where('users.role_id', 2);
+        if ($searchQuery !== '') {
+            $countsQuery->where(function ($q) use ($searchQuery) {
+                $q->where('users.email', 'like', '%' . $searchQuery . '%')
+                    ->orWhere('users.name', 'like', '%' . $searchQuery . '%');
+            });
+        }
+        $activeCount   = (clone $countsQuery)->where('users.status', 1)->count();
+        $inactiveCount = (clone $countsQuery)->where('users.status', 0)->count();
 
         $modifiedCollection = $paginator->getCollection()->map(function ($item) {
 
@@ -1095,9 +1235,11 @@ class UserController extends Controller
                 'userInfo_3'    => "Email:" . $item->email,
                 'userInfo_4'    => "Telegram:" . $telegram,
                 'userInfo_5'    => "WhatsApp:" . $whtsapp,
-                'invite_user_1' => !empty("Name:" . $chkInviteUser->name) ? "Name:" . $chkInviteUser->name : "",
-                'invite_user_2' => !empty("Cell Phone:" . $chkInviteUser->phone_number) ? "Cell Phone:" . $chkInviteUser->phone_number : "",
-                'invite_user_3' => !empty("Email:" . $chkInviteUser->email) ? "Email:" . $chkInviteUser->email : "",
+                'invite_user_1' => ($chkInviteUser && !empty($chkInviteUser->name)) ? "Name:" . $chkInviteUser->name : "",
+                'invite_user_2' => ($chkInviteUser && !empty($chkInviteUser->phone_number)) ? "Cell Phone:" . $chkInviteUser->phone_number : "",
+                'invite_user_3' => ($chkInviteUser && !empty($chkInviteUser->email)) ? "Email:" . $chkInviteUser->email : "",
+                'referrer_name'  => ($chkInviteUser && !empty($chkInviteUser->name)) ? $chkInviteUser->name : "",
+                'referrer_email' => ($chkInviteUser && !empty($chkInviteUser->email)) ? $chkInviteUser->email : "",
                 'email'         => $item->email,
                 'register_ip'   => $item->register_ip,
                 'lastlogin_ip'  => $item->lastlogin_ip,
@@ -1119,6 +1261,8 @@ class UserController extends Controller
             'current_page' => $paginator->currentPage(),
             'total_pages' => $paginator->lastPage(),
             'total_records' => $paginator->total(),
+            'active_records' => $activeCount,
+            'inactive_records' => $inactiveCount,
         ], 200);
     }
 
@@ -1420,6 +1564,7 @@ class UserController extends Controller
         $data['phone_number']   = !empty($request->phone) ? $request->phone : "";
         $data['email']          = $email;
         $data['status']         = !empty($request->status) ? $request->status : "";
+        $data['remarks']        = $request->remarks ?? "";
         $data['entry_by']       = !empty($request->entry_by) ? $request->entry_by : "";
 
         if (!empty($request->file('file'))) {
@@ -1932,52 +2077,85 @@ class UserController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * Level wise referral history for one user (admin screen).
+     *
+     * Walks the tree exactly as deep as affiliate_setup is configured, so the
+     * admin sees every level instead of the old hard coded three. Each level
+     * carries its own name, trade profit commission and member list; the
+     * legacy level_1 / level_2 / level_3 keys are kept for older consumers.
+     */
     public function checkLevelHistorys(Request $request)
     {
-
         $validator = Validator::make($request->all(), [
             'email'             => 'required|email',
         ]);
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
         }
-        $email    = $request->email;
-        $chkUser  = User::where('email', $email)->first();
-        $userId   = $chkUser->id;
 
-        $checkL1          = User::where('ref_id', $userId)->select('id', 'uic_address', 'name', 'email', 'created_at', 'ref_id')->get();
-        $checkL1->transform(function ($item) {
-            $gloabl_setting   = Setting::find(1);
-            $item['level_commision'] = $gloabl_setting->level_1_bonus; // Adding the extra key with value 6
-            return $item;
+        $chkUser = User::where('email', $request->email)->first();
+        if (empty($chkUser)) {
+            // Previously `$chkUser->id` blew up with a 500 on an unknown email.
+            return response()->json(['message' => 'No user found for this email'], 404);
+        }
+
+        $userId    = $chkUser->id;
+        $setting   = Setting::find(1);
+        $maxLevel  = AffiliateSetup::maxActiveLevel();
+        $setupRows = AffiliateSetup::all()->keyBy(function ($row) {
+            return (int) $row->level;
         });
 
-        $level1_ids       = $checkL1->pluck('id')->toArray();
-        // Fetch level 2 users based on level 1 IDs
-        $checkL2          = User::whereIn('ref_id', $level1_ids)->select('id', 'name', 'email', 'created_at', 'ref_id')->get();
-        $checkL2->transform(function ($item) {
-            $gloabl_setting   = Setting::find(1);
-            $item['level_commision'] = $gloabl_setting->level_2_bonus; // Adding the extra key with value 6
-            return $item;
-        });
+        $levels    = [];
+        $parentIds = [$userId];
 
-        $level2_ids       = $checkL2->pluck('id')->toArray();
+        for ($level = 1; $level <= $maxLevel; $level++) {
+            // Members of this level = everyone referred by the previous level.
+            // `ocn_id` / `ocn_address` — the users table has no uic_address
+            // column, selecting it made this endpoint 500 on every call.
+            $members = User::whereIn('ref_id', $parentIds)
+                ->select('id', 'ocn_id', 'ocn_address', 'name', 'email', 'created_at', 'ref_id')
+                ->get();
 
-        $checkL3          = User::whereIn('ref_id', $level2_ids)->select('id', 'name', 'email', 'created_at', 'ref_id')->get();
-        $checkL3->transform(function ($item) {
-            $gloabl_setting   = Setting::find(1);
-            $item['level_commision'] = $gloabl_setting->level_2_bonus; // Adding the extra key with value 6
-            return $item;
-        });
-        $level3_ids = $checkL3->pluck('id')->toArray();
+            $setup      = $setupRows->get($level);
+            $bonus      = $this->getLevelBonus($setting, $level);
+            $commission = $setup ? (float) $setup->trade_profit_comission : (float) $bonus;
 
-        $data['level_1']        = $checkL1;
-        $data['level_2']        = $checkL2;
-        $data['level_3']        = $checkL3;
-        $data['level_1_count']  = count($checkL1);
-        $data['level_2_count']  = count($checkL2);
-        $data['level_3_count']  = count($checkL3);
-        $data['total']    = count($level1_ids) + count($level2_ids) + count($level3_ids);
+            $members->transform(function ($item) use ($bonus) {
+                $item['level_commision'] = $bonus;
+                return $item;
+            });
+
+            $levels[] = [
+                'level'      => $level,
+                'name'       => $setup ? $setup->name : ('Level ' . $level),
+                'commission' => $commission,
+                'bonus'      => $bonus,
+                'count'      => $members->count(),
+                'members'    => $members,
+            ];
+
+            $parentIds = $members->pluck('id')->toArray();
+        }
+
+        $data['levels']    = $levels;
+        $data['user']      = [
+            'id'    => $chkUser->id,
+            'name'  => $chkUser->name,
+            'email' => $chkUser->email,
+        ];
+        $data['max_level'] = $maxLevel;
+
+        // Legacy keys kept so nothing that still reads level_1 .. level_3 breaks.
+        $data['level_1']       = $levels[0]['members'] ?? collect();
+        $data['level_2']       = $levels[1]['members'] ?? collect();
+        $data['level_3']       = $levels[2]['members'] ?? collect();
+        $data['level_1_count'] = $levels[0]['count'] ?? 0;
+        $data['level_2_count'] = $levels[1]['count'] ?? 0;
+        $data['level_3_count'] = $levels[2]['count'] ?? 0;
+        $data['total']         = array_sum(array_column($levels, 'count'));
+
         return response()->json($data);
     }
 
@@ -1986,7 +2164,7 @@ class UserController extends Controller
 
         $userId           = $this->userid;
 
-        $checkL1          = User::where('ref_id', $userId)->select('id', 'uic_address', 'name', 'email', 'created_at', 'ref_id')->get();
+        $checkL1          = User::where('ref_id', $userId)->select('id', 'ocn_id', 'ocn_address', 'name', 'email', 'created_at', 'ref_id')->get();
         $checkL1->transform(function ($item) {
             $gloabl_setting   = Setting::find(1);
             $item['level_commision'] = $gloabl_setting->level_1_bonus; // Adding the extra key with value 6
@@ -2020,34 +2198,97 @@ class UserController extends Controller
         return response()->json($data);
     }
 
+    /**
+     * Bonus configured for a level. Only level_1_bonus .. level_3_bonus exist
+     * in the settings table, every deeper level falls back to 0.
+     */
+    protected function getLevelBonus($setting, $level)
+    {
+        if (!$setting) {
+            return 0;
+        }
+
+        return $setting->{'level_' . $level . '_bonus'} ?? 0;
+    }
+
     public function getLevelDetails()
     {
-
         $userId           = $this->userid;
-        $checkL1          = User::where('ref_id', $userId)->select('id', 'ocn_id', 'ocn_address', 'name', 'email', 'created_at', 'ref_id')->get();
-
-        $level1_ids       = $checkL1->pluck('id')->toArray();
-        // Fetch level 2 users based on level 1 IDs
-        $checkL2          = User::whereIn('ref_id', $level1_ids)->select('id', 'name', 'email', 'created_at', 'ref_id')->get();
-        $level2_ids       = $checkL2->pluck('id')->toArray();
-
-        $checkL3          = User::whereIn('ref_id', $level2_ids)->select('id', 'name', 'email', 'created_at', 'ref_id')->get();
-        $level3_ids       = $checkL3->pluck('id')->toArray();
-
-        $data['level_1']  = count($level1_ids);
-        $data['level_2']  = count($level2_ids);
-        $data['level_3']  = count($level3_ids);
-        $data['levels']   = $checkL1;
-        $data['numberOfperson']    = count($level1_ids) + count($level2_ids) + count($level3_ids);
         $gloabl_setting   = Setting::find(1);
-        $data['levelBonus'] = $gloabl_setting->level_1_bonus; // Adding the extra key with value 6
+        // The tree is walked exactly as deep as affiliate_setup is configured:
+        // every active row is one level card on the dashboard (10 when the
+        // table is still empty, so legacy consumers keep getting 10 levels).
+        $maxLevel         = AffiliateSetup::maxActiveLevel();
+
+        $levelStats       = [];
+        $levelOneMembers  = collect();
+        $totalMembers     = 0;
+        $totalEarnings    = 0;
+        $parentIds        = [$userId];
+
+        for ($level = 1; $level <= $maxLevel; $level++) {
+            // Walk one deeper in the tree on every iteration.
+            $members = empty($parentIds)
+                ? collect()
+                : User::whereIn('ref_id', $parentIds)
+                    ->select('id', 'ocn_id', 'ocn_address', 'name', 'email', 'created_at', 'ref_id')
+                    ->when($level === 1, function ($query) {
+                        // Newest first, so the dashboard can show the last referrals.
+                        $query->orderByDesc('created_at')->orderByDesc('id');
+                    })
+                    ->get();
+
+            if ($level === 1) {
+                $levelOneMembers = $members;
+            }
+
+            $count  = $members->count();
+            $bonus  = $this->getLevelBonus($gloabl_setting, $level);
+            $earning = $count * $bonus;
+
+            $levelStats[] = [
+                'level'   => $level,
+                'count'   => $count,
+                'bonus'   => $bonus,
+                'earning' => $earning,
+            ];
+
+            $totalMembers  += $count;
+            $totalEarnings += $earning;
+            $parentIds      = $members->pluck('id')->toArray();
+
+            // No members at this level means every deeper level is empty too,
+            // fill the remaining levels with zeroes instead of querying again.
+            if ($count === 0) {
+                for ($emptyLevel = $level + 1; $emptyLevel <= $maxLevel; $emptyLevel++) {
+                    $levelStats[] = [
+                        'level'   => $emptyLevel,
+                        'count'   => 0,
+                        'bonus'   => $this->getLevelBonus($gloabl_setting, $emptyLevel),
+                        'earning' => 0,
+                    ];
+                }
+                break;
+            }
+        }
+
+        // Legacy keys kept so older consumers keep working unchanged.
+        $data['level_1']  = $levelStats[0]['count'] ?? 0;
+        $data['level_2']  = $levelStats[1]['count'] ?? 0;
+        $data['level_3']  = $levelStats[2]['count'] ?? 0;
+        // Only the 3 newest level-1 referrals are sent down to the dashboard,
+        // the complete level-1 size travels in level_1_total (badge count).
+        $data['levels']   = $levelOneMembers->take(3)->values();
+        $data['level_1_total'] = count($levelOneMembers);
+        $data['numberOfperson'] = $totalMembers;
+        $data['levelBonus'] = $this->getLevelBonus($gloabl_setting, 1);
 
         // total referral earning
+        $data['total_referal_warnings'] = $totalEarnings;
 
-        $team_1 = count($level1_ids) * $gloabl_setting->level_1_bonus;
-        $team_2 = count($level2_ids) * $gloabl_setting->level_2_bonus;
-        $team_3 = count($level3_ids) * $gloabl_setting->level_3_bonus;
-        $data['total_referal_warnings'] = $team_1 + $team_2 + $team_3;
+        // Dynamic payload: Level 1 ... Level 10.
+        $data['level_stats'] = $levelStats;
+
         return response()->json($data);
     }
 
@@ -2302,14 +2543,86 @@ class UserController extends Controller
 
     public function getInviteCode()
     {
-        $response  = User::where('id', $this->userid)->first();
+        $response = User::where('id', $this->userid)->first();
+
+        if (empty($response)) {
+            return response()->json(['inviteCode' => null], 404);
+        }
+
+        // Legacy / imported accounts can exist without an invite code, which
+        // produced referral links like "/invite-code/?code=null". Generate a
+        // unique code on first use so every account always has one.
+        if (empty($response->inviteCode)) {
+            $response->inviteCode = $this->generateUniqueInviteCode($response->id);
+            $response->save();
+        }
+
+        // Never hand credentials (plain text password / otp / pins) to the client.
+        $response->makeHidden(['show_password', 'otp', 'old_pin', 'new_pin']);
+
         return response()->json($response);
     }
 
+    /**
+     * Build an invite code that is unique across all users.
+     * Format matches registration: <userId><7 digits>.
+     */
+    private function generateUniqueInviteCode($userId)
+    {
+        do {
+            $code = $userId . random_int(1000000, 9999999);
+        } while (User::where('inviteCode', $code)->exists());
+
+        return $code;
+    }
+
+    /**
+     * Verification state of the current user.
+     *
+     * Returns one coherent payload for the KYC page: whether anything was
+     * submitted, the review state (0 = pending, 1 = approved), which documents
+     * are already on file, and the raw record for backwards compatibility.
+     */
     public function checkycData()
     {
-        $response  = Kyc::where('user_id', $this->userid)->first();
-        return response()->json($response);
+        $rows = kyc::where('user_id', $this->userid)->orderByDesc('id')->get();
+
+        $fileColumns = ['cnicFrontFile', 'cnicBackFile', 'passportFile', 'drivingFrontFile', 'drivingBackFile'];
+        $merged      = [];
+
+        // Legacy data can contain several rows per user - merge them, newest wins.
+        foreach ($rows as $row) {
+            foreach ($fileColumns as $column) {
+                if (!empty($row->{$column})) {
+                    $merged[$column] = $row->{$column};
+                }
+            }
+        }
+
+        $approved  = $rows->contains(function ($row) {
+            return (int) $row->status === 1;
+        });
+        $submitted = !empty($merged);
+
+        return response()->json([
+            'submitted'    => $submitted,
+            'status'       => $approved ? 1 : 0,
+            'status_label' => $approved ? 'Approved' : ($submitted ? 'In review' : 'Not submitted'),
+            'documents'    => [
+                'cnic'     => array_filter([
+                    'front' => $merged['cnicFrontFile'] ?? '',
+                    'back'  => $merged['cnicBackFile'] ?? '',
+                ]),
+                'passport' => array_filter([
+                    'file' => $merged['passportFile'] ?? '',
+                ]),
+                'driving'  => array_filter([
+                    'front' => $merged['drivingFrontFile'] ?? '',
+                    'back'  => $merged['drivingBackFile'] ?? '',
+                ]),
+            ],
+            'kyc' => $rows->first(),
+        ]);
     }
 
     public function getFastLevel()

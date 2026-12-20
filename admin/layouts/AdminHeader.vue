@@ -1,6 +1,6 @@
 <template>
-	<div v-if="isLoggedIn">
-		<nav class="main-header navbar navbar-expand navbar-white navbar-light" v-if="userStatusIsAdmin">
+	<div>
+		<nav class="main-header navbar navbar-expand navbar-white navbar-light">
 			<ul class="navbar-nav">
 				<li class="nav-item">
 					<a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
@@ -99,17 +99,23 @@ const logoutModal = () => {
 const logout = async () => {
 	const router = useRouter(); // Get the router object
 
-	//let res = confirm('Are you sure you want to sign out?');
 	try {
-		//if (res) {
-			$("#myModal").modal('hide');
-			await userStore.logout();
-			localStorage.removeItem('token');
-			router.push('/'); // Redirect to the root route
-			return;
-		//}
+		$("#myModal").modal('hide');
+	} catch (error) { }
+
+	try {
+		await userStore.logout();
 	} catch (error) {
 		console.error(error);
 	}
+
+	// Always clear the local session and go to the login page,
+	// even when the API call failed because the token expired.
+	if (process.client) {
+		localStorage.removeItem('token');
+		localStorage.removeItem('userrole');
+	}
+	userStore.resetState();
+	await router.push('/');
 };
 </script>

@@ -22,8 +22,7 @@ class RecruitmentController extends Controller
     public function __construct(Request $request)
     {
         $this->middleware('auth:api');
-        $id = auth('api')->user();
-        $user = User::find($id->id);
+        $user = $this->apiUser();
         $this->userid = $user->id;
     }
     public function editId($id)
@@ -433,7 +432,7 @@ public function checkgeneOfferLetterRow($id)
         Dear MD {candidate_name},
         Following your recent interview, I am writing to offer you the post of MARKETING DIRECTOR at the salary of {offerd_salary} per {payment_type},
         starting on {dateofjoining}.
-        Full details of the post’s terms and conditions of employment are in your attached Employment Contract.
+        Full details of the postâ€™s terms and conditions of employment are in your attached Employment Contract.
         As explained during the interview, this job offer is made subject to satisfactory results from necessary pre-employment checks.
         There will also be a probationary period of three months which will have to be completed satisfactorily.
         This is a Full Time .On starting, you will report to {candidate_name}.
@@ -448,9 +447,9 @@ public function checkgeneOfferLetterRow($id)
         MARKETING DIRECTOR
         I am very pleased to accept the job offer on the terms and conditions detailed in this letter and the Written
         Statement of Terms and Conditions of Employment
-        Signed and date ………………………………………………………………………………………………
+        Signed and date â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦
         [Successful candidate to write their signature with date]
-        Name ……………………………………………………………………………………………………………….
+        Name â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦â€¦.
         [Successful candidate to print their full name in capital letters]",$arr);
 
 

@@ -19,7 +19,7 @@
                         <div class="trade_history">
                             <div class="d-flex justify-content-between align-items-end mb-3">
                                 <h1>Trade History</h1>
-                                <a href="#" class="btn-action style-1">View all </a>
+                                <a href="#" class="btn-action style-1">View All</a>
                             </div>
                             <div class="table-responsive table_sec">
                                 <table class="table table-hover table-dark table-striped table-hover">
@@ -27,19 +27,19 @@
                                         <tr>
                                             <th>Trade ID</th>
                                             <th>Trade Type</th>
-                                            <th>Pair Name</th>
-                                            <th>Started on</th>
-                                            <th>Ending on</th>
-                                            <th>Trade amount</th>
+                                            <th>Pair</th>
+                                            <th>Started</th>
+                                            <th>Ending</th>
+                                            <th>Amount</th>
                                             <th>Profit %</th>
-                                            <th>Estd Profit</th>
+                                            <th>Est. Profit</th>
                                             <td></td>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -54,7 +54,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -69,7 +69,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -84,7 +84,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -99,7 +99,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -114,7 +114,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -129,7 +129,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -144,7 +144,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -159,7 +159,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>
@@ -174,7 +174,7 @@
                                         </tr>
                                         <tr>
                                             <td>TD7823498</td>
-                                            <td>Cypto</td>
+                                            <td>Crypto</td>
                                             <td>BTC/USDT</td>
                                             <td>07/07/2024 <br> 6:54:00</td>
                                             <td>07/08/2024 <br> 6:54:00</td>

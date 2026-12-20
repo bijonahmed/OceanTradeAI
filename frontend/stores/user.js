@@ -51,8 +51,22 @@ export const useUserStore = defineStore("user", {
     },
 
     async logout() {
-      await $axios.post("/auth/logout");
-      this.resetState();
+      // The API rejects an already expired / blacklisted token with a 401.
+      // That must never stop the local sign-out, otherwise the stale Bearer
+      // token stays in axios.defaults and every later request keeps failing.
+      try {
+        await $axios.post("/auth/logout");
+      } catch (error) {
+        console.warn("logout request failed, clearing the local session anyway", error);
+      } finally {
+        try {
+          localStorage.removeItem("token");
+        } catch (e) {
+          /* storage unavailable */
+        }
+        delete $axios.defaults.headers.common["Authorization"];
+        this.resetState();
+      }
     },
 
     resetState() {
