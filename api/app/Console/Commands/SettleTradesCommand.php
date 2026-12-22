@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Trade;
+use App\Services\TradeCommissionService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,9 @@ class SettleTradesCommand extends Command
             ]);
 
         $this->info("Completed trades updated: {$updated}");
+
+        // Credit pending 10-level profit commissions of the settled trades.
+        app(TradeCommissionService::class)->distributePendingForCompletedTrades();
 
         return 0;
     }

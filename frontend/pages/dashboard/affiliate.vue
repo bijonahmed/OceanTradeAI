@@ -80,7 +80,7 @@
                                             </svg>
                                         </span>
                                         <span class="team_box__value">{{ Number(stat.commission || 0).toFixed(2) }}
-                                            USDT</span>
+                                            %</span>
                                     </div>
                                     <div class="team_box__body">
                                         <p class="team_box__label">{{ stat.name || ('Level ' + stat.level) }}</p>
@@ -235,6 +235,147 @@
                                 </div>
                                 <!-- referred members list end here  -->
 
+                            </div>
+                        </div>
+
+                        <!-- level-wise affiliate trade history  -->
+                        <div class="affi_card affi_history">
+                            <div class="affi_card__head">
+                                <h4>Level-Wise Trade History</h4>
+                                <span class="affi_count">{{ historyMeta.total || 0 }}</span>
+                            </div>
+
+                            <!-- filters + total -->
+                            <div class="affi_history__filters">
+                                <div class="affi_filter">
+                                    <label for="affi_level_filter">Affiliate Level</label>
+                                    <select id="affi_level_filter" class="form-control" v-model="historyFilters.level"
+                                        @change="fetchTradeHistory(1)">
+                                        <option value="">All Levels</option>
+                                        <option v-for="lvl in 10" :key="lvl" :value="String(lvl)">Level {{ lvl }}
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="affi_filter">
+                                    <label for="affi_from_date">From Date</label>
+                                    <input id="affi_from_date" type="date" class="form-control"
+                                        v-model="historyFilters.from" @change="fetchTradeHistory(1)">
+                                </div>
+
+                                <div class="affi_filter">
+                                    <label for="affi_to_date">To Date</label>
+                                    <input id="affi_to_date" type="date" class="form-control"
+                                        v-model="historyFilters.to" @change="fetchTradeHistory(1)">
+                                </div>
+
+                                <div class="affi_filter affi_filter--total">
+                                    <span class="affi_filter__label">Total Profit Commission</span>
+                                    <strong class="affi_total">{{ Number(historySummary.total_profit_commission ||
+                                        0).toFixed(6) }} USDT</strong>
+                                </div>
+
+                                <button type="button" class="affi_btn_reset" @click="resetTradeHistoryFilters"
+                                    :disabled="historyLoading">Reset</button>
+                            </div>
+
+                            <!-- table -->
+                            <div class="affi_history__body">
+                                <div class="affi_table_wrap" v-if="historyRows.length">
+                                    <table class="affi_table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Trade ID</th>
+                                                <th scope="col">User ID</th>
+                                                <th scope="col">Username</th>
+                                                <th scope="col">Trade Pair</th>
+                                                <th scope="col">Trade Amount</th>
+                                                <th scope="col">Trade Duration</th>
+                                                <th scope="col">Trade Profit Percentage</th>
+                                                <th scope="col">Trade Profit Amount</th>
+                                                <th scope="col">Affiliate Level</th>
+                                                <th scope="col">Commission Percentage</th>
+                                                <th scope="col">Profit Commission</th>
+                                                <th scope="col">Trade Status</th>
+                                                <th scope="col">Trade Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="row in historyRows" :key="row.id">
+                                                <td><span class="affi_trade_id">{{ row.tradeID || '#' + row.id }}</span>
+                                                </td>
+                                                <td>{{ row.trader_ocn_id || ('#' + row.trader_id) }}</td>
+                                                <td>{{ row.trader_name || row.trader_email || '—' }}</td>
+                                                <td><span class="affi_trade_pair">{{ row.subcategory_name || '—'
+                                                        }}/USDT</span></td>
+                                                <td>{{ Number(row.tradeAmount || 0).toFixed(2) }} USDT</td>
+                                                <td>{{ row.duration || '—' }}</td>
+                                                <td>{{ Number(row.durationPercentage || 0) }}%</td>
+                                                <td>{{ Number(row.estProfit || 0).toFixed(2) }} USDT</td>
+                                                <td>
+                                                    <span class="affi_level_chip"
+                                                        v-if="row.affiliate_level">Level {{ row.affiliate_level }}</span>
+                                                    <span v-else>—</span>
+                                                </td>
+                                                <td>{{ row.commission_percent === null || row.commission_percent === undefined
+                                                    ? '—' : Number(row.commission_percent).toFixed(2) + '%' }}</td>
+                                                <td class="affi_profit_cell">{{ Number(row.profit_commission ||
+                                                    0).toFixed(6) }} USDT</td>
+                                                <td>{{ row.status_label || '—' }}</td>
+                                                <td>{{ formatTradeDate(row.created_at) }}</td>
+                                            </tr>
+                                        </tbody>
+                                        <tfoot>
+                                            <tr>
+                                                <td colspan="10" class="affi_total_label">Total Profit Commission</td>
+                                                <td class="affi_profit_cell">{{ Number(historySummary.total_profit_commission
+                                                    || 0).toFixed(6) }} USDT</td>
+                                                <td></td>
+                                                <td></td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+
+                                <div v-else-if="historyLoading" class="affi_history__loading">
+                                    <Loader />
+                                </div>
+
+                                <div v-else class="affi_empty">
+                                    <span class="affi_empty__icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M3 3v18h18" />
+                                            <path d="m19 9-5 5-4-4-3 3" />
+                                        </svg>
+                                    </span>
+                                    <p>No downline trades yet</p>
+                                    <span>Trades from your downline (up to 10 affiliate levels) will show up here.</span>
+                                </div>
+                            </div>
+
+                            <!-- pagination -->
+                            <div class="affi_pagination" v-if="historyMeta.last_page > 1">
+                                <button type="button" class="affi_page_btn"
+                                    :disabled="historyLoading || historyMeta.current_page <= 1"
+                                    @click="fetchTradeHistory(historyMeta.current_page - 1)">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m15 18-6-6 6-6" />
+                                    </svg>
+                                    Prev
+                                </button>
+                                <span class="affi_page_info">Page {{ historyMeta.current_page }} of {{
+                                    historyMeta.last_page }}</span>
+                                <button type="button" class="affi_page_btn"
+                                    :disabled="historyLoading || historyMeta.current_page >= historyMeta.last_page"
+                                    @click="fetchTradeHistory(historyMeta.current_page + 1)">
+                                    Next
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m9 18 6-6-6-6" />
+                                    </svg>
+                                </button>
                             </div>
                         </div>
 
@@ -430,11 +571,58 @@ const fetchAffiliateLevels = async () => {
     try {
         const response = await axios.get("/affiliate/getAffiliateSetup");
         const rows = Array.isArray(response.data?.levels) ? response.data.levels : [];
-        affiliateLevels.value = rows.filter((row) => Number(row.status) === 1);
+        // Levels 1-10 only (commission is configured for 10 referral levels).
+        affiliateLevels.value = rows.filter((row) =>
+            Number(row.status) === 1 && Number(row.level) >= 1 && Number(row.level) <= 10
+        );
         applyLevelStats();
     } catch (error) {
         console.error("Error fetching affiliate setup:", error);
     }
+};
+
+// ---------------------------------------------------------------------
+// Level-wise affiliate trade history (lv1..lv10 inviter columns)
+// ---------------------------------------------------------------------
+const historyRows = ref([]);
+const historyLoading = ref(false);
+const historyMeta = ref({ current_page: 1, last_page: 1, per_page: 10, total: 0 });
+const historySummary = ref({ total_profit_commission: 0, total_trades: 0 });
+const historyFilters = ref({ level: '', from: '', to: '' });
+
+const fetchTradeHistory = async (page = 1) => {
+    historyLoading.value = true;
+    try {
+        const params = { page, perPage: historyMeta.value.per_page || 10 };
+        if (historyFilters.value.level) params.level = historyFilters.value.level;
+        if (historyFilters.value.from) params.frmDate = historyFilters.value.from;
+        if (historyFilters.value.to) params.toDate = historyFilters.value.to;
+
+        const response = await axios.get('/affiliate/levelTradeHistory', { params });
+        historyRows.value = Array.isArray(response.data?.data) ? response.data.data : [];
+        historyMeta.value = response.data?.meta || historyMeta.value;
+        historySummary.value = response.data?.summary || { total_profit_commission: 0, total_trades: 0 };
+    } catch (error) {
+        console.error("Error fetching level trade history:", error);
+        historyRows.value = [];
+    } finally {
+        historyLoading.value = false;
+    }
+};
+
+const resetTradeHistoryFilters = () => {
+    historyFilters.value = { level: '', from: '', to: '' };
+    fetchTradeHistory(1);
+};
+
+const formatTradeDate = (value) => {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    return date.toLocaleString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true,
+    });
 };
 
 const fetchLevelData = async () => {
@@ -468,7 +656,8 @@ onMounted(async () => {
     // member counts land.
     await fetchAffiliateLevels();
     fetchLevelData();
-
+    // Level-wise trade history (paginated, level + date filters)
+    fetchTradeHistory(1);
 });
 
 onBeforeUnmount(() => {
@@ -1093,6 +1282,244 @@ onBeforeUnmount(() => {
     font-size: 12px;
 }
 
+/* --------------------------------------------------------- trade history */
+
+.dashboard.affiliate-page .affi_history {
+    margin-top: 0;
+}
+
+.dashboard.affiliate-page .affi_history__filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    gap: 12px;
+    align-items: end;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--ds-border);
+}
+
+.dashboard.affiliate-page .affi_filter {
+    min-width: 0;
+}
+
+.dashboard.affiliate-page .affi_filter label,
+.dashboard.affiliate-page .affi_filter__label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--ds-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.dashboard.affiliate-page .affi_filter .form-control {
+    height: 38px;
+    padding: 6px 10px;
+    background: #ffffff;
+    border: 1px solid var(--ds-border-strong);
+    border-radius: 9px;
+    box-shadow: none;
+    color: var(--ds-text);
+    font-size: 12.5px;
+}
+
+.dashboard.affiliate-page .affi_filter .form-control:focus {
+    border-color: var(--ds-accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    outline: none;
+}
+
+.dashboard.affiliate-page .affi_filter--total {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 6px 12px;
+    background: linear-gradient(135deg, rgba(192, 4, 222, 0.08), rgba(63, 38, 217, 0.05));
+    border: 1px solid rgba(192, 4, 222, 0.20);
+    border-radius: 10px;
+}
+
+.dashboard.affiliate-page .affi_filter--total .affi_filter__label {
+    margin-bottom: 2px;
+}
+
+.dashboard.affiliate-page .affi_total {
+    color: #a31cc0;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.dashboard.affiliate-page .affi_btn_reset {
+    height: 38px;
+    padding: 0 16px;
+    background: var(--ds-surface-2);
+    border: 1px solid var(--ds-border);
+    border-radius: 9px;
+    color: var(--ds-text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--ds-transition), border-color var(--ds-transition), color var(--ds-transition);
+}
+
+.dashboard.affiliate-page .affi_btn_reset:hover:not(:disabled) {
+    background: #ffffff;
+    border-color: rgba(192, 4, 222, 0.45);
+    color: #c004de;
+}
+
+.dashboard.affiliate-page .affi_btn_reset:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.dashboard.affiliate-page .affi_history__body {
+    min-height: 120px;
+}
+
+.dashboard.affiliate-page .affi_table_wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dashboard.affiliate-page .affi_table {
+    width: 100%;
+    min-width: 1080px;
+    margin: 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+.dashboard.affiliate-page .affi_table thead th {
+    position: sticky;
+    top: 0;
+    padding: 11px 12px;
+    background: var(--ds-surface-2);
+    border-bottom: 1px solid var(--ds-border);
+    color: var(--ds-text-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.dashboard.affiliate-page .affi_table tbody td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--ds-border);
+    color: var(--ds-text);
+    font-size: 12.5px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.dashboard.affiliate-page .affi_table tbody tr:hover td {
+    background: var(--ds-surface-2);
+}
+
+.dashboard.affiliate-page .affi_table tfoot td {
+    padding: 12px;
+    background: linear-gradient(90deg, rgba(192, 4, 222, 0.08) 0%, rgba(63, 38, 217, 0.04) 100%);
+    border-top: 1px solid var(--ds-border);
+    color: var(--ds-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dashboard.affiliate-page .affi_total_label {
+    text-align: right;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 11px !important;
+    color: var(--ds-text-muted) !important;
+}
+
+.dashboard.affiliate-page .affi_trade_id {
+    color: var(--ds-primary);
+    font-weight: 600;
+}
+
+.dashboard.affiliate-page .affi_trade_pair {
+    font-weight: 600;
+}
+
+.dashboard.affiliate-page .affi_level_chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    background: linear-gradient(135deg, #c004de 0%, #3f26d9 100%);
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dashboard.affiliate-page .affi_profit_cell {
+    color: var(--ds-success);
+    font-weight: 700;
+}
+
+.dashboard.affiliate-page .affi_history__loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 34px 16px;
+}
+
+/* pagination */
+.dashboard.affiliate-page .affi_pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--ds-border);
+}
+
+.dashboard.affiliate-page .affi_page_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 14px;
+    background: var(--ds-surface-2);
+    border: 1px solid var(--ds-border);
+    border-radius: 9px;
+    color: var(--ds-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--ds-transition), border-color var(--ds-transition), color var(--ds-transition);
+}
+
+.dashboard.affiliate-page .affi_page_btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.dashboard.affiliate-page .affi_page_btn:hover:not(:disabled) {
+    background: #ffffff;
+    border-color: rgba(192, 4, 222, 0.45);
+    color: #c004de;
+}
+
+.dashboard.affiliate-page .affi_page_btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.dashboard.affiliate-page .affi_page_info {
+    color: var(--ds-text-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
 /* --------------------------------------------------------- responsive */
 
 @media (max-width: 991.98px) {
@@ -1102,6 +1529,14 @@ onBeforeUnmount(() => {
 
     .dashboard.affiliate-page .team_container {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard.affiliate-page .affi_history__filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard.affiliate-page .affi_btn_reset {
+        width: 100%;
     }
 }
 
@@ -1171,6 +1606,17 @@ onBeforeUnmount(() => {
 
     .dashboard.affiliate-page .member_earn {
         font-size: 12px;
+    }
+
+    .dashboard.affiliate-page .affi_history__filters {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 12px 14px;
+    }
+
+    .dashboard.affiliate-page .affi_pagination {
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 12px 14px;
     }
 }
 </style>

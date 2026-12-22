@@ -77,6 +77,7 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         Route::get('getLevelThreeDetails', [AffiliateController::class, 'getLevelThreeDetails']);
         Route::get('getLevelthree', [AffiliateController::class, 'getLevelthree']);
         Route::get('getLevelDetailsByLevel', [AffiliateController::class, 'getLevelDetailsByLevel']);
+        Route::get('levelTradeHistory', [AffiliateController::class, 'levelTradeHistory']);
         Route::get('getAffiliateSetup', [AffiliateSetupController::class, 'getAffiliateSetup']);
         Route::get('affiliateSetupList', [AffiliateSetupController::class, 'affiliateSetupList']);
         Route::get('affiliateSetupRow/{id}', [AffiliateSetupController::class, 'affiliateSetupRow']);
@@ -114,6 +115,7 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         Route::get('checkUicAddress', [UserController::class, 'checkUicAddress']);
         Route::get('checkLevelHistory', [UserController::class, 'checkLevelHistory']);
         Route::get('checkLevelHistorys', [UserController::class, 'checkLevelHistorys']);
+        Route::get('levelTradeHistory', [UserController::class, 'levelTradeHistory']);
         Route::get('getLevelDetails', [UserController::class, 'getLevelDetails']);
         Route::get('getBalance', [UserController::class, 'getBalance']);
         Route::get('transactionHistory', [UserController::class, 'transactionHistory']);
@@ -386,6 +388,8 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         Route::get('alltradingsubCategoryList', [TradingController::class, 'alltradingsubCategoryList']);
         Route::get('tradingdurationList', [TradingController::class, 'tradingdurationList']);
         Route::get('allTradingHistoryData', [TradingController::class, 'allTradingHistoryData']);
+        Route::get('commissionBreakdown', [TradingController::class, 'commissionBreakdown']);
+        Route::get('adminCommissionBreakdown/{id}', [TradingController::class, 'adminCommissionBreakdown']);
         Route::get('getCurrentPrice', [TradingController::class, 'getCurrentPrice']);
         Route::get('getSetting', [TradingController::class, 'settingrowSystem']);
         Route::get('cerculatingSupply', [TradingController::class, 'cerculatingSupply']);

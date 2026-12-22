@@ -62,6 +62,22 @@
                                 </div>
                             </div>
 
+                            <div class="afh-stat afh-stat--mint">
+                                <span class="afh-stat__icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="12" y1="1" x2="12" y2="23" />
+                                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+                                    </svg>
+                                </span>
+                                <div>
+                                    <p class="afh-stat__label">Commission</p>
+                                    <h4 v-if="commissionPercent !== null">{{ Number(commissionPercent).toFixed(2) }}
+                                        <small>%</small></h4>
+                                    <h4 v-else>All levels</h4>
+                                </div>
+                            </div>
+
                             <div class="afh-stat afh-stat--gold">
                                 <span class="afh-stat__icon">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -73,7 +89,7 @@
                                 </span>
                                 <div>
                                     <p class="afh-stat__label">Total profit</p>
-                                    <h4>{{ usdt }} <small>USDT</small></h4>
+                                    <h4>{{ Number(usdt || 0).toFixed(6) }} <small>USDT</small></h4>
                                 </div>
                             </div>
                         </div>
@@ -171,7 +187,7 @@
                                                 </td>
                                                 <td class="text-center afh-date">{{ formatDateTime(v.created_at) }}</td>
                                                 <td class="text-center">
-                                                    <span class="afh-profit">20 USDT</span>
+                                                    <span class="afh-profit">{{ Number(v.profit || 0).toFixed(6) }} USDT</span>
                                                 </td>
                                             </tr>
                                         </tbody>
@@ -208,6 +224,8 @@ const frmDate = ref('');
 const toDate = ref('');
 const teamCount = ref(0);
 const usdt = ref(0);
+// Commission rate (%) of this level, straight from affiliate_setup (null = All).
+const commissionPercent = ref(null);
 const level_data = ref([]);
 
 const formatDateTime = (dateTimeString) => {
@@ -235,6 +253,7 @@ const fetchData = async () => {
         });
         teamCount.value = response.data.teamCount;
         usdt.value = response.data.usdt;
+        commissionPercent.value = response.data.commission_percent ?? null;
         level_data.value = response.data.level_data || [];
     } catch (error) {
         console.error("Error fetching data:", error);
@@ -399,7 +418,7 @@ onMounted(() => {
 /* ---------- Stats ---------- */
 .dashboard.affiliate-history-page .afh-stats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
 }
 
@@ -444,6 +463,11 @@ onMounted(() => {
 .dashboard.affiliate-history-page .afh-stat--gold .afh-stat__icon {
     background: linear-gradient(135deg, #ffd07a, #e0aa48);
     box-shadow: 0 10px 20px -12px rgba(224, 170, 72, 0.95);
+}
+
+.dashboard.affiliate-history-page .afh-stat--mint .afh-stat__icon {
+    background: linear-gradient(135deg, #34e0b0, #14b88a);
+    box-shadow: 0 10px 20px -12px rgba(20, 184, 138, 0.95);
 }
 
 .dashboard.affiliate-history-page .afh-stat__label {
@@ -788,6 +812,10 @@ onMounted(() => {
 /* ---------- Responsive ---------- */
 @media (max-width: 767.98px) {
     .dashboard.affiliate-history-page .afh-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard.affiliate-history-page .afh-stats {
         grid-template-columns: minmax(0, 1fr);
     }
 

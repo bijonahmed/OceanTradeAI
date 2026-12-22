@@ -16,6 +16,7 @@ use Auth;
 use Validator;
 use Helper;
 use App\Models\User;
+use App\Services\TradeCommissionService;
 use Illuminate\Support\Str;
 use App\Rules\MatchOldPassword;
 use Illuminate\Support\Facades\Hash;
@@ -145,6 +146,10 @@ class TradingController extends Controller
             'request_datetime' => $now,
             'updated_at'       => $now,
         ]);
+
+        // Credit pending profit-commission to the upline inviters of the
+        // trades that just completed (idempotent – safe to call repeatedly).
+        app(TradeCommissionService::class)->distributePendingForCompletedTrades($userId);
     }
 
     public function allTradingHistoryData()
@@ -244,14 +249,72 @@ class TradingController extends Controller
             return response()->json(['invalid_min_amount' => "Sorry, minimum trade request amount $request->min_trade USDT "], 422);
         }
 
-        $lastId             = Trade::insertGetId($data);
-        $formatedNumbe      = sprintf('%06d', $lastId);
-        Trade::where('id', $lastId)->update(['tradeID' => 'TID' . $formatedNumbe]);
+        // Trade + referral/commission snapshot are saved atomically.
+        $tradeId = DB::transaction(function () use ($data) {
+            $lastId        = Trade::insertGetId($data);
+            $formatedNumbe = sprintf('%06d', $lastId);
+            Trade::where('id', $lastId)->update(['tradeID' => 'TID' . $formatedNumbe]);
+
+            return $lastId;
+        });
+
+        $trade = Trade::find($tradeId);
+
+        // Automatic 10-level inviter mapping + commission snapshot/calculation.
+        // Everything is derived on the backend from users.ref_id + affiliate_setup.
+        if ($trade) {
+            app(TradeCommissionService::class)->captureForTrade($trade);
+        }
 
         $response = [
             'message' => 'success',
         ];
         return response()->json($response, 200);
+    }
+
+    /**
+     * Level-wise inviter/commission breakdown of the authenticated user's own trade.
+     * GET /api/trading/commissionBreakdown?tradeId=123 (or tradeID=TID000123)
+     */
+    public function commissionBreakdown(Request $request)
+    {
+        $identifier = $request->input('tradeId') ?? $request->input('tradeID');
+
+        if (empty($identifier)) {
+            return response()->json(['errors' => ['tradeId' => ['Trade id is required']]], 422);
+        }
+
+        $query = Trade::query();
+        if (is_numeric($identifier)) {
+            $query->where('id', (int) $identifier);
+        } else {
+            $query->where('tradeID', $identifier);
+        }
+
+        $trade = $query->first();
+        if (!$trade || (int) $trade->user_id !== (int) $this->userid) {
+            return response()->json(['message' => 'Trade not found'], 404);
+        }
+
+        $breakdown = app(TradeCommissionService::class)->buildBreakdown($trade);
+
+        return response()->json(['data' => $breakdown, 'message' => 'success'], 200);
+    }
+
+    /**
+     * Level-wise inviter/commission breakdown of any trade (admin trade management).
+     * GET /api/trading/adminCommissionBreakdown/{id}
+     */
+    public function adminCommissionBreakdown($id)
+    {
+        $trade = Trade::find($id);
+        if (!$trade) {
+            return response()->json(['message' => 'Trade not found'], 404);
+        }
+
+        $breakdown = app(TradeCommissionService::class)->buildBreakdown($trade);
+
+        return response()->json(['data' => $breakdown, 'message' => 'success'], 200);
     }
 
     public function getDurationList()
@@ -894,6 +957,9 @@ class TradingController extends Controller
                 'tradeAmount'           => $item->tradeAmount,
                 'durationDay'           => $item->durationDay,
                 'durationHours'         => $item->durationHours,
+                'total_profit_commission'          => (float) $item->total_profit_commission,
+                'commission_calculation_status'    => $item->commission_calculation_status,
+                'commission_distribution_status'   => $item->commission_distribution_status,
                 'created_at'            =>  date("Y-m-d H:i:s", strtotime($item->created_at)),
                 'status'                => $status,
                 'sts'                   => $item->status,

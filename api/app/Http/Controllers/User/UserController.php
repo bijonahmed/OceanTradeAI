@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Services\DownlineService;
 use App\Http\Controllers\Controller;
 use App\Models\AffiliateSetup;
 use App\Models\Community;
@@ -29,6 +30,7 @@ use App\Models\kyc;
 use App\Models\Notification;
 use App\Models\Setting;
 use App\Models\SwapHistory;
+use App\Models\Trade;
 use App\Models\UserPaymentAddress;
 use App\Models\Withdraw;
 use Illuminate\Support\Str;
@@ -2102,21 +2104,29 @@ class UserController extends Controller
 
         $userId    = $chkUser->id;
         $setting   = Setting::find(1);
-        $maxLevel  = AffiliateSetup::maxActiveLevel();
+        // Trade commission columns exist for levels 1..10 only.
+        $maxLevel  = DownlineService::MAX_LEVELS;
         $setupRows = AffiliateSetup::all()->keyBy(function ($row) {
             return (int) $row->level;
         });
 
         $levels    = [];
         $parentIds = [$userId];
+        $visited   = [(int) $userId => true];
 
         for ($level = 1; $level <= $maxLevel; $level++) {
             // Members of this level = everyone referred by the previous level.
             // `ocn_id` / `ocn_address` — the users table has no uic_address
             // column, selecting it made this endpoint 500 on every call.
-            $members = User::whereIn('ref_id', $parentIds)
-                ->select('id', 'ocn_id', 'ocn_address', 'name', 'email', 'created_at', 'ref_id')
-                ->get();
+            $memberIds = [];
+            if (!empty($parentIds)) {
+                $members = User::whereIn('ref_id', $parentIds)
+                    ->whereNotIn('id', array_keys($visited))
+                    ->select('id', 'ocn_id', 'ocn_address', 'name', 'email', 'created_at', 'ref_id')
+                    ->get();
+            } else {
+                $members = collect();
+            }
 
             $setup      = $setupRows->get($level);
             $bonus      = $this->getLevelBonus($setting, $level);
@@ -2136,7 +2146,50 @@ class UserController extends Controller
                 'members'    => $members,
             ];
 
-            $parentIds = $members->pluck('id')->toArray();
+            $memberIds = $members->pluck('id')->map(function ($id) {
+                return (int) $id;
+            })->all();
+            foreach ($memberIds as $memberId) {
+                $visited[$memberId] = true;
+            }
+            $parentIds = $memberIds;
+        }
+
+        // Trade totals per downline member — one aggregate query per level, no N+1.
+        foreach ($levels as $index => $lvl) {
+            $level      = (int) $lvl['level'];
+            $memberIds  = $lvl['members']->pluck('id')->map(function ($id) {
+                return (int) $id;
+            })->values()->all();
+            $statsByUser = [];
+
+            if ($memberIds) {
+                $statRows = DB::table('trade')
+                    ->whereIn('user_id', $memberIds)
+                    ->selectRaw(
+                        "user_id, COUNT(*) AS total_trades, " .
+                        "COALESCE(SUM(tradeAmount), 0) AS total_trade_amount, " .
+                        "COALESCE(SUM(CASE WHEN status IN (0, 1) THEN COALESCE(lv{$level}_profit_commission, 0) ELSE 0 END), 0) AS total_profit_commission"
+                    )
+                    ->groupBy('user_id')
+                    ->get();
+
+                foreach ($statRows as $statRow) {
+                    $statsByUser[(int) $statRow->user_id] = [
+                        'total_trades'            => (int) $statRow->total_trades,
+                        'total_trade_amount'      => round((float) $statRow->total_trade_amount, 6),
+                        'total_profit_commission' => round((float) $statRow->total_profit_commission, 6),
+                    ];
+                }
+            }
+
+            $levels[$index]['members']->transform(function ($member) use ($statsByUser) {
+                $stats = $statsByUser[(int) $member->id] ?? [];
+                $member['total_trades'] = $stats['total_trades'] ?? 0;
+                $member['total_trade_amount'] = $stats['total_trade_amount'] ?? 0;
+                $member['total_profit_commission'] = $stats['total_profit_commission'] ?? 0;
+                return $member;
+            });
         }
 
         $data['levels']    = $levels;
@@ -2157,6 +2210,308 @@ class UserController extends Controller
         $data['total']         = array_sum(array_column($levels, 'count'));
 
         return response()->json($data);
+    }
+
+    /**
+     * Level-wise affiliate trade history (admin affiliate report screen).
+     *
+     * Walks the selected user's referral tree (users.ref_id) down 10 affiliate
+     * levels, then returns every trade made by a user in that downline. Each
+     * trade is labelled with the trader's affiliate level relative to the
+     * selected user and reads that level's commission snapshot columns
+     * (lvN_commission_percent / lvN_profit_commission).
+     *
+     * - One row per trade (trades are filtered by trade.user_id, so a trade can
+     *   never be listed twice).
+     * - NULL commission values are handled with COALESCE.
+     * - Circular referral data is ignored by the downline walker.
+     * - `user_id` is optional: without it the authenticated caller's own
+     *   downline history is returned (never a hard coded id).
+     *
+     * GET /api/user/levelTradeHistory?user_id=&level=&start_date=&end_date=&page=&pageSize=
+     */
+    public function levelTradeHistory(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'user_id'    => 'nullable|integer',
+            'level'      => 'nullable|integer|min:1|max:10',
+            'start_date' => 'nullable|date_format:Y-m-d',
+            'end_date'   => 'nullable|date_format:Y-m-d',
+            'search'     => 'nullable|string|max:255',
+            'page'       => 'nullable|integer|min:1',
+            'pageSize'   => 'nullable|integer|min:1|max:100',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        // No id supplied -> the authenticated user's own downline history.
+        $userId    = (int) ($request->input('user_id') ?: $this->userid);
+        $affiliate = $userId ? User::find($userId) : null;
+        if (empty($affiliate)) {
+            return response()->json(['message' => 'No user found for this id'], 404);
+        }
+
+        $page      = max(1, (int) $request->input('page', 1));
+        $pageSize  = min(100, max(1, (int) $request->input('pageSize', 10)));
+        $level     = $request->filled('level') ? (int) $request->input('level') : null;
+        if ($level !== null && ($level < 1 || $level > 10)) {
+            $level = null;
+        }
+        $startDate = $request->filled('start_date') ? $request->input('start_date') : null;
+        $endDate   = $request->filled('end_date') ? $request->input('end_date') : null;
+        $search    = trim((string) $request->input('search', ''));
+
+        $userInfo = [
+            'id'    => (int) $affiliate->id,
+            'name'  => $affiliate->name,
+            'email' => $affiliate->email,
+        ];
+
+        // Searching the selected user's own email or name shows all downline trades.
+        if ($search !== '') {
+            $rootIdentity = [(string) $affiliate->name, (string) $affiliate->email];
+            foreach ($rootIdentity as $rootField) {
+                if ($rootField !== '' && stripos($rootField, $search) !== false) {
+                    $search = '';
+                    break;
+                }
+            }
+        }
+
+        $emptyLevels = [];
+        for ($l = 1; $l <= 10; $l++) {
+            $emptyLevels[] = ['level' => $l, 'count' => 0, 'commission' => 0];
+        }
+
+        $emptyResponse = function () use ($userInfo, $page, $emptyLevels) {
+            return response()->json([
+                'user'                    => $userInfo,
+                'data'                    => [],
+                'current_page'            => $page,
+                'total_pages'             => 0,
+                'total_records'           => 0,
+                'total_profit_commission' => 0,
+                'levels'                  => $emptyLevels,
+            ], 200);
+        };
+
+        // The 10-level snapshot only exists after the commission migration ran.
+        if (!Schema::hasColumn('trade', 'lv1_inviter_id')) {
+            return $emptyResponse();
+        }
+
+        // Downline users of the selected user keyed by id -> level/identity.
+        $downline = (new DownlineService())->build($userId);
+        if ($level !== null) {
+            $downline = array_filter($downline, function ($info) use ($level) {
+                return (int) $info['level'] === $level;
+            });
+        }
+        if (empty($downline)) {
+            return $emptyResponse();
+        }
+
+        $downlineIds = array_keys($downline);
+
+        // Downline users whose id, name, email or ocn_id matches the search.
+        $searchDownlineIds = [];
+        if ($search !== '') {
+            foreach ($downline as $id => $info) {
+                $fields = [
+                    (string) $id,
+                    (string) ($info['name'] ?? ''),
+                    (string) ($info['email'] ?? ''),
+                    (string) ($info['ocn_id'] ?? ''),
+                ];
+                foreach ($fields as $field) {
+                    if ($field !== '' && stripos($field, $search) !== false) {
+                        $searchDownlineIds[] = (int) $id;
+                        break;
+                    }
+                }
+            }
+        }
+
+        $applyFilters = function ($query) use ($startDate, $endDate, $search, $searchDownlineIds) {
+            if ($startDate) {
+                $query->whereDate('trade.created_at', '>=', $startDate);
+            }
+            if ($endDate) {
+                $query->whereDate('trade.created_at', '<=', $endDate);
+            }
+            if ($search !== '') {
+                $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
+                $pairSearch = trim((string) preg_replace('/\/usdt$/i', '', $search));
+                $pairLike = $pairSearch !== ''
+                    ? '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $pairSearch) . '%'
+                    : $like;
+
+                $query->where(function ($q) use ($like, $pairLike, $searchDownlineIds) {
+                    $q->where('trade.tradeID', 'like', $like)
+                        ->orWhere('trading_category.name', 'like', $pairLike)
+                        ->orWhere('trading_subcategory.name', 'like', $pairLike);
+                    if (!empty($searchDownlineIds)) {
+                        $q->orWhereIn('trade.user_id', $searchDownlineIds);
+                    }
+                });
+            }
+        };
+
+        /* ---------- paginated list ---------- */
+        $query = Trade::query()
+            ->leftJoin('trading_category', 'trade.category_id', '=', 'trading_category.id')
+            ->leftJoin('trading_subcategory', 'trade.subcategory_id', '=', 'trading_subcategory.id')
+            ->whereIn('trade.user_id', $downlineIds)
+            ->whereIn('trade.status', [0, 1])
+            ->select(
+                'trade.*',
+                'trading_category.name as category_name',
+                'trading_subcategory.name as subcategory_name'
+            )
+            ->orderBy('trade.created_at', 'desc')
+            ->orderBy('trade.id', 'desc');
+        $applyFilters($query);
+
+        $paginator = $query->paginate($pageSize, ['*'], 'page', $page);
+
+        /* ---------- rows ---------- */
+        $statusLabels = [0 => 'Running', 1 => 'Completed', 2 => 'Failed', 3 => 'Cancelled'];
+
+        $rows = $paginator->getCollection()->map(function ($item) use ($downline, $statusLabels) {
+            $traderId    = (int) $item->user_id;
+            $info        = $downline[$traderId] ?? null;
+            $traderLevel = $info ? (int) $info['level'] : null;
+
+            $commissionPercent = null;
+            $profitCommission  = 0.0;
+            if ($traderLevel !== null) {
+                $percent = $item->{"lv{$traderLevel}_commission_percent"} ?? null;
+                $amount  = $item->{"lv{$traderLevel}_profit_commission"} ?? null;
+                $commissionPercent = ($percent === null) ? null : round((float) $percent, 2);
+                $profitCommission  = ($amount === null) ? 0.0 : round((float) $amount, 6);
+            }
+
+            $pair = $item->subcategory_name
+                ? $item->subcategory_name . '/USDT'
+                : ($item->category_name ?: '—');
+
+            $duration = $item->durationDay ?: $this->formatTradeDuration($item->durationHours);
+            $status   = (int) $item->status;
+
+            return [
+                'id'                 => (int) $item->id,
+                'trade_id'           => $item->tradeID ?: ('#' . $item->id),
+                'tradeID'            => $item->tradeID ?: null,
+                'trader_id'          => $traderId,
+                'trader_ocn_id'      => $info['ocn_id'] ?? null,
+                'trader_name'        => $info['name'] ?? null,
+                'trader_email'       => $info['email'] ?? null,
+                'username'           => ($info['name'] ?? null) ?: ($info['email'] ?? null),
+                'trade_pair'         => $pair,
+                'subcategory_name'   => $item->subcategory_name ?: null,
+                'category_name'      => $item->category_name ?: null,
+                'trade_amount'       => round((float) ($item->tradeAmount ?? 0), 2),
+                'trade_duration'     => $duration,
+                'duration'           => $duration,
+                'profit_percent'     => (float) ($item->durationPercentage ?? 0),
+                'profit_amount'      => round((float) ($item->net_profit ?? 0), 6),
+                'estProfit'          => round((float) ($item->estProfit ?? 0), 2),
+                'status'             => $status,
+                'status_label'       => $statusLabels[$status] ?? 'Unknown',
+                'level'              => $traderLevel,
+                'affiliate_level'    => $traderLevel,
+                'commission_percent' => $commissionPercent,
+                'profit_commission'  => $profitCommission,
+                'commission_percent_column' => $traderLevel !== null ? "lv{$traderLevel}_commission_percent" : null,
+                'profit_commission_column'  => $traderLevel !== null ? "lv{$traderLevel}_profit_commission" : null,
+                'trade_date'         => !empty($item->created_at)
+                    ? date('Y-m-d H:i:s', strtotime($item->created_at))
+                    : '—',
+                'created_at'         => (string) $item->created_at,
+            ];
+        })->values();
+
+        /* ---------- per level summary + total over filtered set ---------- */
+        $levels          = [];
+        $totalCommission = 0.0;
+        for ($lv = 1; $lv <= 10; $lv++) {
+            $levelIds = [];
+            foreach ($downline as $id => $info) {
+                if ((int) $info['level'] === $lv) {
+                    $levelIds[] = $id;
+                }
+            }
+
+            $count      = 0;
+            $commission = 0.0;
+            if ($levelIds) {
+                $summaryQuery = Trade::query()
+                    ->leftJoin('trading_category', 'trade.category_id', '=', 'trading_category.id')
+                    ->leftJoin('trading_subcategory', 'trade.subcategory_id', '=', 'trading_subcategory.id')
+                    ->whereIn('trade.user_id', $levelIds)
+                    ->whereIn('trade.status', [0, 1]);
+                $applyFilters($summaryQuery);
+                $summaryRow = $summaryQuery
+                    ->selectRaw("COUNT(*) AS level_count, COALESCE(SUM(COALESCE(trade.lv{$lv}_profit_commission, 0)), 0) AS level_commission")
+                    ->first();
+                $count      = (int) ($summaryRow->level_count ?? 0);
+                $commission = round((float) ($summaryRow->level_commission ?? 0), 6);
+            }
+
+            $levels[] = [
+                'level'      => $lv,
+                'count'      => $count,
+                'commission' => $commission,
+            ];
+
+            if ($level === null || $level === $lv) {
+                $totalCommission += $commission;
+            }
+        }
+
+        return response()->json([
+            'user'                    => $userInfo,
+            'data'                    => $rows,
+            'current_page'            => $paginator->currentPage(),
+            'total_pages'             => $paginator->lastPage(),
+            'total_records'           => $paginator->total(),
+            'total_profit_commission' => round($totalCommission, 6),
+            'levels'                  => $levels,
+        ], 200);
+    }
+
+    /**
+     * Human readable trade duration. The configured duration name
+     * (trading_duration.name, stored in durationDay) wins, otherwise the
+     * stored seconds are expanded to 1d 2h 30m.
+     */
+    protected function formatTradeDuration($seconds)
+    {
+        $seconds = (int) $seconds;
+        if ($seconds <= 0) {
+            return '—';
+        }
+
+        $days    = intdiv($seconds, 86400);
+        $hours   = intdiv($seconds % 86400, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+
+        $parts = [];
+        if ($days) {
+            $parts[] = $days . 'd';
+        }
+        if ($hours) {
+            $parts[] = $hours . 'h';
+        }
+        if ($minutes) {
+            $parts[] = $minutes . 'm';
+        }
+        if (!$parts) {
+            $parts[] = $seconds . 's';
+        }
+
+        return implode(' ', $parts);
     }
 
     public function checkLevelHistory()

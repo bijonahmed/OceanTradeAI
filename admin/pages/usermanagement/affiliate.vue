@@ -201,7 +201,8 @@
                                                     <th class="affi-col-rank">#</th>
                                                     <th>Member</th>
                                                     <th>Registered</th>
-                                                    <th class="text-right">Trade Profit Comm.</th>
+                                                     <th>Total Trade</th>
+                                                    <th class="text-right">Total Trade Commission Amount</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -224,9 +225,10 @@
                                                         </div>
                                                     </td>
                                                     <td>{{ formatDate(row.member.created_at) }}</td>
+                                                    <td>{{ Number(row.member.total_trades || 0) }}</td>
                                                     <td class="text-right">
                                                         <span class="badge bg-primary">
-                                                            {{ row.commission.toFixed(2) }}%
+                                                            ${{ formatMoney(row.member.total_profit_commission || 0) }}
                                                         </span>
                                                     </td>
                                                 </tr>
@@ -241,8 +243,192 @@
 
                     </div>
 
-                    <!-- ============ levels without members ============ -->
-                    
+                    <!-- ============ level wise trade history ============ -->
+                    <div class="card affi-trades">
+                        <div class="affi-panel__head">
+                            <div class="affi-panel__head-title">
+                                <span class="affi-panel__head-icon"><i class="fas fa-exchange-alt"></i></span>
+                                <div class="affi-panel__head-text">
+                                    <h5 class="mb-0">Level wise trade history</h5>
+                                    <span class="affi-panel__head-sub">
+                                        {{ tradeTotalRecords }} trade{{ tradeTotalRecords === 1 ? "" : "s" }}
+                                        &middot; Total profit commission
+                                        <span class="affi-trades__total">${{ formatMoney(totalProfitCommission) }}</span>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="affi-panel__head-actions no-print">
+                                <span class="affi-panel__chip">
+                                    <i class="fas fa-filter mr-1"></i>{{ activeTradeFilterLabel }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- ---------- filters: search + level 1-10 + date range ---------- -->
+                        <div class="affi-trades__filters no-print">
+                            <div class="row align-items-end">
+                                <div class="col-xl-3 col-lg-6 col-md-6 col-12 mb-2">
+                                    <label class="affi-label" for="affiTradeSearch">Search user or trade</label>
+                                    <input id="affiTradeSearch" type="text" class="form-control"
+                                        v-model.trim="tradeSearch"
+                                        placeholder="Email, username, user ID, trade ID"
+                                        @keyup.enter="loadTradeHistory(1)" />
+                                </div>
+
+                                <div class="col-xl-2 col-lg-6 col-md-6 col-12 mb-2">
+                                    <label class="affi-label" for="affiLevelFilter">Affiliate level</label>
+                                    <select id="affiLevelFilter" class="form-control" v-model="tradeLevelFilter"
+                                        @change="onTradeLevelChange">
+                                        <option value="">All levels</option>
+                                        <option v-for="lvl in levelSummary" :key="'lvl-opt-' + lvl.level"
+                                            :value="String(lvl.level)">
+                                            Level {{ lvl.level }} ({{ lvl.count }})
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="col-xl-2 col-lg-4 col-md-6 col-12 mb-2">
+                                    <label class="affi-label" for="affiFromDate">From date</label>
+                                    <input id="affiFromDate" type="date" class="form-control"
+                                        v-model="tradeStartDate" />
+                                </div>
+
+                                <div class="col-xl-2 col-lg-4 col-md-6 col-12 mb-2">
+                                    <label class="affi-label" for="affiToDate">To date</label>
+                                    <input id="affiToDate" type="date" class="form-control" v-model="tradeEndDate" />
+                                </div>
+
+                                <div class="col-xl-3 col-lg-4 col-md-6 col-12 mb-2">
+                                    <div class="affi-trades__actions">
+                                        <button type="button" class="btn btn-primary affi-trades__btn"
+                                            @click="loadTradeHistory(1)">
+                                            <i class="fas fa-search mr-1"></i>Apply
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary affi-trades__btn"
+                                            @click="resetTradeFilters">
+                                            <i class="fas fa-undo mr-1"></i>Reset
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ---------- states ---------- -->
+                        <div class="card-body affi-trades__body">
+                            <div class="affi-loading" v-if="tradeLoading">
+                                <Loader />
+                                <p class="text-muted mb-0 mt-2">Loading trade history&hellip;</p>
+                            </div>
+
+                            <div class="alert alert-danger m-3" v-else-if="tradeError">
+                                <i class="fas fa-exclamation-triangle mr-1"></i>{{ tradeError }}
+                            </div>
+
+                            <!-- ---------- table ---------- -->
+                            <div class="table-responsive" v-else-if="tradeHistory.length">
+                                <table class="table affi-table affi-trades__table m-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Trade ID</th>
+                                            <th>ID</th>
+                                            <th>User</th>
+                                            <th>Pair</th>
+                                            <th class="text-right">Amount</th>
+                                            <th>Duration</th>
+                                            <th class="text-right">Profit %</th>
+                                            <th class="text-right">Profit</th>
+                                            <th class="text-center">Level</th>
+                                            <th class="text-right">Commission %</th>
+                                            <th class="text-right">Profit Commission</th>
+                                            <th>Status</th>
+                                            <th>Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="row in tradeHistory" :key="'trade-' + row.id">
+                                            <td><span class="affi-trade-id">{{ row.trade_id }}</span></td>
+                                            <td class="text-muted">{{ row.trader_id }}</td>
+                                            <td>{{ row.trader_name || row.trader_email || '—' }}</td>
+                                            <td><span class="affi-trade-pair">{{ row.trade_pair }}</span></td>
+                                            <td class="text-right">${{ formatMoney(row.trade_amount) }}</td>
+                                            <td>{{ row.trade_duration }}</td>
+                                            <td class="text-right">{{ formatPercent(row.profit_percent) }}</td>
+                                            <td class="text-right">${{ formatMoney(row.profit_amount) }}</td>
+                                            <td class="text-center">
+                                                <span class="affi-level-pill"
+                                                    :style="{ background: levelColor(row.level || 1) }">
+                                                    {{ row.level ? "L" + row.level : "—" }}
+                                                </span>
+                                            </td>
+                                            <td class="text-right">
+                                                <span class="badge bg-primary">
+                                                    {{ formatPercent(row.commission_percent) }}
+                                                </span>
+                                            </td>
+                                            <td class="text-right">
+                                                <span class="affi-money">${{ formatMoney(row.profit_commission) }}</span>
+                                            </td>
+                                            <td>{{ row.status_label || '—' }}</td>
+                                            <td class="text-muted">{{ row.trade_date }}</td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <th colspan="10" class="text-right">Total Profit Commission</th>
+                                            <th class="text-right">
+                                                <span class="affi-money affi-money--total">
+                                                    ${{ formatMoney(totalProfitCommission) }}
+                                                </span>
+                                            </th>
+                                            <th></th>
+                                            <th></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <!-- ---------- empty ---------- -->
+                            <div class="affi-empty affi-empty--sm" v-else>
+                                <span class="affi-empty-icon"><i class="fas fa-inbox"></i></span>
+                                <h5>No matching trades</h5>
+                                <p class="text-muted mb-0">
+                                    No trade was found in this user's downline (up to 10 affiliate levels)
+                                    <template v-if="tradeLevelFilter"> for Level {{ tradeLevelFilter }}</template>
+                                    <template v-if="tradeStartDate || tradeEndDate">
+                                        between {{ tradeStartDate || "…" }} and {{ tradeEndDate || "…" }}
+                                    </template>.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- ---------- totals + pagination ---------- -->
+                        <div class="card-footer affi-trades__foot no-print"
+                            v-if="!tradeLoading && !tradeError && tradeTotalRecords > 0">
+                            <span class="affi-trades__count">
+                                Showing {{ tradeFrom }}&ndash;{{ tradeTo }} of {{ tradeTotalRecords }} trades
+                                &middot; Profit commission
+                                <span class="affi-money">${{ formatMoney(totalProfitCommission) }}</span>
+                            </span>
+
+                            <nav class="affi-pagination" aria-label="Trade history pages">
+                                <button type="button" class="affi-pagination__btn" :disabled="tradePage <= 1"
+                                    @click="loadTradeHistory(tradePage - 1)" aria-label="Previous page">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button type="button" class="affi-pagination__btn"
+                                    v-for="pageNumber in tradeDisplayedPages" :key="'tpage-' + pageNumber"
+                                    :class="{ 'is-active': pageNumber === tradePage }"
+                                    @click="loadTradeHistory(pageNumber)">
+                                    {{ pageNumber }}
+                                </button>
+                                <button type="button" class="affi-pagination__btn"
+                                    :disabled="tradePage >= tradeTotalPages"
+                                    @click="loadTradeHistory(tradePage + 1)" aria-label="Next page">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </nav>
+                        </div>
+                    </div>
 
                 </template>
 
@@ -270,6 +456,21 @@ const searched = ref(false);
 const total = ref(0);
 const levels = ref([]);
 const searchedUser = ref({ id: "", name: "", email: "" });
+
+// ---- Level wise trade history (trades where this user is an inviter) ----
+const TRADE_PAGE_SIZE = 10;
+const tradeHistory = ref([]);
+const tradeLoading = ref(false);
+const tradeError = ref("");
+const tradePage = ref(1);
+const tradeTotalPages = ref(0);
+const tradeTotalRecords = ref(0);
+const totalProfitCommission = ref(0);
+const levelSummary = ref([]);
+const tradeLevelFilter = ref("");
+const tradeStartDate = ref("");
+const tradeEndDate = ref("");
+const tradeSearch = ref("");
 
 // Level card the user clicked — null means "show every level".
 const selectedLevel = ref(null);
@@ -408,6 +609,121 @@ const formatDate = (dateString) => {
     });
 };
 
+/* ==========================================================
+   LEVEL WISE TRADE HISTORY
+   Trades where the selected user matches one of the ten
+   lv1..lv10 inviter columns, with that level's commission.
+   ========================================================== */
+
+const tradeFrom = computed(() =>
+    tradeTotalRecords.value ? (tradePage.value - 1) * TRADE_PAGE_SIZE + 1 : 0
+);
+
+const tradeTo = computed(() =>
+    Math.min(tradePage.value * TRADE_PAGE_SIZE, tradeTotalRecords.value)
+);
+
+// Page numbers around the current one (same behaviour as the other lists).
+const tradeDisplayedPages = computed(() => {
+    const maxDisplayedPages = 10;
+    const startPage = Math.max(1, tradePage.value - Math.floor(maxDisplayedPages / 2));
+    const endPage = Math.min(tradeTotalPages.value, startPage + maxDisplayedPages - 1);
+    return Array.from({ length: Math.max(0, endPage - startPage + 1) }, (_, i) => startPage + i);
+});
+
+const activeTradeFilterLabel = computed(() => {
+    const parts = [];
+    if (tradeSearch.value) {
+        parts.push("Search: " + tradeSearch.value);
+    }
+    if (tradeLevelFilter.value) {
+        parts.push("Level " + tradeLevelFilter.value);
+    }
+    if (tradeStartDate.value || tradeEndDate.value) {
+        parts.push((tradeStartDate.value || "…") + " → " + (tradeEndDate.value || "…"));
+    }
+    return parts.length ? parts.join(" · ") : "All levels · all dates";
+});
+
+const formatMoney = (value) =>
+    Number(value || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+    });
+
+const formatPercent = (value) => Number(value || 0).toFixed(2) + "%";
+
+// Level wise trade history of the user currently on screen.
+const loadTradeHistory = async (page = 1) => {
+    if (!searchedUser.value.id) {
+        return;
+    }
+
+    try {
+        tradeLoading.value = true;
+        tradeError.value = "";
+
+        const params = {
+            user_id: searchedUser.value.id,
+            page: page,
+            pageSize: TRADE_PAGE_SIZE,
+        };
+        if (tradeLevelFilter.value) params.level = tradeLevelFilter.value;
+        if (tradeStartDate.value) params.start_date = tradeStartDate.value;
+        if (tradeEndDate.value) params.end_date = tradeEndDate.value;
+        if (tradeSearch.value) params.search = tradeSearch.value;
+
+        const response = await axios.get(`/user/levelTradeHistory`, { params: params });
+
+        tradeHistory.value = Array.isArray(response.data.data) ? response.data.data : [];
+        tradePage.value = Number(response.data.current_page || 1);
+        tradeTotalPages.value = Number(response.data.total_pages || 0);
+        tradeTotalRecords.value = Number(response.data.total_records || 0);
+        totalProfitCommission.value = Number(response.data.total_profit_commission || 0);
+        levelSummary.value = Array.isArray(response.data.levels) ? response.data.levels : [];
+    } catch (error) {
+        console.error("Error fetching trade history:", error);
+        tradeHistory.value = [];
+        tradeTotalPages.value = 0;
+        tradeTotalRecords.value = 0;
+        totalProfitCommission.value = 0;
+        tradeError.value =
+            (error.response && error.response.data && error.response.data.message) ||
+            "Could not load the level wise trade history. Please try again.";
+    } finally {
+        tradeLoading.value = false;
+    }
+};
+
+const resetTradeFilters = () => {
+    tradeSearch.value = "";
+    tradeLevelFilter.value = "";
+    tradeStartDate.value = "";
+    tradeEndDate.value = "";
+    loadTradeHistory(1);
+};
+
+// Keeps the model in sync no matter which change handler runs first.
+const onTradeLevelChange = (event) => {
+    tradeLevelFilter.value = event.target.value;
+    loadTradeHistory(1);
+};
+
+const resetTradeHistory = () => {
+    tradeHistory.value = [];
+    tradeLoading.value = false;
+    tradeError.value = "";
+    tradePage.value = 1;
+    tradeTotalPages.value = 0;
+    tradeTotalRecords.value = 0;
+    totalProfitCommission.value = 0;
+    levelSummary.value = [];
+    tradeSearch.value = "";
+    tradeLevelFilter.value = "";
+    tradeStartDate.value = "";
+    tradeEndDate.value = "";
+};
+
 // Click a level card: select it (clicking the active one again clears the
 // filter) and bring the right side history box into view.
 const selectLevel = (level) => {
@@ -438,6 +754,7 @@ const filterData = async () => {
         searched.value = false;
         levels.value = [];
         total.value = 0;
+        resetTradeHistory();
         errorMsg.value = "Enter a user email to see the level wise affiliate history.";
         return;
     }
@@ -452,11 +769,16 @@ const filterData = async () => {
         total.value = Number(response.data.total || 0);
         searchedUser.value = response.data.user || { id: "", name: "", email: email };
         searched.value = true;
+
+        // Level wise trade history of the user that was just loaded.
+        resetTradeHistory();
+        loadTradeHistory(1);
     } catch (error) {
         console.error("Error fetching data:", error);
         searched.value = false;
         levels.value = [];
         total.value = 0;
+        resetTradeHistory();
 
         if (error.response && error.response.status === 422 && error.response.data.errors) {
             errorMsg.value = Object.values(error.response.data.errors).flat().join(" ");
@@ -480,6 +802,7 @@ const reset = () => {
     total.value = 0;
     selectedLevel.value = null;
     searchedUser.value = { id: "", name: "", email: "" };
+    resetTradeHistory();
 };
 
 const printPage = () => window.print();
@@ -1091,10 +1414,180 @@ onMounted(() => {
     line-height: 1.3;
 }
 
+/* ==========================================================
+   LEVEL WISE TRADE HISTORY
+   ========================================================== */
+.affi-trades {
+    margin-top: 10px;
+}
+
+.affi-trades__filters {
+    padding: 10px 12px;
+    background: #f8f9ff;
+    border-bottom: 1px solid var(--line);
+}
+
+.affi-trades__filters .affi-label {
+    margin-bottom: 3px;
+}
+
+.affi-trades__filters .form-control {
+    width: 100%;
+    min-width: 0;
+}
+
+.affi-trades__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.affi-trades__actions .affi-trades__btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
+/* table sits flush — no padding, no blank strip */
+.affi-page .affi-trades__body {
+    padding: 0;
+    background: #fff;
+}
+
+.affi-page .affi-trades__body .affi-loading,
+.affi-page .affi-trades__body .affi-empty {
+    padding: 22px 12px;
+}
+
+.affi-trades__table {
+    min-width: 1080px;
+}
+
+.affi-page .affi-trades__table tfoot tr th {
+    padding: 8px 10px;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px solid var(--line) !important;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.affi-page .affi-trades__table tfoot tr th.text-right {
+    text-align: right;
+}
+
+.affi-trade-id {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    white-space: nowrap;
+}
+
+.affi-trade-pair {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(8, 145, 178, 0.1);
+    color: #0e7490;
+    white-space: nowrap;
+}
+
+.affi-money {
+    color: #059669;
+    white-space: nowrap;
+}
+
+.affi-money--total,
+.affi-trades__total {
+    color: #047857;
+}
+
+/* ---------- totals + pagination footer ---------- */
+.affi-trades__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+}
+
+.affi-trades__count {
+    color: var(--muted);
+}
+
+.affi-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+}
+
+.affi-pagination__btn {
+    min-width: 30px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.affi-pagination__btn:hover:not(:disabled) {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+    color: #3730a3;
+}
+
+.affi-pagination__btn.is-active {
+    background: var(--brand-gradient, #4f46e5);
+    border-color: transparent;
+    color: #fff;
+}
+
+.affi-pagination__btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 991.98px) {
     .affi-panel {
         position: static;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .affi-page .affi-content {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .affi-search__input {
+        max-width: 100%;
+    }
+
+    .affi-panel__head-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .affi-panel__chip {
+        white-space: normal;
+        max-width: 100%;
+    }
+
+    .affi-trades__filters {
+        padding: 8px;
     }
 }
 
@@ -1105,6 +1598,10 @@ onMounted(() => {
 
     .affi-level-card {
         padding: 9px 10px;
+    }
+
+    .affi-trades__actions .affi-trades__btn {
+        flex: 1 1 100%;
     }
 }
 

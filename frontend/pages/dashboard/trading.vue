@@ -309,6 +309,61 @@
             </dd>
           </div>
         </dl>
+
+        <!-- ============ 10-level referral commission breakdown ============ -->
+        <div class="commission_block" v-if="commissionLoading">
+          <p class="commission_loading">Loading commission breakdown...</p>
+        </div>
+
+        <div class="commission_block" v-else-if="commissionLevels.length">
+          <div class="commission_head">
+            <h6>Referral Commission Breakdown</h6>
+            <div class="commission_chips">
+              <span class="commission_chip" :class="'commission_chip--' + commissionSummary.calculation_status">
+                Calc: {{ commissionSummary.calculation_status }}
+              </span>
+              <span class="commission_chip" :class="'commission_chip--' + commissionSummary.distribution_status">
+                Payout: {{ commissionSummary.distribution_status }}
+              </span>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table commission_table">
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>Inviter</th>
+                  <th>Commission %</th>
+                  <th class="text-end">Profit Commission</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="level in commissionLevels" :key="level.level">
+                  <td><span class="level_badge">L{{ level.level }}</span></td>
+                  <td>
+                    <template v-if="level.inviter_id">
+                      <span class="inviter_name">{{ level.inviter_name || 'User' }}</span>
+                      <small class="inviter_meta">{{ level.inviter_email || ('#' + level.inviter_id) }}</small>
+                    </template>
+                    <span v-else class="inviter_none">—</span>
+                  </td>
+                  <td>{{ Number(level.commission_percent).toFixed(2) }}%</td>
+                  <td class="text-end commission_amount">{{ Number(level.profit_commission).toFixed(6) }} USDT</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="3">Total Profit Commission</th>
+                  <th class="text-end commission_total">{{ Number(commissionSummary.total).toFixed(6) }} USDT</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p class="commission_note" v-if="commissionSummary.distribution_status === 'pending'">
+            Commission is calculated on trade creation and will be credited to inviters after this trade completes.
+          </p>
+        </div>
       </div>
     </div>
 
@@ -341,6 +396,8 @@ const totalVolume = computed(() => {
 });
 
 const infoData = reactive({
+  id: '',
+  tradeID: '',
   category_name: '',
   subcategory_name: '',
   start_datetime: '',
@@ -352,8 +409,44 @@ const infoData = reactive({
   status: '',
 });
 
+/* ---------------- 10-level commission breakdown ---------------- */
+const commissionLevels = ref([]);
+const commissionLoading = ref(false);
+const commissionSummary = reactive({
+  total: 0,
+  calculation_status: 'pending',
+  distribution_status: 'pending',
+});
+
+const loadCommission = async (history) => {
+  commissionLevels.value = [];
+  commissionSummary.total = Number(history.total_profit_commission) || 0;
+  commissionSummary.calculation_status = history.commission_calculation_status || 'pending';
+  commissionSummary.distribution_status = history.commission_distribution_status || 'pending';
+
+  if (!history.id) return;
+  commissionLoading.value = true;
+  try {
+    const response = await axios.get('/trading/commissionBreakdown', {
+      params: { tradeId: history.id },
+    });
+    const data = response.data.data;
+    commissionLevels.value = data.levels || [];
+    commissionSummary.total = Number(data.trade.total_profit_commission) || 0;
+    commissionSummary.calculation_status = data.trade.commission_calculation_status || 'pending';
+    commissionSummary.distribution_status = data.trade.commission_distribution_status || 'pending';
+  } catch (error) {
+    // Fall back to the fields already returned by the trade history list.
+    console.error('Error fetching commission breakdown:', error);
+  } finally {
+    commissionLoading.value = false;
+  }
+};
+
 const tradeDetails = (history) => {
 
+  infoData.id = history.id;
+  infoData.tradeID = history.tradeID;
   infoData.category_name = history.category_name;
   infoData.subcategory_name = history.subcategory_name;
   infoData.start_datetime = history.start_datetime;
@@ -363,6 +456,8 @@ const tradeDetails = (history) => {
   infoData.estProfit = history.estProfit;
   infoData.trading_fee = history.trading_fee;
   infoData.status = history.status;
+
+  loadCommission(history);
 }
 
 const fetchData = async () => {
@@ -1188,6 +1283,142 @@ onUnmounted(() => {
 
 .trade_specs__profit {
   color: var(--ds-success);
+}
+
+/* --------------------------------------------------------- commission breakdown */
+
+.commission_block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--ds-border);
+}
+
+.commission_loading {
+  margin: 0;
+  color: var(--ds-text-muted);
+  font-size: 12.5px;
+}
+
+.commission_head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.commission_head h6 {
+  margin: 0;
+  color: var(--ds-text);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.commission_chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.commission_chip {
+  padding: 3px 9px;
+  background: var(--ds-surface-3);
+  border: 1px solid var(--ds-border);
+  border-radius: 999px;
+  color: var(--ds-text-secondary);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.commission_chip--calculated,
+.commission_chip--distributed {
+  background: rgba(21, 128, 61, 0.12);
+  border-color: rgba(21, 128, 61, 0.30);
+  color: #15803d;
+}
+
+.commission_chip--failed {
+  background: rgba(220, 38, 38, 0.10);
+  border-color: rgba(220, 38, 38, 0.30);
+  color: #dc2626;
+}
+
+.commission_chip--partial {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.30);
+  color: #b45309;
+}
+
+.commission_table {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.commission_table thead th {
+  background: linear-gradient(90deg, rgba(192, 4, 222, 0.10) 0%, rgba(63, 38, 217, 0.05) 100%);
+  color: var(--ds-text-secondary);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.commission_table tbody td {
+  color: var(--ds-text);
+  vertical-align: middle;
+}
+
+.level_badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 2px 7px;
+  background: linear-gradient(135deg, #c004de 0%, #3f26d9 100%);
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.inviter_name {
+  display: block;
+  color: var(--ds-text);
+  font-weight: 600;
+}
+
+.inviter_meta {
+  display: block;
+  color: var(--ds-text-muted);
+  font-size: 10.5px;
+}
+
+.inviter_none {
+  color: var(--ds-text-muted);
+}
+
+.commission_amount {
+  color: var(--ds-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.commission_table tfoot th {
+  background: linear-gradient(90deg, rgba(192, 4, 222, 0.10) 0%, rgba(63, 38, 217, 0.05) 100%);
+  color: var(--ds-text);
+  font-size: 12px;
+}
+
+.commission_total {
+  color: var(--ds-success);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.commission_note {
+  margin: 8px 0 0;
+  color: var(--ds-text-muted);
+  font-size: 11.5px;
 }
 
 /* --------------------------------------------------------- loader */

@@ -76,12 +76,14 @@
                                                 <th class="text-left">Trade Amount</th>
                                                 <th class="text-left">Profit</th>
                                                 <th class="text-left">Est Profit</th>
+                                                <th class="text-left">Commission</th>
                                                 <th class="text-center">Status</th>
                                                 <!-- <th class="text-center">Action</th> -->
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <tr v-for="(pro, index) in productdata" :key="index">
+                                            <template v-for="(pro, index) in productdata" :key="index">
+                                            <tr>
                                                 <td class="text-left">{{ pro.tradeID }}</td>
                                                 <td class="text-left"><small>Name: {{ pro.user_info_name }}<br />Email:{{ pro.user_info_email }}<br />Phone: {{ pro.user_info_phone}}</small></td>
                                                 <td class="text-left">{{ pro.categoryName }}</td>
@@ -92,6 +94,21 @@
                                                 <td class="text-left">{{ pro.durationPercentage }}%</td>
                                                 <td class="text-left">${{ pro.estProfit }}</td>
 
+                                                <td class="text-left">
+                                                    <template v-if="pro.commission_calculation_status === 'calculated'">
+                                                        <b>${{ Number(pro.total_profit_commission || 0).toFixed(6) }}</b><br />
+                                                        <small class="text-muted">
+                                                            calc: {{ pro.commission_calculation_status }} /
+                                                            payout: {{ pro.commission_distribution_status }}
+                                                        </small>
+                                                        <button class="btn btn-xs btn-outline-primary ml-1"
+                                                            @click="toggleCommission(pro)">
+                                                            {{ expandedTradeId === pro.id ? 'Hide' : 'Breakdown' }}
+                                                        </button>
+                                                    </template>
+                                                    <span v-else class="text-muted">—</span>
+                                                </td>
+
                                                 <td class="text-center">
                                                     <span v-if="pro.sts == 0"
                                                         class="badge rounded-pill bg-secondary w-100"> {{ pro.status
@@ -101,7 +118,7 @@
                                                     <span class="badge rounded-pill bg-danger w-100"
                                                         v-if="pro.sts == 2">{{ pro.status }}</span>
                                                 </td>
-                                                 
+
                                                 <td class="d-none">
                                                     <center>
                                                         <button class="btn btn-default btn-sm btn-flat"
@@ -112,6 +129,65 @@
                                                     </center>
                                                 </td>
                                             </tr>
+
+                                            <!-- ===== expandable 10-level referral commission breakdown ===== -->
+                                            <tr v-if="expandedTradeId === pro.id">
+                                                <td colspan="12" class="text-left" style="background:#f8f9fa;">
+                                                    <div class="p-2">
+                                                        <h6 class="mb-2">
+                                                            Referral Commission Breakdown — {{ pro.tradeID }}
+                                                            <span class="badge"
+                                                                :class="commissionSummary.distribution_status === 'distributed' ? 'bg-success' : 'bg-secondary'">
+                                                                payout: {{ commissionSummary.distribution_status }}
+                                                            </span>
+                                                        </h6>
+
+                                                        <div v-if="breakdownLoading" class="text-muted">Loading...</div>
+
+                                                        <table v-else class="table table-sm table-bordered mb-0 bg-white">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Level</th>
+                                                                    <th>Inviter ID</th>
+                                                                    <th>Inviter Name</th>
+                                                                    <th>Commission %</th>
+                                                                    <th class="text-right">Profit Commission</th>
+                                                                    <th>Distribution</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                <tr v-for="level in breakdownLevels" :key="level.level">
+                                                                    <td>Level {{ level.level }}</td>
+                                                                    <td>{{ level.inviter_id || '—' }}</td>
+                                                                    <td>
+                                                                        {{ level.inviter_name || '—' }}
+                                                                        <small v-if="level.inviter_email"
+                                                        class="text-muted">({{ level.inviter_email }})</small>
+                                                                    </td>
+                                                                    <td>{{ Number(level.commission_percent).toFixed(2) }}%</td>
+                                                                    <td class="text-right">${{ Number(level.profit_commission).toFixed(6) }}</td>
+                                                                    <td>
+                                                                        <span class="badge"
+                                                                            :class="level.distribution_status === 'distributed' ? 'bg-success' : 'bg-secondary'">
+                                                                            {{ level.distribution_status }}
+                                                                        </span>
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                            <tfoot>
+                                                                <tr>
+                                                                    <th colspan="4">Total Profit Commission</th>
+                                                                    <th class="text-right">${{ Number(commissionSummary.total).toFixed(6) }}</th>
+                                                                    <th>
+                                                                        calc: {{ commissionSummary.calculation_status }}
+                                                                    </th>
+                                                                </tr>
+                                                            </tfoot>
+                                                        </table>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            </template>
                                         </tbody>
                                         <tfoot>
                                             <tr>
@@ -124,6 +200,7 @@
                                                 <th class="text-left">Trade Amount</th>
                                                 <th class="text-left">Profit</th>
                                                 <th class="text-left">Est Profit</th>
+                                                <th class="text-left">Commission</th>
                                                 <th class="text-center">Status</th>
                                               <!-- <th class="text-center">Action</th> -->
                                             </tr>
@@ -174,6 +251,44 @@ const productdata = ref([]);
 const searchOrderId = ref("");
 const searchEmail = ref("");
 const selectedFilter = ref(5); // Add a ref for the search query
+
+/* ---------------- 10-level referral commission breakdown ---------------- */
+const expandedTradeId = ref(null);
+const breakdownLoading = ref(false);
+const breakdownLevels = ref([]);
+const commissionSummary = reactive({
+    total: 0,
+    calculation_status: 'pending',
+    distribution_status: 'pending',
+});
+
+const toggleCommission = async (pro) => {
+    if (expandedTradeId.value === pro.id) {
+        expandedTradeId.value = null;
+        breakdownLevels.value = [];
+        return;
+    }
+
+    expandedTradeId.value = pro.id;
+    breakdownLevels.value = [];
+    commissionSummary.total = Number(pro.total_profit_commission) || 0;
+    commissionSummary.calculation_status = pro.commission_calculation_status || 'pending';
+    commissionSummary.distribution_status = pro.commission_distribution_status || 'pending';
+    breakdownLoading.value = true;
+
+    try {
+        const response = await axios.get(`/trading/adminCommissionBreakdown/${pro.id}`);
+        const data = response.data.data;
+        breakdownLevels.value = data.levels || [];
+        commissionSummary.total = Number(data.trade.total_profit_commission) || 0;
+        commissionSummary.calculation_status = data.trade.commission_calculation_status || 'pending';
+        commissionSummary.distribution_status = data.trade.commission_distribution_status || 'pending';
+    } catch (error) {
+        console.error('Error fetching commission breakdown:', error);
+    } finally {
+        breakdownLoading.value = false;
+    }
+};
 
 
 // Get today's date in YYYY-MM-DD format
