@@ -1,12 +1,12 @@
 <template>
-    <title>Mining Category List</title>
+    <title>Macine List</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Mining Category List</p>
+                            <p>Macine List</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
@@ -14,7 +14,7 @@
                                     <LazyNuxtLink to="/admin/dashboard">Dashboard</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/setting/mining-category-add">New Mining Category</LazyNuxtLink>
+                                    <LazyNuxtLink to="/setting/mining-category-add">New Macine</LazyNuxtLink>
                                 </li>
                             </ol>
                         </div>
@@ -56,21 +56,30 @@
                                         <table class="table w-100 table-wrapper">
                                             <thead>
                                                 <tr>
+                                                    <th class="text-left">Image</th>
                                                     <th class="text-left">Name</th>
                                                     <th class="text-center">Duration in hours</th>
                                                     <th class="text-center">Minutes</th>
                                                     <th class="text-center">Seconds</th>
                                                     <th class="text-center">Minining Amount Per Second</th>
+                                                    <th class="text-center">Packages</th>
+                                                     <th class="text-center">Status</th>
                                                     <th class="text-center">Action</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 <tr v-for="item in productdata" :key="item.id">
+                                                    <td class="text-left">
+                                                        <img v-if="item.image" :src="imageUrl(item.image)" alt="Machine"
+                                                            style="height: 44px; width: 44px; object-fit: cover; border-radius: 6px;" />
+                                                        <span v-else class="text-muted">-</span>
+                                                    </td>
                                                     <td class="text-left">{{ item.name }}</td>
                                                     <td class="text-center">{{ item.duration_in_hour }}</td>
                                                     <td class="text-center">{{ item.minute }}</td>
                                                     <td class="text-center">{{ item.second }}</td>
                                                     <td class="text-center">{{ item.minining_amount_per_secnd }}</td>
+                                                    <td class="text-center">{{ item.packages_count ?? 0 }}</td>
                                                     <td class="text-center">
                                                         <span v-if="(item.status == 1)"> Active </span>
                                                         <span v-else> Inactive </span>
@@ -86,11 +95,14 @@
                                             </tbody>
                                             <tfoot>
                                                 <tr>
+                                                    <th class="text-left">Image</th>
                                                     <th class="text-left">Name</th>
                                                     <th class="text-center">Duration in hours</th>
                                                     <th class="text-center">Minutes</th>
                                                     <th class="text-center">Seconds</th>
                                                     <th class="text-center">Minining Amount Per Second</th>
+                                                    <th class="text-center">Packages</th>
+                                                        <th class="text-center">Status</th>
                                                     <th class="text-center">Action</th>
                                                 </tr>
                                             </tfoot>
@@ -131,6 +143,13 @@ definePageMeta({
 
 })
 const router = useRouter();
+const baseURL = useRuntimeConfig()?.public?.baseURL || "";
+const apiOrigin = baseURL.replace(/\/api\/?$/, "");
+const imageUrl = (path) => {
+    if (!path) return "";
+    if (/^https?:\/\//i.test(path)) return path;
+    return apiOrigin + (path.startsWith("/") ? path : "/" + path);
+};
 const loading = ref(false);
 const currentPage = ref(1);
 const pageSize = 10;

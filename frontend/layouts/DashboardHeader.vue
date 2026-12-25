@@ -73,7 +73,7 @@
                 <div class="ds-balance-info">
                     <span class="ds-balance-label">USDT Balance</span>
                     <strong class="text-truncate">{{ usdtAmount }}</strong>
-                    <span class="ds-balance-sub">{{ `Loan: ${loanBalance} USDT` }}</span>
+                    <span class="ds-balance-sub">Loan: {{ loanDisplay }} USDT</span>
                 </div>
             </div>
             <div class="ds-balance flex-shrink-1 min-w-0">
@@ -85,13 +85,17 @@
                 </div>
             </div>
 
-            <nuxt-link to="/dashboard/profile" class="btn-action-outline style-5 flex-shrink-0">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                </svg><span
-                    class="d-md-inline-block d-none">Profile</span>
-            </nuxt-link>
+            <div class="ds-profile-group">
+                <!-- <span v-if="userEmail" class="ds-user-email" :title="userEmail"></span> -->
+                <nuxt-link to="/dashboard/profile" class="btn-action-outline style-5 flex-shrink-0">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span class="d-md-inline-block d-none">{{ userName }}</span>
+                    
+                </nuxt-link>
+            </div>
 
             <nuxt-link to="/dashboard/wallet" class="btn-action-outline style-5 flex-shrink-0"><span class="icon-wallet"></span><span
                     class="d-md-inline-block d-none">Wallet</span></nuxt-link>
@@ -146,12 +150,24 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
-import jQuery from 'jquery'
-import axios from 'axios';
+import { onMounted, onUnmounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useUserStore } from '~~/stores/user'
+import { useDashboardHeaderStore } from '~~/stores/dashboardHeader'
 
 const route = useRoute();
 const mobileMenuOpen = ref(false);
+const userStore = useUserStore();
+const headerStore = useDashboardHeaderStore();
+const { full_name: storedUserName } = storeToRefs(userStore);
+const { usdtAmount, showocntoken, curentPrice, loanDisplay, notifCount } = storeToRefs(headerStore);
+
+// Some users have an email address stored in users.name. Show only the name part.
+const userName = computed(() => {
+    const raw = (storedUserName.value || '').trim();
+    const at = raw.indexOf('@');
+    return at > 0 ? raw.slice(0, at) : raw;
+});
 
 // ---- Language dropdown ----
 const langOpen = ref(false);
@@ -184,17 +200,6 @@ const selectLang = (lang) => {
 };
 
 // ---- Notification badge (opens /dashboard/notification) ----
-const notifCount = ref(0);
-
-const fetchNotifications = async () => {
-    try {
-        const response = await axios.get("/user/allNotification");
-        notifCount.value = response.data.count || (response.data.notification || []).length || 0;
-    } catch (error) {
-        console.error("Error fetching notifications:", error);
-    }
-};
-
 const toggleLang = () => {
     langOpen.value = !langOpen.value;
 };
@@ -204,14 +209,6 @@ const insideAny = (e, ...wraps) => wraps.some((w) => w.value && w.value.contains
 const onDocClick = (e) => {
     if (langOpen.value && !insideAny(e, langWrap, langWrapM)) langOpen.value = false;
 };
-
-const curentPrice = ref(0);
-const showocntoken = ref(0);
-const usdtAmount = ref(0);
-const depsoit_trxId = ref('');
-const depsoit_frmDate = ref('');
-const depsoit_toDate = ref('');
-const loanBalance = ref(0);
 
 const TITLES = {
     mining: 'Mining',
@@ -244,63 +241,11 @@ const pageTitle = computed(() => {
         .replace(/\b\w/g, (c) => c.toUpperCase());
 });
 
-const ocntoken = async () => {
-    try {
-        const response = await axios.get("/trading/getToken");
-        showocntoken.value = response.data.ocntoken;
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    }
-
-}
-const presetting = async () => {
-    try {
-        const response = await axios.get("/trading/getCurrentPrice");
-        curentPrice.value = response.data.current_price;
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    }
-
-}
-
-const fetchDepositData = async () => {
-    try {
-        const response = await axios.get("/deposit/getDepositfetchdata", {
-            params: {
-                trxId: depsoit_trxId.value,
-                frmDate: depsoit_frmDate.value,
-                toDate: depsoit_toDate.value
-            }
-        });
-        //console.log("Response data:", response.data.levels);
-        //  depositData.value = response.data.depositData;
-        usdtAmount.value = response.data.depositAmount;
-
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    }
-};
-
-const fetchLoanData = async () => {
-
-    try {
-        const response = await axios.get("/loan/getAdminSendingLoan");
-        console.log("Response data:", response.data.loanBalance);
-        loanBalance.value = response.data.loanBalance;
-
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    }
-
-}
-
-
 onMounted(() => {
-    presetting();
-    ocntoken();
-    fetchDepositData();
-    fetchLoanData();
-    fetchNotifications();
+    headerStore.load();
+    if (userStore.id && !userStore.full_name) {
+        userStore.getUser().catch(() => {});
+    }
     document.addEventListener('click', onDocClick);
 });
 
@@ -430,6 +375,31 @@ a.btn-action-outline.style-5:hover {
     background: #c004de !important;
     color: #ffffff !important;
     box-shadow: 0 0 20px rgba(192, 4, 222, 0.75);
+}
+
+/* Logged-in email beside the Profile button */
+.ds-profile-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ds-user-email {
+    color: #e9bbff;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+}
+
+@media (max-width: 767px) {
+    .ds-user-email {
+        display: none;
+    }
 }
 
 /* Tablet */

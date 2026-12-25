@@ -19,7 +19,21 @@ class LoanSetting extends Authenticatable
     'name',
     'thumnail_img',
     'value',
-    'status'
+    'status',
+    'deposit_amount',
+    'trade_amount',
+    'minimum_referral_level',
+    'minimum_referral_level_1',
+    'minimum_referral_level_2',
+    'minimum_referral_level_3',
+    'minimum_referral_level_4',
+    'minimum_referral_level_5',
+    'minimum_referral_level_6',
+    'minimum_referral_level_7',
+    'minimum_referral_level_8',
+    'minimum_referral_level_9',
+    'minimum_referral_level_10',
+    'minimum_number_of_mining'
   ];
  
  

@@ -129,13 +129,47 @@
 
                         <p class="pr-offer" v-if="v.offer_description">{{ v.offer_description }}</p>
 
+                        <!-- Dynamic pricing from mining_machines / mining_rental_packages /
+                             mining_boost_configurations / mining_boost_levels /
+                             mining_upgrade_costs -->
+                        <div class="pr-pricing" v-if="hasPricing(v)">
+                            <div class="pr-pricing__block" v-if="packagesFor(v).length">
+                                <p class="pr-pricing__title">Rental packages</p>
+                                <ul class="pr-pricing__list">
+                                    <li v-for="pkg in packagesFor(v)" :key="pkg.id">
+                                        <span>{{ pkg.package_name || (pkg.duration_days + ' Days') }}</span>
+                                        <strong>{{ formatAmount(pkg.price) }} USDT</strong>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <div class="pr-pricing__block" v-if="boostTypes(v).length">
+                                <p class="pr-pricing__title">Boost upgrades</p>
+                                <div v-for="type in boostTypes(v)" :key="type" class="pr-pricing__boost">
+                                    <p class="pr-pricing__boost-name">
+                                        {{ type === 'duration' ? 'Duration Boost' : 'Power Boost' }}
+                                        <span v-if="boostConfig(v, type)">
+                                            (max level {{ boostConfig(v, type).max_level }})
+                                        </span>
+                                    </p>
+                                    <ul class="pr-pricing__list" v-if="upgradeLevels(v, type).length">
+                                        <li v-for="level in upgradeLevels(v, type)" :key="level.level">
+                                            <span>Level {{ level.level }}</span>
+                                            <strong>{{ formatAmount(level.token_cost) }} Tokens</strong>
+                                        </li>
+                                    </ul>
+                                    <p class="pr-pricing__empty" v-else>No paid upgrades configured.</p>
+                                </div>
+                            </div>
+                        </div>
+
                         <footer class="pr-card__foot">
                             <nuxt-link v-if="!isActive(v)" :to="`/dashboard/miningcategory/${v.slug || v.id}`"
                                 class="pr-btn pr-btn--buy">
                                 Buy plan
                             </nuxt-link>
-                            <nuxt-link v-else :to="`/dashboard/boost/${v.slug || v.id}`" class="pr-btn pr-btn--boost">
-                                Boost
+                            <nuxt-link v-else :to="`/dashboard/my-mining`" class="pr-btn pr-btn--boost">
+                                My Mining
                             </nuxt-link>
                         </footer>
                     </article>
@@ -147,7 +181,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import axios from 'axios';
 import DashboardSidebar from "~/layouts/DashboardSidebar.vue";
 import DashboardHeader from "~/layouts/DashboardHeader.vue";
@@ -167,6 +201,8 @@ const error = ref('');
 const stale = ref(false);   // refresh failed, cached plans still on screen
 const progress = ref(0);
 const categoryData = ref([]);
+const rentals = ref([]);
+const configs = reactive({});
 
 let progressTimer = null;
 
@@ -178,6 +214,11 @@ const isActive = (v) => !!(v && v.enddate && v.enddate !== '');
 const activeCount = computed(() => categoryData.value.filter(isActive).length);
 
 const machineImage = (v) => {
+    const image = v && v.image;
+    if (image) {
+        if (/^https?:\/\//i.test(image)) return image;
+        return apiOrigin + (image.startsWith('/') ? image : '/' + image);
+    }
     const id = Number(v && v.id);
     return id >= 1 && id <= 4 ? `/assets/images/${id}.png` : '/assets/images/mining.png';
 };
@@ -215,6 +256,52 @@ const stopProgress = () => {
 };
 
 // ---------------------------------------------------------------------------
+// Dynamic pricing (machines -> rental packages + boost/upgrade costs)
+// ---------------------------------------------------------------------------
+const apiOrigin = (() => {
+    const base = axios.defaults.baseURL || '';
+    return base.replace(/\/api\/?$/, '');
+})();
+
+const machineConfig = (v) => (v && v.id) ? (configs[v.id] || null) : null;
+
+const loadConfigs = async (list) => {
+    const items = Array.isArray(list) ? list : [];
+    const ids = [...new Set(items.map((v) => v && v.id).filter(Boolean))];
+    await Promise.all(
+        ids.filter((id) => !(id in configs)).map(async (id) => {
+            try {
+                const res = await axios.get(`/category/minningCategoryrow/${id}`);
+                configs[id] = res.data?.data || null;
+            } catch (e) {
+                configs[id] = null;
+            }
+        })
+    );
+};
+
+const packagesFor = (v) => {
+    const cfg = machineConfig(v);
+    const list = Array.isArray(cfg?.rental_packages) ? cfg.rental_packages : (Array.isArray(cfg?.packages) ? cfg.packages : []);
+    return list.filter((p) => p && (p.status === undefined || Number(p.status) !== 0));
+};
+
+const boostConfig = (v, type) => {
+    const cfg = machineConfig(v);
+    return cfg?.boost_configs?.[type] || null;
+};
+
+const boostTypes = (v) => ['duration', 'power'].filter((t) => !!boostConfig(v, t));
+
+const upgradeLevels = (v, type) => {
+    const cfg = boostConfig(v, type);
+    if (!cfg || !Array.isArray(cfg.levels)) return [];
+    return cfg.levels.filter((l) => Number(l.level) > 1);
+};
+
+const hasPricing = (v) => packagesFor(v).length > 0 || boostTypes(v).length > 0;
+
+// ---------------------------------------------------------------------------
 // Data - cache first (instant paint), network second (background refresh)
 // ---------------------------------------------------------------------------
 const readCache = () => {
@@ -249,10 +336,44 @@ const fetchData = async () => {
     }
 
     try {
-        const response = await axios.get('/category/getMiningMainCategorys', { timeout: 15000 });
-        const rows = Array.isArray(response.data && response.data.data) ? response.data.data : [];
+        const [machinesRes, rentalsRes] = await Promise.allSettled([
+            axios.get('/category/allMiningCategoryes', { params: { page: 1, pageSize: 100, selectedFilter: 1 }, timeout: 15000 }),
+            axios.get('/mining/rentals', { timeout: 15000 }),
+        ]);
+
+        let rows = [];
+        if (machinesRes.status === 'fulfilled') {
+            rows = Array.isArray(machinesRes.value.data && machinesRes.value.data.data) ? machinesRes.value.data.data : [];
+        } else {
+            console.error('Error fetching pricing plans:', machinesRes.reason);
+            try {
+                const response = await axios.get('/category/getMiningMainCategorys', { timeout: 15000 });
+                rows = Array.isArray(response.data && response.data.data) ? response.data.data : [];
+            } catch (e) {
+                console.error('Error fetching legacy pricing plans:', e);
+            }
+        }
+
+        if (rentalsRes.status === 'fulfilled') {
+            rentals.value = Array.isArray(rentalsRes.value.data && rentalsRes.value.data.data) ? rentalsRes.value.data.data : [];
+        }
+
+        const activeByMachine = new Map();
+        rentals.value.forEach((r) => {
+            const activeStatuses = ['active', 'running', '1', 1, true];
+            if (activeStatuses.includes(r.status)) {
+                const mid = r && r.machine ? r.machine.id : null;
+                if (mid && !activeByMachine.has(mid)) activeByMachine.set(mid, r);
+            }
+        });
+        rows.forEach((r) => {
+            const rental = activeByMachine.get(r.id);
+            r.enddate = rental ? (rental.expires_at || '') : (r.enddate || '');
+        });
+
         categoryData.value = rows;
         writeCache(rows);
+        await loadConfigs(rows);
     } catch (e) {
         console.error('Error fetching pricing plans:', e);
         if (hasCache) {
@@ -861,6 +982,80 @@ onUnmounted(stopProgress);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+}
+
+/* ---------- Dynamic pricing ---------- */
+.pricing-page .pr-pricing {
+    margin: 14px 0 0;
+    padding: 12px 14px;
+    border: 1px solid var(--p-line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.pricing-page .pr-pricing__block {
+    margin-bottom: 10px;
+}
+
+.pricing-page .pr-pricing__block:last-child {
+    margin-bottom: 0;
+}
+
+.pricing-page .pr-pricing__title {
+    margin: 0 0 6px;
+    color: var(--p-navy);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pricing-page .pr-pricing__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pricing-page .pr-pricing__list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--p-line);
+    color: var(--p-muted);
+    font-size: 12.5px;
+}
+
+.pricing-page .pr-pricing__list li:last-child {
+    border-bottom: none;
+}
+
+.pricing-page .pr-pricing__list strong {
+    color: var(--p-navy);
+    font-weight: 700;
+}
+
+.pricing-page .pr-pricing__boost {
+    margin-bottom: 8px;
+}
+
+.pricing-page .pr-pricing__boost:last-child {
+    margin-bottom: 0;
+}
+
+.pricing-page .pr-pricing__boost-name {
+    margin: 0 0 4px;
+    color: var(--p-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pricing-page .pr-pricing__empty {
+    margin: 0;
+    color: var(--p-muted);
+    font-size: 12px;
+    font-style: italic;
 }
 
 /* ---------- Offer note ---------- */

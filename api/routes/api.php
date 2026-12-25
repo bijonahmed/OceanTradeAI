@@ -28,6 +28,7 @@ use App\Http\Controllers\Report\ReportController;
 use App\Http\Controllers\Report\PartnerReportController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Mining\MiningController;
+use App\Http\Controllers\Mining\MiningRentalController;
 use App\Http\Middleware\CheckUserStatus;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\ResetPasswordController;
@@ -335,6 +336,18 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         Route::post('startMining', [MiningController::class, 'startMining']);
         Route::post('claimMiningReward', [MiningController::class, 'claimMiningReward']);
         Route::get('getusdtBalance', [MiningController::class, 'getusdtBalance']);
+
+        // Dynamic rental, boost upgrade and mining cycle APIs
+        Route::get('rentals', [MiningRentalController::class, 'myRentals']);
+        Route::post('rent', [MiningRentalController::class, 'rent']);
+        Route::post('upgrade', [MiningRentalController::class, 'upgrade']);
+        Route::post('cycle/start', [MiningRentalController::class, 'startCycle']);
+        Route::post('cycle/stop', [MiningRentalController::class, 'stopCycle']);
+        Route::post('cycle/complete', [MiningRentalController::class, 'completeCycle']);
+        Route::post('cycle/restart', [MiningRentalController::class, 'restartCycle']);
+        Route::get('cycles', [MiningRentalController::class, 'cycleHistory']);
+        Route::get('admin/rentals', [MiningRentalController::class, 'adminRentals']);
+        Route::get('admin/cycles', [MiningRentalController::class, 'adminCycles']);
     });
 
     Route::group([

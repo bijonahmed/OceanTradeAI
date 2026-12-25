@@ -410,3 +410,11 @@ tr:hover {
     background-color: rgb(221, 221, 221);
 }
 </style>
+
+<style scoped>
+/* Table data font size: theme default is 14px (theme.css .table tbody td),
+   increased by 2px to 16px for this page only. */
+.table tbody td {
+    font-size: 16px;
+}
+</style>

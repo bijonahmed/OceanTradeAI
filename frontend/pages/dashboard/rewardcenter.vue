@@ -63,37 +63,58 @@
                         <article class="rw-card" v-for="(item, index) in lists" :key="item.id"
                             :class="'rw-tone-' + (index % 5)">
                             <div class="rw-card__media">
-                                <span class="rw-badge" :class="statusClass(item.reward_status)">
+                                <span class="rw-badge" :class="statusClass(item.status)">
                                     <span class="rw-badge__dot"></span>
-                                    {{ statusLabel(item.reward_status) }}
+                                    {{ statusLabel(item.status) }}
                                 </span>
                                 <img :src="item.thumnail_img" class="rw-card__img" :alt="'Reward'"
                                     @error="(e) => (e.target.style.display = 'none')">
                             </div>
 
                             <div class="rw-card__body">
-                                <h3 class="rw-card__name">{{ item.name }}</h3>
+                                <!-- <h3 class="rw-card__name">{{ item.name }}</h3> -->
 
-                                <p class="rw-card__note" v-if="item.reward_status == 0">
+                                <p class="rw-card__note" v-if="item.status == 0">
                                     Claimed. Verification is in progress.
                                 </p>
-                                <p class="rw-card__note" v-if="item.reward_status == 1">
+                                <p class="rw-card__note" v-if="item.status == 1">
                                     Redeemed. Funds are in your main wallet.
                                 </p>
-                                <p class="rw-card__note" v-if="item.reward_status == 3">
+                                <p class="rw-card__note" v-if="item.status == 2">
+                                    Canceled. Your request was rejected.
+                                </p>
+                                <p class="rw-card__note" v-if="item.status == 3">
                                     Ready to claim. Tap the button to send your request.
                                 </p>
 
-                                <button v-if="item.reward_status == 0 || item.reward_status == 1"
+                                <button v-if="item.status == 0"
                                     class="rw-btn rw-btn--done disabled" disabled>
                                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                         <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.2"
                                             stroke-linecap="round" stroke-linejoin="round" />
                                     </svg>
-                                    {{ item.name }}
+                                     {{ item.name }} 
                                 </button>
 
-                                <button v-if="item.reward_status == 3" class="rw-btn rw-btn--claim"
+                                <button v-if="item.status == 1"
+                                    class="rw-btn rw-btn--done disabled" disabled>
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.2"
+                                            stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    Approved
+                                </button>
+
+                                <button v-if="item.status == 2"
+                                    class="rw-btn rw-btn--done disabled" disabled>
+                                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2"
+                                            stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    Rejected
+                                </button>
+
+                                <button v-if="item.status == 3" class="rw-btn rw-btn--claim"
                                     @click="sendRequest(item.id)">
                                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                         <path d="M4 10h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9Z" stroke="currentColor"
@@ -181,7 +202,8 @@ const onCancel = () => closeAlert(false);
 
 const statusLabel = (status) => {
     if (status == 0) return 'Verification in progress';
-    if (status == 1) return 'Redeemed';
+    if (status == 1) return 'Credited';
+    if (status == 2) return 'Canceled';
     if (status == 3) return 'Ready to claim';
     return 'Reward';
 };
@@ -189,6 +211,7 @@ const statusLabel = (status) => {
 const statusClass = (status) => {
     if (status == 0) return 'rw-badge--amber';
     if (status == 1) return 'rw-badge--mint';
+    if (status == 2) return 'rw-badge--red';
     if (status == 3) return 'rw-badge--gold';
     return 'rw-badge--blue';
 };
@@ -286,7 +309,7 @@ onMounted(() => {
     width: 100%;
     max-width: none;
     min-height: 100vh;
-    padding: 84px 24px 24px;
+    padding: 84px 16px 24px;
 }
 
 .reward-page .dashboard__content .dashboard__header {
@@ -300,11 +323,11 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 20px;
-    padding: 22px 24px;
-    border-radius: 22px;
+    margin-bottom: 14px;
+    padding: 14px 18px;
+    border-radius: 18px;
     background:
         radial-gradient(120% 160% at 100% 0%, rgba(224, 170, 72, 0.34), transparent 55%),
         radial-gradient(120% 160% at 0% 100%, rgba(139, 107, 255, 0.4), transparent 60%),
@@ -343,9 +366,9 @@ onMounted(() => {
 }
 
 .reward-page .rw-eyebrow {
-    margin: 0 0 6px;
+    margin: 0 0 3px;
     color: var(--r-gold-2);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -354,15 +377,15 @@ onMounted(() => {
 .reward-page .rw-title {
     margin: 0;
     color: #ffffff;
-    font-size: 26px;
+    font-size: 21px;
     font-weight: 700;
     letter-spacing: -0.02em;
 }
 
 .reward-page .rw-sub {
-    margin: 6px 0 0;
+    margin: 4px 0 0;
     color: rgba(233, 240, 255, 0.82);
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .reward-page .rw-chip {
@@ -371,14 +394,14 @@ onMounted(() => {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 16px 9px 10px;
+    padding: 7px 14px 7px 8px;
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.12);
     backdrop-filter: blur(8px);
     box-shadow: 0 12px 26px -20px rgba(0, 0, 0, 0.9);
     color: #ffffff;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
 }
 
@@ -386,8 +409,8 @@ onMounted(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
     background: linear-gradient(140deg, #ffd07a, var(--r-gold));
     box-shadow: 0 8px 18px -10px rgba(224, 170, 72, 0.95);
@@ -485,8 +508,8 @@ onMounted(() => {
 /* ---------- Grid ---------- */
 .reward-page .rw-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
     width: 100%;
 }
 
@@ -557,8 +580,8 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 168px;
-    padding: 16px;
+    height: 146px;
+    padding: 10px;
     background:
         radial-gradient(120% 130% at 12% 0%, var(--tone-soft), transparent 62%),
         radial-gradient(120% 130% at 100% 100%, rgba(255, 255, 255, 0.9), transparent 60%),
@@ -567,8 +590,8 @@ onMounted(() => {
 
 .reward-page .rw-card__img {
     display: block;
-    max-width: 100%;
-    max-height: 150px;
+    width: 100%;
+    height: 110px;
     border-radius: 12px;
     object-fit: contain;
     filter: drop-shadow(0 14px 22px rgba(11, 26, 51, 0.22));
@@ -578,6 +601,9 @@ onMounted(() => {
     position: absolute;
     top: 12px;
     left: 12px;
+    z-index: 3;
+    pointer-events: none;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -615,6 +641,12 @@ onMounted(() => {
     color: #0b6a55;
 }
 
+.reward-page .rw-badge--red {
+    border-color: rgba(229, 72, 77, 0.35);
+    background: rgba(255, 214, 215, 0.9);
+    color: #a1262b;
+}
+
 .reward-page .rw-badge--blue {
     border-color: rgba(58, 124, 240, 0.3);
     background: rgba(213, 234, 255, 0.9);
@@ -627,7 +659,7 @@ onMounted(() => {
     flex-direction: column;
     flex: 1 1 auto;
     gap: 6px;
-    padding: 16px 18px 18px;
+    padding: 12px 14px 14px;
     border-top: 1px solid rgba(255, 255, 255, 0.7);
     background: linear-gradient(180deg, #ffffff 0%, var(--tint) 100%);
 }
@@ -840,9 +872,19 @@ onMounted(() => {
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 1599.98px) {
+    .reward-page .rw-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 1199.98px) {
     .reward-page .dashboard__content {
         padding: 80px 18px 20px;
+    }
+
+    .reward-page .rw-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
@@ -853,7 +895,7 @@ onMounted(() => {
     }
 
     .reward-page .rw-title {
-        font-size: 22px;
+        font-size: 19px;
     }
 }
 
@@ -865,10 +907,10 @@ onMounted(() => {
     .reward-page .rw-head {
         flex-direction: column;
         align-items: stretch;
-        gap: 14px;
-        margin-bottom: 14px;
-        padding: 18px 18px 20px;
-        border-radius: 18px;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding: 14px 16px;
+        border-radius: 16px;
     }
 
     .reward-page .rw-chip {
@@ -877,18 +919,22 @@ onMounted(() => {
     }
 
     .reward-page .rw-grid {
-        grid-template-columns: repeat(auto-fill, minmax(100%, 1fr));
-        gap: 14px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
     }
 }
 
 @media (max-width: 575px) {
     .reward-page .rw-title {
-        font-size: 20px;
+        font-size: 18px;
     }
 
     .reward-page .rw-card__media {
-        min-height: 140px;
+        height: 140px;
+    }
+
+    .reward-page .rw-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 </style>

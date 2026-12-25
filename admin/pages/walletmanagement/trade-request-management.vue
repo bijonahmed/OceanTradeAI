@@ -1,12 +1,12 @@
 <template>
-    <title>Trade Request List</title>
+    <title>Trade List</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Trade Request List</p>
+                            <p>Trade List</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">

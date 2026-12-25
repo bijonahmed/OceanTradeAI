@@ -17,6 +17,7 @@ use App\Models\BotSetting;
 use App\Models\GlobalWalletAddress;
 use App\Models\MiningCategory;
 use App\Models\MiningCategoryDuration;
+use App\Models\MiningMachine;
 use App\Models\MiningHistory;
 use App\Models\MiningServicesBuyHistory;
 use App\Models\Mystore;
@@ -27,6 +28,8 @@ use App\Models\ProductAttributeValue;
 use App\Models\Product;
 use App\Models\UserBotHistory;
 use App\Models\UserMiningHistory;
+use App\Http\Requests\Mining\UpsertMiningMachineRequest;
+use App\Services\Mining\MiningMachineConfigService;
 use Illuminate\Support\Str;
 use App\Rules\MatchOldPassword;
 use Carbon\Carbon;
@@ -52,45 +55,11 @@ class CategoryController extends Controller
         return response()->json($categories);
     }
 
-    public function inserMiningCategory(Request $request)
+    public function inserMiningCategory(UpsertMiningMachineRequest $request)
     {
+        $machine = app(MiningMachineConfigService::class)->save($request);
 
-        $validator = Validator::make($request->all(), [
-            'name'                       => 'required',
-            'minining_amount_per_secnd'  => 'required',
-            'second'                     => 'required|integer|gt:0',
-            'minute'                     => 'required|integer|gt:0',
-            // 'duration_in_hour'           => 'required|integer|gt:0',
-            'duration_in_hour'              => 'required',
-            'mining_value_mention_at_hour'  => 'required',
-            'status'                        => 'required',
-        ]);
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
-
-        // Check if a category with the same name already exists
-        $existingCategory = MiningCategory::where('name', $request->input('name'))->first();
-        if ($existingCategory) {
-            return response()->json(['errors_name' => 'Category with this name already exists'], 422);
-        }
-
-        $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->input('name'))));
-        $data = array(
-            'name'                       => $request->name,
-            'slug'                       => $slug,
-            'minining_amount_per_secnd'  => $request->minining_amount_per_secnd,
-            'second'                     => $request->second,
-            'minute'                     => $request->minute,
-            'duration_in_hour'           => $request->duration_in_hour,
-            'offer_description'          => $request->offer_description,
-            'daily_mining_amount'          => $request->daily_mining_amount,
-            'mining_value_mention_at_hour' => $request->mining_value_mention_at_hour,
-            'status'                     => 1,
-            'entry_by'                   => $this->userid
-        );
-        $resdata['id']                    = MiningCategory::insertGetId($data);
-        return response()->json($resdata);
+        return response()->json(['id' => $machine->id, 'data' => app(MiningMachineConfigService::class)->loadMachine($machine->id)]);
     }
 
     public function editglobalwalletAddress(Request $request)
@@ -139,41 +108,13 @@ class CategoryController extends Controller
         return response()->json($resdata);
     }
 
-    public function editMiningCategory(Request $request)
+    public function editMiningCategory(UpsertMiningMachineRequest $request)
     {
+        $id = (int) $request->input('id');
 
-        $validator = Validator::make($request->all(), [
-            'name'                       => 'required',
-            'minining_amount_per_secnd'  => 'required',
-            'second'                     => 'required|integer|gt:0',
-            'minute'                     => 'required|integer|gt:0',
-            'duration_in_hour'           => 'required|integer|gt:0',
-            'duration_in_hour'              => 'required',
-            'mining_value_mention_at_hour'  => 'required',
-            'status'                     => 'required',
-        ]);
-        if ($validator->fails()) {
-            return response()->json(['errors' => $validator->errors()], 422);
-        }
+        $machine = app(MiningMachineConfigService::class)->save($request, $id);
 
-        $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $request->input('name'))));
-        $data = array(
-            'name'                       => $request->name,
-            'slug'                       => $slug,
-            'minining_amount_per_secnd'  => $request->minining_amount_per_secnd,
-            'offer_description'          => $request->offer_description,
-            'second'                     => $request->second,
-            'minute'                     => $request->minute,
-            'duration_in_hour'           => $request->duration_in_hour,
-            'daily_mining_amount'          => $request->daily_mining_amount,
-            'mining_value_mention_at_hour' => $request->mining_value_mention_at_hour,
-            'status'                     => 1,
-            'entry_by'                   => $this->userid
-        );
-        $post = MiningCategory::find($request->id);
-        $post->update($data);
-
-        return response()->json($data);
+        return response()->json(['id' => $machine->id, 'data' => app(MiningMachineConfigService::class)->loadMachine($machine->id)]);
     }
 
     public function save(Request $request)
@@ -454,8 +395,19 @@ class CategoryController extends Controller
 
     public function getSlugrow(Request $request)
     {
-
-        $row         = MiningCategory::where('slug', $request->slug)->first();
+        $slug = $request->slug;
+        $row  = MiningCategory::where('slug', $slug)->first();
+        if (!$row && is_numeric($slug)) {
+            $row = MiningCategory::find($slug);
+            if (!$row) {
+                $row = MiningCategory::find((int)$slug + 20);
+            }
+        }
+        if (!$row) {
+            $response = [];
+            $response = ['data' => $response, 'message' => 'success'];
+            return response()->json($response, 200);
+        }
         $response    = MiningCategoryDuration::join('mining_categogy', 'mining_categogy_duration.mining_category_id', '=', 'mining_categogy.id')
             ->where('mining_categogy_duration.mining_category_id', $row->id)
             ->select('mining_categogy_duration.*', 'mining_categogy.name as mining_cat_name', 'mining_categogy.offer_description') // Adjust the selected columns as needed
@@ -552,6 +504,10 @@ class CategoryController extends Controller
             }
         }
 
+        $machinesByLegacyId = MiningMachine::whereIn('legacy_category_id', $categoryData->pluck('id')->all())
+            ->get()
+            ->keyBy('legacy_category_id');
+
         $today_date = date("Y-m-d");
         $data = []; // always defined, even when no category exists yet
         foreach ($categoryData as $v) {
@@ -561,12 +517,16 @@ class CategoryController extends Controller
                 $enddate = $activeEndDate;
             }
 
+            $machine = $machinesByLegacyId->get($v->id);
+
             $data[] = [
                 'id'                        => $v->id,
                 'name'                      => $v->name,
                 'slug'                      => $v->slug,
                 'offer_description'         => $v->offer_description,
                 'mining_category_id'        => $v->mining_category_id,
+                'mining_machine_id'         => $machine?->id,
+                'image'                     => $machine?->image,
                 'duration_in_hour'          => $v->duration_in_hour,
                 'minute'                    => $v->minute,
                 'second'                    => $v->second,
@@ -632,46 +592,18 @@ class CategoryController extends Controller
 
     public function allMiningCategoryes(Request $request)
     {
-
-        $page = $request->input('page', 1);
-        $pageSize = $request->input('pageSize', 10);
-
-        // Get search query from the request
-        $searchQuery    = $request->searchQuery;
-        // dd($selectedFilter);
-        $query = MiningCategory::orderBy('id', 'desc')
-            ->select('mining_categogy.*');
-
-        if ($searchQuery !== null) {
-            $query->where('mining_categogy.name', 'like', '%' . $searchQuery . '%');
-        }
-
-        $paginator = $query->paginate($pageSize, ['*'], 'page', $page);
-
-        $modifiedCollection = $paginator->getCollection()->map(function ($item) {
-            return [
-                'id'                        => $item->id,
-                'name'                      => $item->name,
-                'duration_in_hour'          => $item->duration_in_hour,
-                'minute'                    => $item->minute,
-                'second'                    => $item->second,
-                'minining_amount_per_secnd' => $item->minining_amount_per_secnd,
-                'status'                    => $item->status,
-            ];
-        });
-
-        // Return the modified collection along with pagination metadata
-        return response()->json([
-            'data' => $modifiedCollection,
-            'current_page' => $paginator->currentPage(),
-            'total_pages' => $paginator->lastPage(),
-            'total_records' => $paginator->total(),
-        ], 200);
+        return response()->json(app(MiningMachineConfigService::class)->listMachines($request), 200)
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     public function minningCategoryrow($id)
     {
-        $responseData['data']  = MiningCategory::where('id', $id)->first();
-        return response()->json($responseData);
+        $data = app(MiningMachineConfigService::class)->loadMachine((int) $id);
+
+        if (!$data) {
+            return response()->json(['data' => null, 'message' => 'Mining machine not found.'], 404);
+        }
+
+        return response()->json(['data' => $data]);
     }
 }

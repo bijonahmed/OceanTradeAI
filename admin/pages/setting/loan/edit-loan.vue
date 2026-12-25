@@ -72,7 +72,53 @@
                                                     </div>
                                                 </div>
 
+                                                <div class="row mb-3 required">
+                                                    <label
+                                                        class="col-sm-2 col-form-label required-label">Deposit Amount</label>
+                                                    <div class="col-sm-10">
+                                                        <input type="number" min="0" step="any" placeholder="0.00" @keypress="isNumber($event)"
+                                                            v-model="insertdata.deposit_amount" class="form-control" />
+                                                        <span class="text-danger" v-if="errors.deposit_amount">{{
+                                                            errors.deposit_amount[0] }}</span>
+                                                    </div>
+                                                </div>
 
+                                                <div class="row mb-3 required">
+                                                    <label
+                                                        class="col-sm-2 col-form-label required-label">Trades Amount</label>
+                                                    <div class="col-sm-10">
+                                                        <input type="number" min="0" step="any" placeholder="0.00" @keypress="isNumber($event)"
+                                                            v-model="insertdata.trade_amount" class="form-control" />
+                                                        <span class="text-danger" v-if="errors.trade_amount">{{
+                                                            errors.trade_amount[0] }}</span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row mb-3 required" v-for="level in referralLevels"
+                                                    :key="'referral-level-' + level">
+                                                    <label
+                                                        class="col-sm-2 col-form-label required-label">Minimum Referral Level {{ level }}</label>
+                                                    <div class="col-sm-10">
+                                                        <input type="number" min="0" step="1" placeholder="0" @keypress="isNumber($event)"
+                                                            v-model="insertdata['minimum_referral_level_' + level]"
+                                                            class="form-control" />
+                                                        <span class="text-danger"
+                                                            v-if="errors['minimum_referral_level_' + level]">{{
+                                                            errors['minimum_referral_level_' + level][0] }}</span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row mb-3 required">
+                                                    <label
+                                                        class="col-sm-2 col-form-label required-label">Minimum Number of Mining</label>
+                                                    <div class="col-sm-10">
+                                                        <input type="number" min="0" step="1" placeholder="0" @keypress="isNumber($event)"
+                                                            v-model="insertdata.minimum_number_of_mining"
+                                                            class="form-control" />
+                                                        <span class="text-danger" v-if="errors.minimum_number_of_mining">{{
+                                                            errors.minimum_number_of_mining[0] }}</span>
+                                                    </div>
+                                                </div>
 
 
                                                 <hr />
@@ -146,10 +192,21 @@ definePageMeta({
     middleware: 'is-logged-out',
 })
 
+const referralLevels = Array.from({ length: 10 }, (_, i) => i + 1);
+
+const levelDefaults = {};
+referralLevels.forEach((level) => {
+    levelDefaults['minimum_referral_level_' + level] = 0;
+});
+
 const insertdata = reactive({
     id: '',
     name: '',
     value: '',
+    deposit_amount: 0,
+    trade_amount: 0,
+    minimum_number_of_mining: 0,
+    ...levelDefaults,
 });
 // Define a ref to store the HTML content of the editor
 
@@ -175,13 +232,52 @@ const onFileSelected = (event) => {
 
 
 
+const validateForm = () => {
+    const errs = {};
+
+    const depositAmount = Number(insertdata.deposit_amount);
+    if (insertdata.deposit_amount === '' || insertdata.deposit_amount === null || isNaN(depositAmount) || depositAmount < 0) {
+        errs.deposit_amount = ['Deposit Amount must be a numeric value and minimum 0.'];
+    }
+
+    const tradeAmount = Number(insertdata.trade_amount);
+    if (insertdata.trade_amount === '' || insertdata.trade_amount === null || isNaN(tradeAmount) || tradeAmount < 0) {
+        errs.trade_amount = ['Trades Amount must be a numeric value and minimum 0.'];
+    }
+
+    referralLevels.forEach((level) => {
+        const key = 'minimum_referral_level_' + level;
+        const levelValue = Number(insertdata[key]);
+        if (insertdata[key] === '' || insertdata[key] === null || isNaN(levelValue) || !Number.isInteger(levelValue) || levelValue < 0) {
+            errs[key] = ['Minimum Referral Level ' + level + ' must be an integer and minimum 0.'];
+        }
+    });
+
+    const minimumNumberOfMining = Number(insertdata.minimum_number_of_mining);
+    if (insertdata.minimum_number_of_mining === '' || insertdata.minimum_number_of_mining === null || isNaN(minimumNumberOfMining) || !Number.isInteger(minimumNumberOfMining) || minimumNumberOfMining < 0) {
+        errs.minimum_number_of_mining = ['Minimum Number of Mining must be an integer and minimum 0.'];
+    }
+
+    errors.value = errs;
+    return Object.keys(errs).length === 0;
+};
+
 const saveData = () => {
+    if (!validateForm()) {
+        return;
+    }
     const formData = new FormData();
     formData.append('files', file.value);
     formData.append('id', insertdata.id);
     formData.append('name', insertdata.name);
     formData.append('value', insertdata.value);
     formData.append('status', insertdata.status);
+    formData.append('deposit_amount', insertdata.deposit_amount);
+    formData.append('trade_amount', insertdata.trade_amount);
+    formData.append('minimum_number_of_mining', insertdata.minimum_number_of_mining);
+    referralLevels.forEach((level) => {
+        formData.append('minimum_referral_level_' + level, insertdata['minimum_referral_level_' + level]);
+    });
 
     console.log(formData);
 
@@ -235,6 +331,12 @@ const defaultLoadingrow = () => {
         insertdata.name = response.data.name;
         insertdata.value = response.data.value;
         insertdata.status = response.data.status
+        insertdata.deposit_amount = response.data.deposit_amount ?? 0;
+        insertdata.trade_amount = response.data.trade_amount ?? 0;
+        insertdata.minimum_number_of_mining = response.data.minimum_number_of_mining ?? 0;
+        referralLevels.forEach((level) => {
+            insertdata['minimum_referral_level_' + level] = response.data['minimum_referral_level_' + level] ?? 0;
+        });
         previewUrl.value = response.data.thumnail_img;
 
 

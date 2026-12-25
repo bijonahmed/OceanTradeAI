@@ -120,9 +120,9 @@
                                 <li class="" @click="fetchLoanData">
                                     <h5>Pay</h5>
                                 </li>
-                                <li class="" @click="fetchRewardData">
+                                <!-- <li class="" @click="fetchRewardData">
                                     <h5>Reward</h5>
-                                </li>
+                                </li> -->
                             </ul>
 
                             <div class="loading-indicator" v-if="loading">
@@ -232,28 +232,66 @@
 
                                 <!-- Loan / Pay history -->
                                 <div class="content-inner">
-                                    <div class="table-responsive wallet-table">
+                                    <div class="wallet-table-head">
+                                        <span class="wallet-table-head__ico wallet-table-head__ico--pay">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <rect x="3" y="6" width="18" height="12" rx="2.5" />
+                                                <path d="M3 10h18" />
+                                                <path d="M7 15h3" />
+                                            </svg>
+                                        </span>
+                                        <div class="wallet-table-head__text">
+                                            <h6>Loan / Pay history</h6>
+                                            <p>All loan payments sent to you</p>
+                                        </div>
+                                        <span class="wallet-table-head__count">{{ loanData.length }} record{{ loanData.length === 1 ? '' : 's' }}</span>
+                                    </div>
+
+                                    <div class="table-responsive wallet-table wallet-table--pay">
                                         <table class="table table_crypto">
                                             <thead>
                                                 <tr>
-                                                    <th scope="col">Datetime</th>
-                                                    <th scope="col">Type</th>
-                                                    <th scope="col" class="text-end">Amount</th>
+                                                    <th scope="col" class="pay-th-no">#</th>
+                                                    <th scope="col" class="pay-th-date">Date</th>
+                                                    <th scope="col" class="pay-th-amt text-end">Amount</th>
+                                                    <th scope="col" class="pay-th-status">Status</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr v-for="v in loanData" :key="v.id">
-                                                    <td>{{ formatDateTime(v.created_at) }}</td>
-                                                    <td>
-                                                        <span v-if="v.type == 1"
-                                                            class="ds-status ds-status-info">Loan</span>
-                                                        <span v-if="v.type == 2"
-                                                            class="ds-status ds-status-approved">Pay</span>
+                                                <tr v-for="(v, i) in loanData" :key="v.id">
+                                                    <td class="pay-no">{{ String(i + 1).padStart(2, '0') }}</td>
+                                                    <td class="pay-date">
+                                                        <span class="pay-date__main">{{ formatDateTime(v.created_at).slice(0, 10) }}</span>
+                                                        <span class="pay-date__time">{{ formatDateTime(v.created_at).slice(11) }}</span>
                                                     </td>
-                                                    <td class="text-end wallet-strong">{{ formatNumber(v.amount) }}</td>
+                                                    <td class="text-end">
+                                                        <span class="pay-amount">
+                                                            <b>{{ formatNumber(v.amount) }}</b>
+                                                            <i>USDT</i>
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <span v-if="v.status == 0" class="pay-status pay-status--pending">
+                                                            <span class="pay-status__dot"></span>Pending</span>
+                                                        <span v-if="v.status == 1" class="pay-status pay-status--approved">
+                                                            <span class="pay-status__dot"></span>Approved</span>
+                                                        <span v-if="v.status == 2" class="pay-status pay-status--rejected">
+                                                            <span class="pay-status__dot"></span>Rejected</span>
+                                                    </td>
                                                 </tr>
                                                 <tr v-if="!loanData.length && !loading">
-                                                    <td colspan="3" class="wallet-empty">No loan record found yet.</td>
+                                                    <td colspan="4" class="wallet-empty">
+                                                        <span class="wallet-empty__ico">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                                stroke-width="1.8" stroke-linecap="round"
+                                                                stroke-linejoin="round" aria-hidden="true">
+                                                                <rect x="3" y="6" width="18" height="12" rx="2.5" />
+                                                                <path d="M3 10h18" />
+                                                            </svg>
+                                                        </span>
+                                                        No loan record found yet.
+                                                    </td>
                                                 </tr>
                                             </tbody>
                                         </table>
@@ -1109,6 +1147,207 @@ onMounted(() => {
 .wallet-page .ds-status-info {
     background: #e8f1fd;
     color: #1a5bb8;
+}
+
+/* ---------- Pay / Loan table (redesigned) ---------- */
+.wallet-page .wallet-table-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--w-line);
+    border-radius: 12px;
+    background: linear-gradient(90deg, #fbfcff 0%, #f4f7fd 100%);
+}
+
+.wallet-page .wallet-table-head__ico {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #c68bff 0%, #7a4ff0 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 18px -12px rgba(122, 79, 240, 0.9);
+}
+
+.wallet-page .wallet-table-head__ico svg {
+    width: 20px;
+    height: 20px;
+}
+
+.wallet-page .wallet-table-head__text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wallet-page .wallet-table-head__text h6 {
+    margin: 0;
+    color: var(--w-navy);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.wallet-page .wallet-table-head__text p {
+    margin: 2px 0 0;
+    color: var(--w-muted);
+    font-size: 12px;
+}
+
+.wallet-page .wallet-table-head__count {
+    flex: 0 0 auto;
+    padding: 5px 12px;
+    border: 1px solid rgba(122, 79, 240, 0.25);
+    border-radius: 999px;
+    background: rgba(122, 79, 240, 0.08);
+    color: #5b3ec8;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Navy gradient header row */
+.wallet-page .wallet-table--pay .table thead tr {
+    background: linear-gradient(90deg, var(--w-navy) 0%, var(--w-navy-2) 100%);
+}
+
+.wallet-page .wallet-table--pay .table thead th {
+    background: transparent !important;
+    border-bottom: none !important;
+    color: #ffffff !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.1em;
+}
+
+.wallet-page .wallet-table--pay .table tbody tr:nth-child(even) > * {
+    background: #f8fafd;
+}
+
+.wallet-page .wallet-table--pay .table tbody tr:hover > * {
+    background: #f3edff !important;
+}
+
+/* Row number */
+.wallet-page .pay-th-no,
+.wallet-page .pay-no {
+    width: 52px;
+    text-align: center;
+}
+
+.wallet-page .pay-no {
+    color: var(--w-muted) !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Date split into date + time lines */
+.wallet-page .pay-date {
+    white-space: nowrap;
+}
+
+.wallet-page .pay-date__main {
+    display: block;
+    color: var(--w-navy);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.wallet-page .pay-date__time {
+    display: block;
+    margin-top: 2px;
+    color: var(--w-muted);
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Amount chip */
+.wallet-page .pay-amount {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 6px 12px;
+    border: 1px solid rgba(224, 170, 72, 0.35);
+    border-radius: 999px;
+    background: var(--w-gold-soft);
+    line-height: 1;
+}
+
+.wallet-page .pay-amount b {
+    color: var(--w-navy);
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.wallet-page .pay-amount i {
+    color: #8a5f0c;
+    font-size: 10.5px;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* Status pill with dot */
+.wallet-page .pay-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.wallet-page .pay-status__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
+}
+
+.wallet-page .pay-status--pending {
+    background: var(--w-gold-soft);
+    color: #8a5f0c;
+}
+
+.wallet-page .pay-status--approved {
+    background: #e6f6ec;
+    color: #147a3c;
+}
+
+.wallet-page .pay-status--rejected {
+    background: #fdeaea;
+    color: #b42318;
+}
+
+/* Empty state with icon */
+.wallet-page .wallet-table--pay .wallet-empty {
+    padding: 34px 16px !important;
+}
+
+.wallet-page .wallet-empty__ico {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    border: 1px dashed #c9d2e2;
+    border-radius: 50%;
+    background: #f7f9fd;
+    color: #9aa4b6;
+}
+
+.wallet-page .wallet-empty__ico svg {
+    width: 22px;
+    height: 22px;
 }
 
 /* ---------- Deposit sheet ---------- */

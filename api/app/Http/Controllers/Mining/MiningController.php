@@ -18,6 +18,8 @@ use App\Models\BotSetting;
 use App\Models\Deposit;
 use App\Models\MiningCategory;
 use App\Models\MiningCategoryDuration;
+use App\Models\MiningMachine;
+use App\Models\UserMiningRental;
 use App\Models\MiningHistory;
 use App\Models\MiningProgress;
 use App\Models\MiningServicesBuyHistory;
@@ -1039,15 +1041,15 @@ class MiningController extends Controller
     // State of the interactive mining button for one machine category.
     public function interactiveState(Request $request)
     {
-        $category = MiningCategory::where('id', (int) $request->mining_category_id)->first();
+        $machine = MiningMachine::where('id', (int) $request->mining_category_id)->first();
 
-        if (!$category) {
-            return response()->json(['message' => 'Mining category not found.'], 404);
+        if (!$machine) {
+            return response()->json(['message' => 'Mining machine not found.'], 404);
         }
 
         $now = Carbon::now('Asia/Dhaka');
 
-        return response()->json($this->interactiveStatePayload($category, $now));
+        return response()->json($this->interactiveStatePayload($machine, $now));
     }
 
     // Start a mining run. The server sets the duration and the reward.
@@ -1062,25 +1064,23 @@ class MiningController extends Controller
             return response()->json(['message' => 'A valid mining category is required.'], 422);
         }
 
-        $category = MiningCategory::where('id', (int) $request->mining_category_id)
-            ->where('status', 1)
-            ->first();
+        $machine = MiningMachine::where('id', (int) $request->mining_category_id)->first();
 
-        if (!$category) {
-            return response()->json(['message' => 'Mining category not found.'], 404);
+        if (!$machine || (int) $machine->status !== 1) {
+            return response()->json(['message' => 'Mining machine not found.'], 404);
         }
 
         // Only a user with an active machine for this category can start a run.
-        if (!$this->hasActiveMiningAccess((int) $category->id)) {
+        if (!$this->hasActiveMiningAccess((int) $machine->id)) {
             return response()->json(['message' => 'You do not have an active mining machine for this category.'], 403);
         }
 
         $now = Carbon::now('Asia/Dhaka');
 
-        DB::transaction(function () use ($category, $now) {
+        DB::transaction(function () use ($machine, $now) {
             // Only the latest run for this user and machine is authoritative.
             $existing = MiningHistory::where('user_id', $this->userid)
-                ->where('mining_category_id', $category->id)
+                ->where('mining_category_id', $machine->id)
                 ->orderBy('id', 'desc')
                 ->lockForUpdate()
                 ->first();
@@ -1092,35 +1092,35 @@ class MiningController extends Controller
 
             // Close stale active rows from older duplicate runs.
             MiningHistory::where('user_id', $this->userid)
-                ->where('mining_category_id', $category->id)
+                ->where('mining_category_id', $machine->id)
                 ->where('status', 1)
                 ->update(['status' => 0]);
 
-            $seconds = (int) ($category->second ?? 0);
+            $seconds = (int) ($machine->second ?? 0);
             if ($seconds <= 0) {
-                $seconds = (int) round(((float) $category->duration_in_hour) * 3600);
+                $seconds = (int) round(((float) $machine->duration_in_hour) * 3600);
             }
             if ($seconds <= 0) {
                 $seconds = 3600;
             }
 
-            $reward = round($seconds * (float) $category->minining_amount_per_secnd, 8);
+            $reward = round($seconds * (float) $machine->minining_amount_per_secnd, 8);
             $end    = $now->copy()->addSeconds($seconds);
 
             MiningHistory::create([
                 'start_time'             => $now->format('Y-m-d H:i:s'),
                 'end_time'               => $end->format('Y-m-d H:i:s'),
-                'duration'               => !empty($category->duration_in_hour) ? $category->duration_in_hour : round($seconds / 3600, 2),
+                'duration'               => !empty($machine->duration_in_hour) ? $machine->duration_in_hour : round($seconds / 3600, 2),
                 'user_id'                => $this->userid,
                 'status'                 => 1,
                 'ip'                     => request()->ip() ?: ($_SERVER['REMOTE_ADDR'] ?? ''),
                 'boost_boot_setting_id'  => 0,
-                'mining_category_id'     => $category->id,
+                'mining_category_id'     => $machine->id,
                 'reward_amount'          => $reward,
             ]);
         });
 
-        return response()->json($this->interactiveStatePayload($category, $now->copy()));
+        return response()->json($this->interactiveStatePayload($machine, $now->copy()));
     }
 
     // Collect the reward of a finished run. Safe against double clicks, duplicate
@@ -1162,16 +1162,16 @@ class MiningController extends Controller
                     return ['error' => 422, 'message' => 'Mining is still running.'];
                 }
 
-                $category = MiningCategory::where('id', $run->mining_category_id)->first();
-                if (!$category) {
-                    return ['error' => 404, 'message' => 'Mining category not found.'];
+                $machine = MiningMachine::where('id', $run->mining_category_id)->first();
+                if (!$machine) {
+                    return ['error' => 404, 'message' => 'Mining machine not found.'];
                 }
 
-                if (!$this->hasActiveMiningAccess((int) $category->id)) {
+                if (!$this->hasActiveMiningAccess((int) $machine->id)) {
                     return ['error' => 403, 'message' => 'You do not have an active mining machine for this category.'];
                 }
 
-                $reward = $this->rewardForCategory($category, $run);
+                $reward = $this->rewardForCategory($machine, $run);
                 if ($reward <= 0) {
                     return ['error' => 422, 'message' => 'This run has no reward.'];
                 }
@@ -1228,9 +1228,9 @@ class MiningController extends Controller
             return response()->json(['message' => $result['message']], $result['error']);
         }
 
-        $category = MiningCategory::find($result['mining_category_id']);
-        $state    = $category
-            ? $this->interactiveStatePayload($category, $now->copy())
+        $machine = MiningMachine::find($result['mining_category_id']);
+        $state    = $machine
+            ? $this->interactiveStatePayload($machine, $now->copy())
             : ['state' => 'idle', 'run_id' => null, 'progress_percent' => 0];
 
         $state['claimed_amount']    = $result['reward'];
@@ -1240,16 +1240,16 @@ class MiningController extends Controller
     }
 
     // Build the state for the mining button: idle, running or ready to claim.
-    private function interactiveStatePayload(MiningCategory $category, Carbon $now)
+    private function interactiveStatePayload(MiningMachine $machine, Carbon $now)
     {
-        if (!$this->hasActiveMiningAccess((int) $category->id)) {
-            return $this->idleInteractiveState($category, $now);
+        if (!$this->hasActiveMiningAccess((int) $machine->id)) {
+            return $this->idleInteractiveState($machine, $now);
         }
 
         // Only the latest run counts. Older active rows are stale duplicates
         // and are closed, so they cannot be claimed after the latest run.
         $latest = MiningHistory::where('user_id', $this->userid)
-            ->where('mining_category_id', $category->id)
+            ->where('mining_category_id', $machine->id)
             ->orderBy('id', 'desc')
             ->first();
 
@@ -1259,24 +1259,24 @@ class MiningController extends Controller
 
         if ($latest && !$run) {
             MiningHistory::where('user_id', $this->userid)
-                ->where('mining_category_id', $category->id)
+                ->where('mining_category_id', $machine->id)
                 ->where('status', 1)
                 ->update(['status' => 0]);
         }
 
         $reward = $run
-            ? $this->rewardForCategory($category, $run)
-            : $this->rewardForCategory($category);
+            ? $this->rewardForCategory($machine, $run)
+            : $this->rewardForCategory($machine);
 
         $base = [
-            'mining_category_id' => (int) $category->id,
+            'mining_category_id' => (int) $machine->id,
             'server_now_ms'      => $now->getTimestamp() * 1000,
             'reward_amount'      => $reward,
             'reward_formatted'   => $this->formatRewardAmount($reward),
         ];
 
         if (!$run) {
-            return $this->idleInteractiveState($category, $now);
+            return $this->idleInteractiveState($machine, $now);
         }
 
         $start = Carbon::parse($run->start_time, 'Asia/Dhaka');
@@ -1325,25 +1325,57 @@ class MiningController extends Controller
         ]);
     }
 
+    // Resolve a legacy MiningCategory from either its own id or a machine id.
+    private function resolveMiningCategory(int $id): ?MiningCategory
+    {
+        $category = MiningCategory::where('id', $id)->first();
+        if ($category) {
+            return $category;
+        }
+
+        $machine = MiningMachine::where('id', $id)->first();
+        if ($machine && $machine->legacy_category_id) {
+            return MiningCategory::where('id', (int) $machine->legacy_category_id)->first();
+        }
+
+        return null;
+    }
+
     // True when the user owns an active machine for this category.
     private function hasActiveMiningAccess(int $categoryId): bool
     {
-        return MiningServicesBuyHistory::where('user_id', $this->userid)
-            ->where('mining_category_id', $categoryId)
+        if (MiningServicesBuyHistory::where('user_id', $this->userid)
+            ->whereIn('mining_category_id', [$categoryId, $categoryId + 20])
             ->where('end_date', '>=', Carbon::now('Asia/Dhaka')->format('Y-m-d'))
+            ->exists()) {
+            return true;
+        }
+
+        $machine = MiningMachine::where('legacy_category_id', $categoryId)->first();
+        if (!$machine) {
+            $machine = MiningMachine::where('id', $categoryId)->first();
+        }
+        if (!$machine) {
+            return false;
+        }
+
+        return UserMiningRental::where('user_id', $this->userid)
+            ->where('mining_machine_id', $machine->id)
+            ->where('status', 'active')
+            ->where('expires_at', '>=', Carbon::now('Asia/Dhaka'))
             ->exists();
     }
 
-    private function idleInteractiveState(MiningCategory $category, Carbon $now)
+    private function idleInteractiveState(MiningMachine $machine, Carbon $now)
     {
-        $reward  = $this->rewardForCategory($category);
-        $seconds = (int) ($category->second ?? 0);
+        $reward  = $this->rewardForCategory($machine);
+        $seconds = (int) ($machine->second ?? 0);
         if ($seconds <= 0) {
-            $seconds = (int) round(((float) $category->duration_in_hour) * 3600);
+            $seconds = (int) round(((float) $machine->duration_in_hour) * 3600);
         }
 
         return [
-            'mining_category_id' => (int) $category->id,
+            'mining_category_id' => (int) $machine->id,
             'server_now_ms'      => $now->getTimestamp() * 1000,
             'reward_amount'      => $reward,
             'reward_formatted'   => $this->formatRewardAmount($reward),
@@ -1357,7 +1389,7 @@ class MiningController extends Controller
     }
 
     // Reward for one run, always calculated on the server.
-    private function rewardForCategory(MiningCategory $category, ?MiningHistory $run = null): float
+    private function rewardForCategory(MiningMachine $machine, ?MiningHistory $run = null): float
     {
         if ($run && $run->reward_amount !== null && (float) $run->reward_amount > 0) {
             return round((float) $run->reward_amount, 8);
@@ -1371,13 +1403,13 @@ class MiningController extends Controller
         }
 
         if ($seconds <= 0) {
-            $seconds = (int) ($category->second ?? 0);
+            $seconds = (int) ($machine->second ?? 0);
         }
         if ($seconds <= 0) {
-            $seconds = (int) round(((float) $category->duration_in_hour) * 3600);
+            $seconds = (int) round(((float) $machine->duration_in_hour) * 3600);
         }
 
-        return round($seconds * (float) $category->minining_amount_per_secnd, 8);
+        return round($seconds * (float) $machine->minining_amount_per_secnd, 8);
     }
 
     private function storeRunProgress(MiningHistory $run, $percent): void

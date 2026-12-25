@@ -1,6 +1,6 @@
 <template>
     <div class="dashboard show mining-page">
-        <title>Pricing</title>
+        <title>{{ machine?.name || 'Mining' }}</title>
 
         <DashboardSidebar />
         <div class="dashboard_main_content">
@@ -18,8 +18,8 @@
                         <div class="faq__content">
                             <div class="flat-tabs mt-0">
                                 <ul class="menu-tab">
-                                    <li v-for="v in categoryData" :key="v.id" :class="{ active: v.slug === slugvalue }">
-                                        <h5><nuxt-link :to="`/dashboard/miningcategory/${v.slug}`">{{ v.name
+                                    <li v-for="v in categoryData" :key="v.id" :class="{ active: String(v.id) === String(slugvalue) }">
+                                        <h5><nuxt-link :to="`/dashboard/miningcategory/${v.id}`">{{ v.name
                                                 }}</nuxt-link></h5>
                                     </li>
                                 </ul>
@@ -27,130 +27,104 @@
                         </div>
                     </div>
 
-                    <div class="pricing_section">
-                        <div class="pricing_box" v-for="v in catData" :key="v.id">
-                            <img src="assets/images/1.png" alt="" class="img-fluid">
-                            <h1>{{ v.mining_cat_name }}</h1>
-                            <h4 class="price_">{{ v.duration }} days</h4>
-                            <h4>${{ v.prices }}</h4>
-                            {{ v.offer_description }}
-                            <ul class="options d-none">
-                                <li>Save $0.00</li>
-                                <li>max mining $13</li>
-                                <li>max mining 1 hour</li>
-                                <li>Live Support</li>
-                            </ul>
-                            <button class="btn-action-outline style-5" data-bs-toggle="modal"
-                                data-bs-target="#boostModal" @click="setData(v); getusdtBalance()">Purchase</button>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Start Modal  -->
-    <!-- ================== purchase modal ================  -->
-    <div class="modal fade" id="boostModal" tabindex="-1" aria-labelledby="boostModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content purchase-modal">
-                <div class="purchase-modal__head">
-                    <div class="purchase-modal__icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                        </svg>
-                    </div>
-                    <h5 class="modal-title" id="boostModalLabel">Purchase Plan</h5>
-                    <p class="purchase-modal__sub">Choose how you want to buy</p>
-                    <button type="button" class="purchase-modal__close" data-bs-dismiss="modal"
-                        aria-label="Close"><i class="fas fa-times"></i></button>
-                </div>
-                <div class="modal-body purchase-modal__body">
-                    <div class="purchase-balance">
-                        <span class="purchase-balance__label">Your USDT balance</span>
-                        <strong class="purchase-balance__value">
-                            <img src="assets/images/usdt.png" alt="USDT">{{ usdtBalance }}
-                        </strong>
-                    </div>
-                    <div class="purchase-actions">
-                        <button class="purchase-btn purchase-btn--primary" data-bs-dismiss="modal" aria-label="Close"
-                            @click="buyForMe">
-                            <i class="fas fa-bolt"></i>
-                            Buy for me
-                        </button>
-                        <button class="purchase-btn purchase-btn--ghost" data-bs-toggle="offcanvas"
-                            data-bs-target="#bot_confirm" aria-controls="bot_confirm">
-                            <i class="fas fa-user-plus"></i>
-                            Buy for Friend
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Bot offcanvas  -->
-    <div class="offcanvas offcanvas-bottom" tabindex="-1" id="bot_confirm" aria-labelledby="bot_confirmLabel">
-        <div class="offcanvas-header">
-            <h5 class="offcanvas-title" id="mininge_confirmLabel"></h5>
-            <button type="button" class="btn_close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"><i
-                    class="fas fa-times"></i></button>
-        </div>
-        <div class="offcanvas-body small pt-0">
-            <div class="row">
-                <div class="col-md-6 m-auto">
-                    <div class="sticky-top bg_main">
-                        <div class="d-flex justify-content-between mb-2 align-items-center">
-                            <div>
-                                <h4 class="mb-1">Select friend </h4>
-                                <small class="text-danger">Only for level 1</small>
+                    <template v-if="machine">
+                        <div class="mm-hero">
+                            <div class="mm-hero__media">
+                                <img :src="machineImage" :alt="machine.name" />
                             </div>
-                            <button class="btn-action style-5 btn_confirm" data-bs-dismiss="modal" aria-label="Close"
-                                @click="buyfriendConfirm">Confirm</button>
+                            <div class="mm-hero__body">
+                                <h1>{{ machine.name }}</h1>
+                                <p v-if="machine.offer_description" class="mm-hero__desc">{{ machine.offer_description }}</p>
+                                <ul class="mm-stats">
+                                    <li>
+                                        <strong>{{ machine.duration_in_hour }}h</strong>
+                                        <span>Cycle duration</span>
+                                    </li>
+                                    <li>
+                                        <strong>{{ formatAmount(machine.minining_amount_per_secnd) }}</strong>
+                                        <span>Power / sec</span>
+                                    </li>
+                                    <li>
+                                        <strong>{{ formatAmount(cycleReward) }}</strong>
+                                        <span>Reward / cycle</span>
+                                    </li>
+                                    <li>
+                                        <strong>{{ formatAmount(balance) }}</strong>
+                                        <span>Your balance</span>
+                                    </li>
+                                </ul>
+                                <ul class="mm-specs" v-if="machine.specifications && machine.specifications.length">
+                                    <li v-for="(spec, i) in machine.specifications" :key="i">
+                                        <span>{{ spec.label }}</span>
+                                        <strong>{{ spec.value }}</strong>
+                                    </li>
+                                </ul>
+                            </div>
                         </div>
-                        <div class="input_form mb-2 m-0">
-                            <input type="text" placeholder="Search by user email" class="form-control" v-model="email"
-                                @keyup="getLevelOne">
+
+                        <div class="mm-note" v-if="activeRental">
+                            <p>You already have an active rental for this machine.</p>
+                            <nuxt-link to="/dashboard/my-mining">Open My Mining</nuxt-link>
                         </div>
-                    </div>
 
-                    <div class="select_member">
-                        <ul>
-                            <li>
-                                <div class="list_title">
-                                    <strong>Email </strong>
-                                    <strong>Reg. Date</strong>
-                                </div>
-                            </li>
-                            <li v-for="v in leveldata" :key="v.id">
-                                <input type="radio" name="friend" id="fSelect">
-                                <label for="fSelect" @click="buyfriend(v)">
-                                    <div class="member_left">
-                                        <div class="member_desc">
-                                            <div>
-                                                <p>{{ v.email }}</p>
-                                                <span>ID:{{ v.ocn_id }}</span>
-                                                <span>Leve 1</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <strong class="text-end"><span> {{ formatDateTime(v.created_at) }} </span></strong>
-                                </label>
-                            </li>
+                        <div class="pricing_section">
+                            <div class="pricing_box" v-for="pkg in packages" :key="pkg.id">
+                                <h1>{{ pkg.package_name || pkg.duration_days + ' Days' }}</h1>
+                                <h4 class="price_">{{ formatAmount(pkg.price) }} USDT</h4>
+                                <ul class="options">
+                                    <li>{{ pkg.duration_days }} days rental</li>
+                                    <li>Power {{ formatAmount(machine.minining_amount_per_secnd) }} / sec</li>
+                                    <li>Cycle reward {{ formatAmount(cycleReward) }}</li>
+                                    <li>Boost upgrades available after rent</li>
+                                </ul>
+                                <button class="btn-action-outline style-5" :disabled="!!activeRental || renting"
+                                    @click="openRent(pkg)">
+                                    {{ activeRental ? 'Already rented' : 'Rent' }}
+                                </button>
+                            </div>
+                        </div>
 
-                        </ul>
-                    </div>
+                        <p v-if="!packages.length" class="mm-empty">No rental packages are available for this machine.</p>
+                    </template>
+                    <p v-else-if="!loading" class="mm-empty">{{ loadError || 'This machine is not available.' }}</p>
                 </div>
             </div>
         </div>
     </div>
-    <!-- END Modal  -->
+
+    <!-- Rent confirmation modal -->
+    <div class="mm-modal" v-if="rentTarget" @click.self="rentTarget = null">
+        <div class="mm-modal__card">
+            <div class="mm-modal__head">
+                <h5>Confirm Rental</h5>
+                <button type="button" aria-label="Close" @click="rentTarget = null">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="mm-modal__body">
+                <p class="mm-modal__machine">{{ machine?.name }}</p>
+                <ul class="mm-modal__list">
+                    <li><span>Package</span><strong>{{ rentTarget.package_name || rentTarget.duration_days + ' Days' }}</strong></li>
+                    <li><span>Duration</span><strong>{{ rentTarget.duration_days }} days</strong></li>
+                    <li><span>Price</span><strong>{{ formatAmount(rentTarget.price) }} USDT</strong></li>
+                    <li><span>Your balance</span><strong>{{ formatAmount(balance) }} USDT</strong></li>
+                </ul>
+                <p class="mm-modal__note">The rental price is taken from your USDT balance.</p>
+            </div>
+            <div class="mm-modal__foot">
+                <button type="button" class="mm-btn mm-btn--ghost" @click="rentTarget = null" :disabled="renting">
+                    Cancel
+                </button>
+                <button type="button" class="mm-btn mm-btn--primary" @click="confirmRent" :disabled="renting">
+                    {{ renting ? 'Renting...' : 'Confirm Rent' }}
+                </button>
+            </div>
+        </div>
+    </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import axios from 'axios';
 import Swal from "sweetalert2";
 import DashboardSidebar from "~/layouts/DashboardSidebar.vue";
@@ -160,201 +134,442 @@ definePageMeta({
     middleware: 'is-logged-out',
 })
 
+const route = useRoute();
+const router = useRouter();
+
 const loading = ref(true);
-const router = useRoute();
-
-const catData = ref([]);
+const loadError = ref('');
+const machine = ref(null);
+const balance = ref(0);
 const categoryData = ref([]);
-const leveldata = ref([]);
+const rentals = ref([]);
 const slugvalue = ref('');
-const usdtBalance = ref('');
-const durationId = ref('');
-const selectedPrices = ref('');
-const email = ref('');
-const userid = ref('');
+const renting = ref(false);
+const rentTarget = ref(null);
 
-const setData = (v) => {
-    durationId.value = v.id;
-    selectedPrices.value = v.prices;
-}
+const apiOrigin = computed(() => {
+    const base = axios.defaults.baseURL || '';
+    return base.replace(/\/api\/?$/, '');
+});
 
-const formatDateTime = (dateTimeString) => {
-    const date = new Date(dateTimeString);
-    const formattedDateTime = date.toISOString().slice(0, 19).replace('T', ' ');
-    return formattedDateTime;
+const machineImage = computed(() => {
+    const image = machine.value?.image;
+    if (!image) return '/assets/images/mining.png';
+    if (/^https?:\/\//i.test(image)) return image;
+    return apiOrigin.value + (image.startsWith('/') ? image : '/' + image);
+});
+
+const packages = ref([]);
+
+const cycleReward = computed(() => {
+    const power = Number(machine.value?.minining_amount_per_secnd) || 0;
+    const seconds = Number(machine.value?.second) || 0;
+    return power * seconds;
+});
+
+const activeRental = computed(() => {
+    const machineId = machine.value?.id;
+    if (!machineId) return null;
+    return rentals.value.find((r) => Number(r.machine?.id) === Number(machineId) && r.status === 'active') || null;
+});
+
+const formatAmount = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '0';
+    return String(parseFloat(n.toFixed(8)));
 };
 
+const makeRequestId = () => 'rent_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
 
-const buyfriend = (user) => {
-    email.value = user.email;
-    userid.value = user.id;
-}
-
-const buyfriendConfirm = async () => {
-
-    const response = await axios.get('/mining/buyForFriend', {
-        params: {
-            userid: userid.value,
-            durationId: durationId.value,
-            selectedPrices: selectedPrices.value
-        }
-    });
-    if (response.data.status == 0) {
-            console.log('Expire:', response.data.notify);
-            error_msg(response.data.notify);
-    }
-
-    if (response.data.status == 1) {
-        console.log('Success:', response.data.notify);
-        success_msg(response.data.notify)
-        router.push('/dashboard/success')
-    }
-
-   
-
-}
-
-
-const buyForMe = async () => {
-
-    try {
-        const response = await axios.get('/mining/buyForMe', {
-            params: {
-                durationId: durationId.value,
-                selectedPrices: selectedPrices.value,
-            }
-        });
-
-        if (response.data.status == 0) {
-            console.log('Expire:', response.data.notify);
-            error_msg(response.data.notify);
-        }
-
-        if (response.data.status == 1) {
-            console.log('Success:', response.data.notify);
-            success_msg(response.data.notify)
-        }
-
-    } catch (error) {
-        if (error.response && error.response.status === 422) {
-            const invalidAmountMessage = error.response.data.invalid_amount;
-            error_msg(invalidAmountMessage);
-            //console.log("======", error.response.data.invalid_amount);
-        } else {
-            console.error('An error occurred:', error);
-        }
-    }
-};
-
-const error_msg = (invalidAmountMessage) => {
-    Swal.fire({
-        icon: "error",
-        title: "Oops...",
-        text: invalidAmountMessage,
-        confirmButtonText: "OK",
-        buttonsStyling: false,
-        customClass: {
-            popup: 'ios-alert',
-            title: 'ios-alert-title',
-            htmlContainer: 'ios-alert-text',
-            confirmButton: 'ios-alert-btn',
-            icon: 'ios-alert-icon'
-        }
-    });
-
-}
-
-const success_msg = (successmsg) => {
-
+const notify = (icon, title) => {
     const Toast = Swal.mixin({
         toast: true,
         position: "top-end",
         showConfirmButton: false,
-        timer: 2000,
+        timer: 2200,
         timerProgressBar: true,
-        didOpen: (toast) => {
-            toast.onmouseenter = Swal.stopTimer;
-            toast.onmouseleave = Swal.resumeTimer;
-        }
     });
-
-    Toast.fire({
-        icon: "success",
-        title: successmsg
-    });
-}
-const CATEGORY_TABS_KEY = 'miningCategoryTabsCacheV2';
-
-const fetchData = async () => {
-    try {
-        const cached = localStorage.getItem(CATEGORY_TABS_KEY);
-        if (cached) categoryData.value = JSON.parse(cached);
-    } catch (e) {}
-    try {
-        const response = await axios.get("/category/getMiningMainCategorys");
-        categoryData.value = response.data.data;
-        try { localStorage.setItem(CATEGORY_TABS_KEY, JSON.stringify(response.data.data)); } catch (e) {}
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    }
+    Toast.fire({ icon, title });
 };
 
-const getLevelOne = async () => {
+const openRent = (pkg) => {
+    if (activeRental.value) return;
+    rentTarget.value = pkg;
+};
+
+const confirmRent = async () => {
+    if (!rentTarget.value || renting.value) return;
+    renting.value = true;
     try {
-        const response = await axios.get('/affiliate/getLevelOneDetails', {
-            params: {
-                email: email.value,
-                selectedPrices: selectedPrices.value,
-            }
+        await axios.post('/mining/rent', {
+            mining_rental_package_id: rentTarget.value.id,
+            request_id: makeRequestId(),
         });
-
-        leveldata.value = response.data.level_data;
+        rentTarget.value = null;
+        notify('success', 'Rental started successfully.');
+        router.push('/dashboard/my-mining');
     } catch (error) {
-        console.error("Error fetching data:", error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Oops...',
+            text: error.response?.data?.message || 'Could not rent this package.',
+            confirmButtonText: 'OK',
+        });
+    } finally {
+        renting.value = false;
     }
 };
 
-const getusdtBalance = async () => {
+const fetchCategories = async () => {
     try {
-        const response = await axios.get("/deposit/getDepositfetchdata");
-        usdtBalance.value = response.data.depositAmount;
+        const response = await axios.get('/category/allMiningCategoryes', { params: { page: 1, pageSize: 100, selectedFilter: 1 } });
+        categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
     } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error('Error fetching machines:', error);
+        try {
+            const legacy = await axios.get('/category/getMiningMainCategorys');
+            categoryData.value = Array.isArray(legacy.data?.data) ? legacy.data.data : [];
+        } catch (e) {
+            console.error('Error fetching categories:', e);
+        }
     }
 };
-const getParmaSlug = async () => {
-    const slug = router.params.slug
+
+const fetchRentals = async () => {
+    try {
+        const response = await axios.get('/mining/rentals');
+        rentals.value = Array.isArray(response.data?.data) ? response.data.data : [];
+        balance.value = Number(response.data?.balance) || 0;
+    } catch (error) {
+        console.error('Error fetching rentals:', error);
+    }
+};
+
+const loadMachine = async () => {
+    const slug = route.params.slug;
     slugvalue.value = slug;
-    const cacheKey = `miningCategoryDataCacheV2_${slug}`;
-    try {
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
-            catData.value = JSON.parse(cached);
+
+    // Numeric route param = new mining machine id: load it directly.
+    if (/^\d+$/.test(String(slug))) {
+        await fetchCategories();
+        await fetchRentals();
+        try {
+            const machineRes = await axios.get(`/category/minningCategoryrow/${Number(slug)}`);
+            machine.value = machineRes.data?.data || null;
+            const list = machine.value?.rental_packages || machine.value?.packages || [];
+            packages.value = Array.isArray(list) ? list.filter((p) => p && (p.status === undefined || Number(p.status) !== 0)) : [];
+            if (!machine.value) loadError.value = 'Mining machine not found.';
+        } catch (error) {
+            console.error('Error loading machine:', error);
+            loadError.value = error.response?.data?.message || 'Could not load this machine.';
+            packages.value = [];
+        } finally {
             loading.value = false;
         }
-    } catch (e) {}
+        return;
+    }
+
+    await fetchCategories();
+
+    const cat = categoryData.value.find((c) => c.slug === slug || String(c.id) === String(slug));
+    const machineId = cat?.mining_machine_id || cat?.id;
+
+    if (!machineId) {
+        loadError.value = 'This machine is not set up yet.';
+        loading.value = false;
+        return;
+    }
+
     try {
-        const response = await axios.get('/category/getSlugrow', {
-            params: {
-                slug: slug,
-            }
-        });
-        catData.value = response.data.data;
-        try { localStorage.setItem(cacheKey, JSON.stringify(response.data.data)); } catch (e) {}
+        const [machineRes] = await Promise.all([
+            axios.get(`/category/minningCategoryrow/${machineId}`),
+            fetchRentals(),
+        ]);
+        machine.value = machineRes.data?.data || null;
+        const list2 = machine.value?.rental_packages || machine.value?.packages || [];
+        packages.value = Array.isArray(list2) ? list2.filter((p) => p && (p.status === undefined || Number(p.status) !== 0)) : [];
+        if (!machine.value) loadError.value = 'Mining machine not found.';
     } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error('Error loading machine:', error);
+        loadError.value = error.response?.data?.message || 'Could not load this machine.';
+        packages.value = [];
     } finally {
         loading.value = false;
     }
-}
+};
 
 onMounted(() => {
-    getLevelOne();
-    getParmaSlug();
-    fetchData();
-    getusdtBalance();
+    loadMachine();
 });
 </script>
+
+<style scoped>
+.mm-hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    width: 100%;
+    margin: 18px 0;
+    padding: 20px;
+    border: 1px solid rgba(192, 4, 222, 0.22);
+    border-radius: 20px;
+    background: radial-gradient(90% 60% at 50% 0%, rgba(192, 4, 222, 0.10), transparent 62%), #ffffff;
+    box-shadow: 0 14px 30px -22px rgba(192, 4, 222, 0.5);
+}
+
+.mm-hero__media {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 200px;
+    height: 200px;
+    border-radius: 18px;
+    border: 1px solid rgba(192, 4, 222, 0.22);
+    background: rgba(192, 4, 222, 0.06);
+}
+
+.mm-hero__media img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 14px;
+}
+
+.mm-hero__body {
+    flex: 1;
+    min-width: 220px;
+}
+
+.mm-hero__body h1 {
+    margin: 0 0 8px;
+    color: #2b1636;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.mm-hero__desc {
+    margin: 0 0 14px;
+    color: #6b577b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.mm-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.mm-stats li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px;
+    border: 1px solid rgba(192, 4, 222, 0.14);
+    border-radius: 12px;
+    background: rgba(192, 4, 222, 0.04);
+}
+
+.mm-stats strong {
+    color: #c004de;
+    font-size: 15px;
+    font-weight: 800;
+    word-break: break-word;
+}
+
+.mm-stats span {
+    color: #8a7697;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mm-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mm-specs li {
+    display: flex;
+    gap: 6px;
+    color: #6b577b;
+    font-size: 12.5px;
+}
+
+.mm-specs strong {
+    color: #2b1636;
+}
+
+.mm-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid rgba(62, 224, 176, 0.4);
+    border-radius: 14px;
+    background: rgba(62, 224, 176, 0.1);
+    color: #1b6b56;
+    font-size: 13px;
+}
+
+.mm-note p {
+    margin: 0;
+}
+
+.mm-note a {
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f54097 0%, #c004de 55%, #3f26d9 100%);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.mm-empty {
+    width: 100%;
+    padding: 30px 16px;
+    text-align: center;
+    color: #8a7697;
+    font-size: 14px;
+}
+
+.mm-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(20, 8, 30, 0.55);
+}
+
+.mm-modal__card {
+    width: 100%;
+    max-width: 420px;
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.mm-modal__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(192, 4, 222, 0.14);
+}
+
+.mm-modal__head h5 {
+    margin: 0;
+    color: #2b1636;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.mm-modal__head button {
+    border: 0;
+    background: transparent;
+    color: #8a7697;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.mm-modal__body {
+    padding: 16px 20px;
+}
+
+.mm-modal__machine {
+    margin: 0 0 10px;
+    color: #c004de;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.mm-modal__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mm-modal__list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed rgba(192, 4, 222, 0.15);
+    color: #6b577b;
+    font-size: 13px;
+}
+
+.mm-modal__list strong {
+    color: #2b1636;
+    text-align: right;
+}
+
+.mm-modal__note {
+    margin: 12px 0 0;
+    color: #8a7697;
+    font-size: 12px;
+}
+
+.mm-modal__foot {
+    display: flex;
+    gap: 10px;
+    padding: 14px 20px 18px;
+}
+
+.mm-btn {
+    flex: 1;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.mm-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.mm-btn--ghost {
+    background: #f1eef6;
+    color: #6b577b;
+}
+
+.mm-btn--primary {
+    background: linear-gradient(135deg, #f54097 0%, #c004de 55%, #3f26d9 100%);
+    color: #ffffff;
+}
+
+@media (max-width: 575px) {
+    .mm-hero {
+        padding: 16px;
+    }
+
+    .mm-hero__media {
+        width: 100%;
+        height: 170px;
+    }
+}
+</style>
 
 <style scoped>
 /* Centered loader */

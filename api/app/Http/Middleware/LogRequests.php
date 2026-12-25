@@ -14,16 +14,19 @@ class LogRequests
     public function handle($request, Closure $next)
     {
 
+        if ($request->isMethod('GET')) {
+            return $next($request);
+        }
+
         $userId = null;
 
         try {
-            if ($user = JWTAuth::parseToken()->authenticate()) {
-                $userId = $user->id;
-            }
+            $payload = JWTAuth::parseToken()->getPayload();
+            $userId = $payload->get('sub');
         } catch (JWTException $e) {
             // Handle the exception if the token is invalid or expired
             // For logging purposes, we can leave $userId as null
-        } 
+        }
 
         $requestData = [
             'method'        => $request->method(),

@@ -17,6 +17,7 @@ class Kernel extends ConsoleKernel
          //$schedule->command(command: 'app:start-command')->everySecond();
          $schedule->command(command: 'app:wallet-setup-command')->everyTwoMinutes();
          $schedule->command(command: 'app:settle-trades')->everyMinute();
+         $schedule->command('mining:expire-rentals')->everyMinute();
    
     }
 

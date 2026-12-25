@@ -16,6 +16,7 @@ class RewardCenterSetting extends Authenticatable
   public $table = "rewards_centers_settings";
   
   protected $fillable = [
+    'user_id',
     'name',
     'thumnail_img',
     'value',

@@ -25,6 +25,7 @@ use Session;
 use DB;
 use PhpParser\Node\Stmt\TryCatch;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\Rule;
 use Carbon\Carbon;
 
 class RewardCenterController extends Controller
@@ -167,28 +168,35 @@ class RewardCenterController extends Controller
     public function rewardcenterrows($id)
     {
         $data = RewardCenterSetting::where('id', $id)->first();
+        $user = !empty($data->user_id) ? User::find($data->user_id) : null;
 
         $responseData['id']                     = !empty($data->id) ? $data->id : "";
         $responseData['name']                   = !empty($data->name) ? $data->name : "";
         $responseData['value']                  = !empty($data->name) ? $data->value : "";
         $responseData['status']                 = !empty($data->status) ? $data->status : "";
         $responseData['thumnail_img']           = !empty($data->thumnail_img) ? url($data->thumnail_img) : "";
+        $responseData['user_id']                = !empty($data->user_id) ? $data->user_id : "";
+        $responseData['email']                  = !empty($user->email) ? $user->email : "";
 
         return response()->json($responseData);
     }
 
     public function insertrward(Request $request)
     {
+        $userRule = Rule::exists('users', 'id')->where('role_id', 2);
+
         if (empty($request->id)) {
             $validator = Validator::make($request->all(), [
                 'name'           => 'required',
                 'status'         => 'required',
+                'user_id'        => ['required', 'numeric', $userRule],
                 'files'        => 'required|image',
             ]);
         } else {
             $validator = Validator::make($request->all(), [
                 'name'           => 'required',
                 'status'         => 'required',
+                'user_id'        => ['required', 'numeric', $userRule],
             ]);
         }
 
@@ -199,6 +207,7 @@ class RewardCenterController extends Controller
         $data = array(
             'name'                       => $request->name,
             'value'                      => $request->value,
+            'user_id'                    => $request->user_id,
             'status'                     => !empty($request->status) ? $request->status : "",
             //'selected_graph'             => !empty($request->selected_graph) ? $request->selected_graph : "",
         );
@@ -230,7 +239,7 @@ class RewardCenterController extends Controller
     public function allrewardCenterlists()
     {
 
-        $rows =  RewardCenterSetting::orderBy('id', 'desc')->get();
+        $rows =  RewardCenterSetting::where('user_id', $this->userid)->orderBy('id', 'desc')->get();
 
         $arryData = [];
         foreach ($rows as $v) {
@@ -241,6 +250,8 @@ class RewardCenterController extends Controller
                 $reward_status = 1;
             } else if ($chekrows && $chekrows->status == 0) {
                 $reward_status = 0;
+            } else if ($chekrows && $chekrows->status == 2) {
+                $reward_status = 2;
             } else {
                 $reward_status = 3; // 3=defalut 
             }
@@ -269,16 +280,22 @@ class RewardCenterController extends Controller
         $searchQuery    = $request->searchQuery;
         $selectedFilter    = $request->selectedFilter;
         // dd($selectedFilter);
-        $query =  RewardCenterSetting::orderBy('id', 'desc');
+        $query = RewardCenterSetting::orderBy('rewards_centers_settings.id', 'desc')
+            ->leftJoin('users', 'rewards_centers_settings.user_id', '=', 'users.id')
+            ->select('rewards_centers_settings.*', 'users.email as user_email');
 
-        if ($searchQuery !== null) {
-            $query->where('name', 'like', '%' . $searchQuery . '%');
+        if ($searchQuery !== null && $searchQuery !== '') {
+            $query->where(function ($q) use ($searchQuery) {
+                $q->where('rewards_centers_settings.name', 'like', '%' . $searchQuery . '%')
+                    ->orWhere('users.email', 'like', '%' . $searchQuery . '%');
+            });
         }
 
-        if (!empty($selectedFilter)) {
-            $query->whereIn('status', [0, 1]);
-        } else {
-            $query->where('status', $selectedFilter);
+        if ($selectedFilter !== null && $selectedFilter !== '' && str_contains((string) $selectedFilter, ',')) {
+            $statuses = array_filter(explode(',', (string) $selectedFilter), fn ($v) => $v !== '');
+            $query->whereIn('rewards_centers_settings.status', $statuses);
+        } elseif ($selectedFilter !== null && $selectedFilter !== '') {
+            $query->where('rewards_centers_settings.status', $selectedFilter);
         }
 
         $paginator = $query->paginate($pageSize, ['*'], 'page', $page);
@@ -287,6 +304,8 @@ class RewardCenterController extends Controller
                 'id'             => $item->id,
                 'name'           => $item->name,
                 'value'          => $item->value,
+                'user_id'        => $item->user_id,
+                'email'          => !empty($item->user_email) ? $item->user_email : "",
                 'thumnail_img'   => !empty($item->thumnail_img) ? url($item->thumnail_img) : "",
                 'status'         => $item->status,
             ];

@@ -1155,9 +1155,17 @@ class UserController extends Controller
     public function autocompleteUser(Request $request)
     {
 
-        $query = $request->query('query', ''); // Get the 'query' parameter from the request
-        // Retrieve users whose names contain the search query, case-insensitive
-        $users = User::where('email', 'LIKE', "%{$query}%")->get();
+        $query  = $request->query('query', ''); // Get the 'query' parameter from the request
+        $roleId = $request->query('role_id');
+
+        // Retrieve users whose email contains the search query, case-insensitive
+        $usersQuery = User::where('email', 'LIKE', "%{$query}%");
+
+        if ($roleId !== null && $roleId !== '') {
+            $usersQuery->where('role_id', $roleId);
+        }
+
+        $users = $usersQuery->get(['id', 'name', 'email']);
 
         return response()->json($users); // Return the result as JSON
 

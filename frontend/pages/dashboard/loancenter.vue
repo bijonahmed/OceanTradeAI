@@ -62,10 +62,9 @@
                         <article class="ln-card" v-for="(item, index) in lists" :key="item.id"
                             :class="'ln-tone-' + (index % 5)">
                             <div class="ln-card__media">
-                                <span class="ln-badge"
-                                    :class="item.id == item.loan_id && item.loan_status == 0 ? 'ln-badge--amber' : 'ln-badge--gold'">
+                                <span class="ln-badge" :class="badgeClass(item)">
                                     <span class="ln-badge__dot"></span>
-                                    {{ item.id == item.loan_id && item.loan_status == 0 ? 'Verification in progress' : 'Available' }}
+                                    {{ badgeText(item) }}
                                 </span>
 
                                 <img :src="item.thumnail_img" class="ln-card__img" :alt="'Loan plan'"
@@ -75,28 +74,36 @@
                             <div class="ln-card__body">
                                 <h3 class="ln-card__name">{{ item.name }}</h3>
 
-                                <p class="ln-card__note" v-if="item.id == item.loan_id && item.loan_status == 0">
-                                    Request sent. Verification is in progress.
+                                <p class="ln-card__note" v-if="!canApply(item)">
+                                    {{ requestStatus(item) === 0
+                                        ? 'Request sent. Verification is in progress.'
+                                        : 'Your request has been approved and disbursed.' }}
+                                </p>
+                                <p class="ln-card__note" v-else-if="isRequested(item) && requestStatus(item) === 2">
+                                    Your previous request was rejected. You can apply again.
                                 </p>
                                 <p class="ln-card__note" v-else>
                                     Ready to request. Tap the button to send your loan request.
                                 </p>
 
-                                <button v-if="item.id == item.loan_id && item.loan_status == 0"
-                                    class="ln-btn ln-btn--done" disabled>
+                                <!-- Requested plans are read only, no further interaction -->
+                                <button v-if="!canApply(item)" type="button" class="ln-btn ln-btn--done" disabled
+                                    aria-disabled="true">
                                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                         <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.2"
                                             stroke-linecap="round" stroke-linejoin="round" />
                                     </svg>
-                                    {{ item.name }}
+                                    {{ buttonText(item) }}
                                 </button>
 
-                                <button v-else class="ln-btn ln-btn--apply" v-on:click="sendRequest(item.id)">
+                                <button v-else type="button" class="ln-btn ln-btn--apply"
+                                    :disabled="sendingId !== null"
+                                    v-on:click="sendRequest(item)">
                                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                         <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"
                                             stroke-linecap="round" />
                                     </svg>
-                                    {{ item.name }}
+                                    {{ sendingId === item.id ? 'Sending…' : buttonText(item) }}
                                 </button>
                             </div>
                         </article>
@@ -136,6 +143,47 @@ import DashboardHeader from "~/layouts/DashboardHeader.vue";
 const lists = ref([]);
 const errors = ref([]);
 const loading = ref(false);
+const sendingId = ref(null); // id of the plan currently being requested
+
+/* ---------- Duplicate request helpers ---------- */
+// The loan_request history (returned by the API as has_request) decides whether
+// a plan is read only. The legacy id/loan_id match is only a fallback for
+// older API payloads that do not carry the has_request flag.
+const isRequested = (item) => {
+    if (!item) return false;
+
+    if (item.has_request === true || item.has_request === 1) return true;
+    if (item.has_request === false || item.has_request === 0) return false;
+
+    return item.loan_id !== '' && item.loan_id !== null && item.loan_id !== undefined
+        && Number(item.loan_id) === Number(item.id);
+};
+
+// 0 = Review, 1 = Approved/Disbursed, 2 = Rejected
+const requestStatus = (item) => (isRequested(item) ? Number(item.loan_status) : null);
+
+// Rejected (2) and plans with no request stay available for a new request.
+const canApply = (item) => !isRequested(item) || requestStatus(item) === 2;
+
+// Badge: status 0 -> Pending, status 1 -> Disbursed, otherwise Available.
+const badgeClass = (item) => {
+    if (!canApply(item)) return 'ln-badge--sent';
+    if (requestStatus(item) === 2) return 'ln-badge--amber';
+    return 'ln-badge--gold';
+};
+
+const badgeText = (item) => {
+    if (!canApply(item)) {
+        return requestStatus(item) === 0 ? 'Pending' : 'Disbursed';
+    }
+    return 'Available';
+};
+
+// Button label: In Review (0) / Approved (1) / Apply (2 or no request).
+const buttonText = (item) => {
+    if (canApply(item)) return 'Apply';
+    return requestStatus(item) === 0 ? 'In Review' : 'Approved';
+};
 
 /* ---------- iOS style alert ---------- */
 const alert = ref({
@@ -173,39 +221,60 @@ const closeAlert = (result) => {
 const onConfirm = () => closeAlert(true);
 const onCancel = () => closeAlert(false);
 
-const sendRequest = async (id) => {
+const sendRequest = async (item) => {
+    // Guard: never allow a second request while one is already in review or
+    // approved. Rejected plans are allowed to apply again.
+    if (sendingId.value !== null || !canApply(item)) {
+        return;
+    }
+
     const confirmed = await showConfirm(
         "Are you sure?",
         "Your loan request will be sent for checking.",
         "Yes"
     );
 
-    if (confirmed) {
-        try {
-            const params = {
-                id: id,  // Replace with actual parameter value
-            };
+    if (!confirmed) {
+        return;
+    }
 
-            const response = await axios.get("/loan/sendrequest", { params });
-            console.log("Response:", response);
-            rcenterlists();
+    try {
+        sendingId.value = item.id;
 
-            await showAlert("Success", "Your request was sent.");
-        } catch (error) {
-            if (error.response && error.response.status === 409) {
-                // Handle duplicate entry error
-                await showAlert("Error", "You already sent this loan request.");
-                console.error("Duplicate entry:", error.response.data.message);
-            } else if (error.response && error.response.status === 422) {
-                // Handle validation errors
-                await showAlert("Error", "Please check your input and try again.");
-                console.error("Validation error:", error.response.data.errors);
-            } else {
-                // Handle other errors
-                await showAlert("Error", "Something went wrong. Please try again.");
-                console.error("Error:", error);
-            }
+        const params = {
+            id: item.id,  // Replace with actual parameter value
+        };
+
+        const response = await axios.get("/loan/sendrequest", { params });
+        console.log("Response:", response);
+
+        // Refresh so this plan immediately becomes read only ("Already Sent").
+        await rcenterlists();
+
+        await showAlert("Success", "Your request was sent.");
+    } catch (error) {
+        const status = error.response && error.response.status;
+        const serverMessage = error.response && error.response.data && error.response.data.message;
+
+        if (status === 409) {
+            // Duplicate request rejected by the backend.
+            await showAlert("Error", serverMessage || "You have already submitted a request for this loan plan.");
+            console.error("Duplicate entry:", serverMessage);
+            // Re-sync so the card switches to "Already Sent".
+            await rcenterlists();
+        } else if (status === 404) {
+            await showAlert("Error", serverMessage || "Loan plan not found.");
+        } else if (status === 422) {
+            // Handle validation errors
+            await showAlert("Error", "Please check your input and try again.");
+            console.error("Validation error:", error.response.data.errors);
+        } else {
+            // Handle other errors
+            await showAlert("Error", "Something went wrong. Please try again.");
+            console.error("Error:", error);
         }
+    } finally {
+        sendingId.value = null;
     }
 };
 
@@ -588,6 +657,13 @@ onMounted(() => {
     border-color: rgba(255, 149, 0, 0.35);
     background: rgba(255, 229, 189, 0.9);
     color: #8a4b00;
+}
+
+/* Already requested: read-only "Already Sent" badge */
+.loan-page .ln-badge--sent {
+    border-color: rgba(62, 224, 176, 0.45);
+    background: rgba(198, 255, 238, 0.92);
+    color: #0b6b52;
 }
 
 .loan-page .ln-card__body {

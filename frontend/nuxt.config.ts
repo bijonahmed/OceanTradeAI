@@ -104,6 +104,7 @@ export default defineNuxtConfig({
         { rel: "stylesheet", href: "/app/dist/aos.css" },
         { rel: "stylesheet", href: "/app/dist/app.css"},
         { rel: "stylesheet", href: "/app/dist/design-system.css"},
+        { rel: "stylesheet", href: "/miningmaching.css"},
         
      //'~/assets/css/global.css', 
       ],

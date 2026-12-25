@@ -100,7 +100,14 @@ class BalanceController extends Controller
 
         $loanBalance                   = $loanApproved - $loanReturnPayApproved;
 
-        $usdt_balance                  = $deposit - $mining_packages_fee - $bot_bost - $mining_bost - $trading - $buyToken - $withdrawal + $tradingComplete + $loanBalance;
+        // Approved reward claims: sum rewards_centers_settings.value linked by reward_center_request.reward_center_id
+        $rewardAmount                  = DB::table('reward_center_request')
+            ->join('rewards_centers_settings', 'reward_center_request.reward_center_id', '=', 'rewards_centers_settings.id')
+            ->where('reward_center_request.user_id', $this->userid)
+            ->where('reward_center_request.status', 1)
+            ->sum('rewards_centers_settings.value');
+
+        $usdt_balance                  = $deposit - $mining_packages_fee - $bot_bost - $mining_bost - $trading - $buyToken - $withdrawal + $tradingComplete + $loanBalance + $rewardAmount;
 
         // echo "Main USDT Ballance : {$usdt_balance}<br/>deposit : {$deposit}-- mining_packages_fee: {$mining_packages_fee} - bot_bost: {$bot_bost} - mining_bost: {$mining_bost} - trading: {$trading}
         //              buyToken:- {$buyToken} - withdrawal : {$withdrawal} + tradingComplete: {$tradingComplete} + loanBalance: {$loanBalance}";

@@ -60,6 +60,25 @@
                                                 </div>
 
                                                 <div class="row mb-3 required">
+                                                    <label for="input-email-1"
+                                                        class="col-sm-2 col-form-label required-label">Email</label>
+                                                    <div class="col-sm-10 position-relative">
+                                                        <input type="text" name="email" placeholder="Search user by email"
+                                                            v-model="userQuery" class="form-control"
+                                                            autocomplete="off" />
+                                                        <span class="text-danger" v-if="errors.user_id">{{ errors.user_id[0]
+                                                            }}</span>
+                                                        <ul v-if="users.length > 0" class="autocomplete-list">
+                                                            <li v-for="user in users" :key="user.id"
+                                                                class="autocomplete-item"
+                                                                @click="selectUser(user)">
+                                                                {{ user.name }} [{{ user.email }}]
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row mb-3 required">
                                                     <label for="input-name-1"
                                                         class="col-sm-2 col-form-label required-label">Value</label>
                                                     <div class="col-sm-10">
@@ -124,7 +143,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, watch, onMounted } from 'vue';
 import axios from 'axios';
 import swal from 'sweetalert2';
 const router = useRouter()
@@ -139,6 +158,9 @@ const fileInput = ref(null);
 
 const previewUrl = ref(null);
 const images = ref([]);
+const userQuery = ref('');
+const users = ref([]);
+const selectedUserId = ref('');
 
 const file = ref(null);
 const files = ref(null);
@@ -162,11 +184,39 @@ const onFileSelected = (event) => {
     file.value = event.target.files[0];
 };
 
+// User email autocomplete (only role_id = 2)
+const fetchUsers = async (searchQuery) => {
+    if (!searchQuery || searchQuery.length < 1) {
+        users.value = [];
+        return;
+    }
+    try {
+        const response = await axios.get(
+            `/user/autocompleteUser?query=${encodeURIComponent(searchQuery)}&role_id=2`
+        );
+        users.value = response.data;
+    } catch (error) {
+        console.error('Error fetching users:', error);
+        users.value = [];
+    }
+};
+
+watch(userQuery, (newQuery) => {
+    fetchUsers(newQuery);
+});
+
+const selectUser = (user) => {
+    userQuery.value = user.email;
+    selectedUserId.value = user.id;
+    users.value = [];
+};
+
 const saveData = () => {
     const formData = new FormData();
     formData.append('files', file.value);
     formData.append('name', insertdata.name);
     formData.append('value', insertdata.value);
+    formData.append('user_id', selectedUserId.value);
     formData.append('status', insertdata.status);
     console.log(formData);
 
@@ -306,5 +356,31 @@ input[type="checkbox"] {
 
 .widthtxtbox {
     width: 50px;
+}
+
+.autocomplete-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    position: absolute;
+    left: 15px;
+    right: 15px;
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-top: none;
+    max-height: 200px;
+    overflow-y: auto;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+}
+
+.autocomplete-item {
+    padding: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.autocomplete-item:hover {
+    background-color: #f2f2f2;
 }
 </style>

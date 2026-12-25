@@ -25,6 +25,7 @@ export const useUserStore = defineStore("user", {
           //return false;
           localStorage.setItem("token", result.data.access_token);
           this.$state.api_token = result.data.access_token;
+          this.$state.full_name = result.data.user?.name || "";
           this.$state.email = result.data.user.email;
           this.$state.id = result.data.user.id;
           this.$state.isLoggedIn = true;
@@ -44,9 +45,10 @@ export const useUserStore = defineStore("user", {
 
     async getUser() {
       let res = await $axios.post("/auth/me");
-      this.$state.id = res.data.data.id;
-      this.$state.full_name = res.data.data.full_name;
-      this.$state.email = res.data.data.email;
+      const user = res.data?.data || res.data || {};
+      this.$state.id = user.id ?? this.$state.id;
+      this.$state.full_name = user.name || user.full_name || this.$state.full_name;
+      this.$state.email = user.email || this.$state.email;
       this.$state.isLoggedIn = true;
     },
 

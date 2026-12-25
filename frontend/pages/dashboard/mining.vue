@@ -42,7 +42,7 @@
                                                         <span class="hero-slider__badge">{{ slide.badge }}</span>
                                                         <h2 class="hero-slider__title">{{ slide.title }}</h2>
                                                         <p class="hero-slider__text">{{ slide.text }}</p>
-                                                        <nuxt-link to="/dashboard/miningcategory/1"
+                                                        <nuxt-link :to="heroCtaLink"
                                                             class="btn-action style-5 hero-slider__cta">
                                                             <span>{{ slide.cta }}</span>
                                                         </nuxt-link>
@@ -140,97 +140,26 @@
 
                                             <div class="mechine" v-for="v in categoryData" :key="v.id">
                                                 <h4>{{ v.name }}</h4>
-                                                <span v-if="!v.enddate || v.enddate === ''">
-                                                    <span v-if="v.id == 1">
-                                                        <div class="img_machine"><img src="/assets/images/1.png"
-                                                                alt="ICOLand"></div>
-                                                    </span>
-                                                    <span v-if="v.id == 2">
-                                                        <div class="img_machine"><img src="/assets/images/2.png"
-                                                                alt="ICOLand"></div>
-                                                    </span>
-                                                    <span v-if="v.id == 3">
-                                                        <div class="img_machine"><img src="/assets/images/3.png"
-                                                                alt="ICOLand"></div>
-                                                    </span>
-                                                    <span v-if="v.id == 4">
-                                                        <div class="img_machine"><img src="/assets/images/4.png"
-                                                                alt="ICOLand"></div>
-                                                    </span>
-                                                    <!-- fallback image for any other category id -->
-                                                    <span v-if="v.id > 4">
-                                                        <div class="img_machine"><img :src="v.image || '/assets/images/1.png'"
-                                                                alt="ICOLand"></div>
-                                                    </span>
-                                                    <span>
-                                                        <nuxt-link :to="`/dashboard/miningcategory/${v.slug || v.id}`"
-                                                            class="btn-action style-5 btn_boost">Buy</nuxt-link>
-                                                    </span>
-                                                </span>
 
+                                                <div class="mechine__mining">
+                                                    <CountdownTimerCat :id="v.id" :image="machineImage(v)" />
+                                                </div>
+
+                                                <span v-if="hasActiveRental(v.id)">
+                                                    <nuxt-link to="/dashboard/my-mining"
+                                                        class="btn-action style-5 btn_boost btn_boost_sm">My Mining</nuxt-link>
+                                                </span>
                                                 <span v-else>
-                                                    <span v-if="v.id == 1">
-                                                        <center>
-                                                            <CountdownTimerCat1 :id="v.id">
-                                                                <template #action>
-                                                                    <nuxt-link :to="`/dashboard/boost/${v.slug}`"
-                                                                        class="btn-action style-5 btn_boost btn_boost_sm">Boost</nuxt-link>
-                                                                </template>
-                                                            </CountdownTimerCat1>
-                                                        </center>
-                                                    </span>
-                                                    <span v-if="v.id == 2">
-                                                        <center>
-                                                            <CountdownTimerCat2 :id="v.id">
-                                                                <template #action>
-                                                                    <nuxt-link :to="`/dashboard/boost/${v.slug}`"
-                                                                        class="btn-action style-5 btn_boost btn_boost_sm">Boost</nuxt-link>
-                                                                </template>
-                                                            </CountdownTimerCat2>
-                                                        </center>
-                                                    </span>
-
-                                                    <span v-if="v.id == 3">
-                                                        <center>
-                                                            <CountdownTimerCat3 :id="v.id">
-                                                                <template #action>
-                                                                    <nuxt-link :to="`/dashboard/boost/${v.slug}`"
-                                                                        class="btn-action style-5 btn_boost btn_boost_sm">Boost</nuxt-link>
-                                                                </template>
-                                                            </CountdownTimerCat3>
-                                                        </center>
-                                                    </span>
-                                                    <span v-if="v.id == 4">
-
-                                                        <center>
-                                                            <CountdownTimerCat4 :id="v.id">
-                                                                <template #action>
-                                                                    <nuxt-link :to="`/dashboard/boost/${v.slug}`"
-                                                                        class="btn-action style-5 btn_boost btn_boost_sm">Boost</nuxt-link>
-                                                                </template>
-                                                            </CountdownTimerCat4>
-                                                        </center>
-                                                    </span>
-                                                    <!-- fallback timer for any other category id -->
-                                                    <span v-if="v.id > 4">
-                                                        <center>
-                                                            <CountdownTimerCat :id="v.id" :image="v.image">
-                                                                <template #action>
-                                                                    <nuxt-link :to="`/dashboard/boost/${v.slug}`"
-                                                                        class="btn-action style-5 btn_boost btn_boost_sm">Boost</nuxt-link>
-                                                                </template>
-                                                            </CountdownTimerCat>
-                                                        </center>
-                                                    </span>
+                                                    <nuxt-link :to="`/dashboard/miningcategory/${v.id}`"
+                                                        class="btn-action style-5 btn_boost">Buy</nuxt-link>
                                                 </span>
-
                                             </div>
 
                                         </div>
 
                                         <div class="sale-content">
                                             <h5>Sale Ends In</h5>
-                                          <CountdownTimer :timer="17712000"/>
+                                            <CountdownTimer :timer="17712000" />
                                         </div>
 
                                         <div class="group-button justify-content-center">
@@ -244,6 +173,7 @@
                                     </div>
                                 </div>
                             </div>
+                                
                         </div>
                     </div>
                 </div>
@@ -509,7 +439,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import axios from 'axios';
 import DashboardSidebar from "~/layouts/DashboardSidebar.vue";
 import DashboardHeader from "~/layouts/DashboardHeader.vue";
@@ -518,6 +448,10 @@ const { users } = useRandomUsers();
 import { useRouter } from 'vue-router';
 import Swal from "sweetalert2";
 const router = useRouter();
+const apiOrigin = (() => {
+    const base = axios.defaults.baseURL || '';
+    return base.replace(/\/api\/?$/, '');
+})();
 const loading = ref(false);
 // true after the token sale countdown reaches zero
 const saleEnded = ref(false);
@@ -525,12 +459,25 @@ const saleEnded = ref(false);
 definePageMeta({
     middleware: 'is-logged-out',
 })
-const categoryData = ref([
-    { id: 1, name: 'Machine 1', slug: '', enddate: '' },
-    { id: 2, name: 'Machine 2', slug: '', enddate: '' },
-    { id: 3, name: 'Machine 3', slug: '', enddate: '' },
-    { id: 4, name: 'Machine 4', slug: '', enddate: '' },
-]);
+const categoryData = ref([]);
+const rentals = ref([]);
+const configs = reactive({});
+
+const machineImage = (v) => {
+    const image = v && v.image;
+    if (image) {
+        if (/^https?:\/\//i.test(image)) return image;
+        return apiOrigin + (image.startsWith('/') ? image : '/' + image);
+    }
+    const id = Number(v && v.id);
+    if (id >= 1 && id <= 4) return `/assets/images/${id}.png`;
+    return '/assets/images/mining.png';
+};
+
+const heroCtaLink = computed(() => {
+    const first = Array.isArray(categoryData.value) && categoryData.value.length ? categoryData.value[0] : null;
+    return first ? `/dashboard/miningcategory/${first.slug || first.id}` : '/dashboard/pricing';
+});
 // Full-width hero slider slides — cryptocurrency images brought online (Unsplash CDN)
 const heroSlides = ref([
     {
@@ -726,32 +673,68 @@ const isNumber = ($event) => {
     }
 };
 
-const CACHE_KEY = 'miningMainCategoriesCacheV2';
+const hasActiveRental = (machineId) => {
+    const activeStatuses = ['active', 'running', '1', 1, true];
+    return rentals.value.some((r) => Number(r?.machine?.id) === Number(machineId) && activeStatuses.includes(r.status));
+};
+
+const machineConfig = (v) => (v && v.id) ? (configs[v.id] || null) : null;
+
+const loadConfigs = async (list) => {
+    const items = Array.isArray(list) ? list : [];
+    const ids = [...new Set(items.map((v) => v && v.id).filter(Boolean))];
+    await Promise.all(
+        ids.filter((id) => !(id in configs)).map(async (id) => {
+            try {
+                const res = await axios.get(`/category/minningCategoryrow/${id}`);
+                configs[id] = res.data?.data || null;
+            } catch (e) {
+                configs[id] = null;
+            }
+        })
+    );
+};
+
+const packagesFor = (v) => {
+    const cfg = machineConfig(v);
+    const list = Array.isArray(cfg?.rental_packages) ? cfg.rental_packages : (Array.isArray(cfg?.packages) ? cfg.packages : []);
+    return list.filter((p) => p && (p.status === undefined || Number(p.status) !== 0));
+};
+
+const formatAmount = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '0';
+    return String(parseFloat(n.toFixed(8)));
+};
 
 const fetchData = async () => {
-    // Show cached data instantly if available
+    loading.value = true;
     try {
-        const cached = localStorage.getItem(CACHE_KEY);
-        if (cached) {
-            categoryData.value = JSON.parse(cached);
-            loading.value = false;
+        const [machinesRes, rentalsRes] = await Promise.allSettled([
+            axios.get('/category/allMiningCategoryes', { params: { page: 1, pageSize: 100, selectedFilter: 1 } }),
+            axios.get('/mining/rentals'),
+        ]);
+        if (machinesRes.status === 'fulfilled') {
+            categoryData.value = Array.isArray(machinesRes.value.data?.data) ? machinesRes.value.data.data : [];
         } else {
-            loading.value = true;
+            console.error('Error fetching mining machines:', machinesRes.reason);
+            try {
+                const response = await axios.get('/category/getMiningMainCategorys');
+                categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
+            } catch (e) {
+                console.error('Error fetching legacy mining categories:', e);
+            }
         }
-    } catch (e) {
-        loading.value = true;
-    }
-
-    // Fetch fresh data in the background
-    try {
-        const response = await axios.get("/category/getMiningMainCategorys");
-        console.log("Response data:", response.data);
-        categoryData.value = response.data.data;
-        try {
-            localStorage.setItem(CACHE_KEY, JSON.stringify(response.data.data));
-        } catch (e) {}
+        if (rentalsRes.status === 'fulfilled') {
+            rentals.value = Array.isArray(rentalsRes.value.data?.data) ? rentalsRes.value.data.data : [];
+        } else {
+            console.error('Error fetching mining rentals:', rentalsRes.reason);
+        }
+        loading.value = false;
+        // Load machine configs in the background so the page renders sooner.
+        loadConfigs(categoryData.value).catch(() => {});
     } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error('Error fetching mining machines:', error);
     } finally {
         loading.value = false;
     }
@@ -1531,6 +1514,7 @@ onUnmounted(() => {
     gap: 12px !important;
   }
 }
+
 </style>
 
 <style scoped>
@@ -2660,32 +2644,6 @@ important;
 }
 </style>
 
-<style scoped>
-/* Small Boost button: same height as the progress bar, sits beside it */
-.mechine .btn_boost_sm {
-  flex: 0 0 auto;
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  width: auto !important;
-  height: 32px !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 14px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  line-height: 1 !important;
-  white-space: nowrap;
-}
-
-@media (max-width: 575.98px) {
-  .mechine .btn_boost_sm {
-    height: 30px !important;
-    padding: 0 10px !important;
-    font-size: 11px !important;
-  }
-}
-</style>
 
 <style scoped>
 /* ============================================================
@@ -2804,3 +2762,4 @@ important;
   }
 }
 </style>
+
