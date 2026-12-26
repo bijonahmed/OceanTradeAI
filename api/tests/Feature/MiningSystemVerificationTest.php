@@ -104,6 +104,100 @@ class MiningSystemVerificationTest extends TestCase
         ];
     }
 
+    /**
+     * End-to-end contract of components/CountdownTimerCat.vue:
+     * BUY -> rent -> Start Mining (bar length from DB) -> cycle end ->
+     * auto-claim -> Start Mining again -> boost changes the next bar length ->
+     * rental expiry brings BUY back.
+     */
+    public function test_countdown_timer_component_flow(): void
+    {
+        $name = 'Timer Miner ' . uniqid();
+        $res = $this->actingAs($this->admin, 'api')->postJson('/api/category/inserMiningCategory', [
+            'payload' => json_encode($this->payload($name)),
+        ]);
+        $res->assertStatus(200);
+        $machineId = (int) $res->json('id');
+        $this->createdMachineIds[] = $machineId;
+
+        $machine = MiningMachine::findOrFail($machineId);
+        $pkg = $machine->packages()->where('duration_days', 30)->first();
+
+        $activeRentalFor = function () use ($machineId) {
+            $res = $this->actingAs($this->user, 'api')->getJson('/api/mining/rentals');
+            $res->assertStatus(200);
+
+            return collect($res->json('data'))
+                ->first(fn ($r) => (int) ($r['machine']['id'] ?? 0) === $machineId && ($r['status'] ?? '') === 'active');
+        };
+
+        /* 1. No rental for this machine -> the component renders BUY */
+        $this->assertNull($activeRentalFor());
+
+        /* 2. Purchase the package -> active rental -> Start Mining */
+        $res = $this->actingAs($this->user, 'api')->postJson('/api/mining/rent', [
+            'mining_rental_package_id' => $pkg->id,
+            'request_id' => 'timer_rent_' . uniqid(),
+        ]);
+        $res->assertStatus(200);
+        $rentalId = (int) $res->json('rental_id');
+
+        $rental = $activeRentalFor();
+        $this->assertNotNull($rental, 'active rental must exist after purchase');
+        $this->assertEquals($rentalId, (int) $rental['id']);
+
+        /* 3. Start Mining -> running cycle, bar length = DB duration at level 1 */
+        $res = $this->actingAs($this->user, 'api')->postJson('/api/mining/cycle/start', ['rental_id' => $rentalId]);
+        $res->assertStatus(200);
+        $this->assertEquals('running', $res->json('status'));
+        $this->assertEquals(14400, (int) $res->json('planned_duration_seconds'));
+        $cycleId = (int) $res->json('id');
+
+        /* 4. Cycle reaches its end -> server finalizes it -> component auto-claims */
+        MiningCycleHistory::where('id', $cycleId)->update([
+            'started_at' => Carbon::now()->subSeconds(15000),
+            'ends_at' => Carbon::now()->subSeconds(100),
+        ]);
+
+        $res = $this->actingAs($this->user, 'api')->getJson('/api/mining/cycles?rental_id=' . $rentalId);
+        $res->assertStatus(200);
+        $this->assertEquals('completed', MiningCycleHistory::find($cycleId)->status);
+
+        $before = (float) $this->user->fresh()->available_balance;
+        $res = $this->actingAs($this->user, 'api')->postJson('/api/mining/cycle/complete', ['cycle_id' => $cycleId]);
+        $res->assertStatus(200);
+        $this->assertGreaterThan($before, (float) $this->user->fresh()->available_balance);
+
+        /* 5. Reward collected, rental still active -> back to Start Mining */
+        $this->assertTrue((bool) MiningCycleHistory::find($cycleId)->reward_claimed_at);
+        $this->assertNotNull($activeRentalFor());
+
+        /* 6. Boost raises the duration level for 1000 tokens */
+        $this->user->available_balance = 5000;
+        $this->user->save();
+        $res = $this->actingAs($this->user, 'api')->postJson('/api/mining/upgrade', [
+            'rental_id' => $rentalId,
+            'boost_type' => 'duration',
+            'request_id' => 'timer_upg_' . uniqid(),
+        ]);
+        $res->assertStatus(200);
+        $res->assertJsonPath('previous_level', 1);
+        $res->assertJsonPath('level', 2);
+        $this->assertEqualsWithDelta(1000.0, (float) $res->json('token_cost'), 0.0001);
+
+        /* 7. The next cycle's bar is longer because of the boost (14400 * 1.1) */
+        $res = $this->actingAs($this->user, 'api')->postJson('/api/mining/cycle/start', ['rental_id' => $rentalId]);
+        $res->assertStatus(200);
+        $this->assertEquals(15840, (int) $res->json('planned_duration_seconds'));
+        $this->actingAs($this->user, 'api')->postJson('/api/mining/cycle/stop', [
+            'cycle_id' => (int) $res->json('id'),
+        ])->assertStatus(200);
+
+        /* 8. Package expires -> no active rental -> BUY comes back */
+        UserMiningRental::where('id', $rentalId)->update(['expires_at' => Carbon::now()->subMinute()]);
+        $this->assertNull($activeRentalFor());
+    }
+
     public function test_full_mining_flow(): void
     {
         $name = 'Test Miner ' . uniqid();
@@ -132,6 +226,14 @@ class MiningSystemVerificationTest extends TestCase
         $this->assertEquals(10, $machine->durationBoost->levels()->count());
         $this->assertEquals(10, $machine->powerBoost->upgradeCosts()->count());
         $this->assertGreaterThan(0, MiningAuditLog::where('auditable_id', $machineId)->count());
+
+        // The My Mining page reads boost levels/max from this endpoint (route casing is case-sensitive)
+        $res = $this->getJson('/api/category/minningCategoryrow/' . $machineId);
+        $res->assertStatus(200);
+        $this->assertEquals(10, (int) $res->json('data.boost_configs.duration.max_level'));
+        $this->assertCount(10, $res->json('data.boost_configs.duration.levels'));
+        $this->assertGreaterThan(0, (float) $res->json('data.boost_configs.duration.base_value'));
+        $this->assertEquals(10, (int) $res->json('data.boost_configs.power.max_level'));
 
         /* ---------- 3. Edit machine: values preserved + update ---------- */
         $edit = $this->payload($name, 172800, 4, 12);
@@ -180,7 +282,17 @@ class MiningSystemVerificationTest extends TestCase
         ]);
         $res->assertStatus(422);
 
-        /* ---------- 6. Upgrade boosts + costs ---------- */
+        // Rentals payload exposes the wallet upgrades debit + the flat level-up cost
+        $res = $this->actingAs($this->user, 'api')->getJson('/api/mining/rentals');
+        $res->assertStatus(200);
+        $this->assertEqualsWithDelta(100.0, (float) $res->json('available_balance'), 0.0001);
+        $this->assertEqualsWithDelta(1000.0, (float) $res->json('boost_upgrade_cost'), 0.0001);
+        $this->assertNotNull($res->json('balance')); // USDT balance still returned
+
+        /* ---------- 6. Upgrade boosts + flat 1000 token level-up cost ---------- */
+        $this->user->available_balance = 5000;
+        $this->user->save();
+
         $res = $this->actingAs($this->user, 'api')->postJson('/api/mining/upgrade', [
             'rental_id' => $rentalId,
             'boost_type' => 'duration',
@@ -188,8 +300,20 @@ class MiningSystemVerificationTest extends TestCase
         ]);
         $res->assertStatus(200);
         $res->assertJsonPath('level', 2);
-        $this->assertEqualsWithDelta(4.0, (float) $res->json('token_cost'), 0.0001); // level 2 cost = 4
-        $this->assertEqualsWithDelta(96.0, (float) $this->user->fresh()->available_balance, 0.0001);
+        $this->assertEqualsWithDelta(1000.0, (float) $res->json('token_cost'), 0.0001); // flat level-up charge
+        $this->assertEqualsWithDelta(4000.0, (float) $this->user->fresh()->available_balance, 0.0001);
+
+        // Each click moves exactly one level (1 -> 2 -> 3) for the same flat 1000 tokens
+        $res = $this->actingAs($this->user, 'api')->postJson('/api/mining/upgrade', [
+            'rental_id' => $rentalId,
+            'boost_type' => 'duration',
+            'request_id' => 'upg_' . uniqid(),
+        ]);
+        $res->assertStatus(200);
+        $res->assertJsonPath('previous_level', 2);
+        $res->assertJsonPath('level', 3);
+        $this->assertEqualsWithDelta(1000.0, (float) $res->json('token_cost'), 0.0001);
+        $this->assertEqualsWithDelta(3000.0, (float) $this->user->fresh()->available_balance, 0.0001);
 
         // Same request_id duplicate must be rejected
         $dupRef = 'dup_' . uniqid();
@@ -210,7 +334,7 @@ class MiningSystemVerificationTest extends TestCase
             'rental_id' => $rentalId, 'boost_type' => 'duration',
         ]);
         $res->assertStatus(422);
-        $this->assertEquals(2, (int) UserMiningBoost::where('user_mining_rental_id', $rentalId)->where('boost_type', 'duration')->value('level'));
+        $this->assertEquals(3, (int) UserMiningBoost::where('user_mining_rental_id', $rentalId)->where('boost_type', 'duration')->value('level'));
 
         // Max level limit
         $this->user->available_balance = 1000;

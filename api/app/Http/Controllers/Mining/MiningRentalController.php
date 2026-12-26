@@ -14,7 +14,6 @@ use App\Models\MiningMachine;
 use App\Models\MiningRentalPackage;
 use App\Models\MiningServicesBuyHistory;
 use App\Models\MiningTransaction;
-use App\Models\MiningUpgradeCost;
 use App\Models\User;
 use App\Models\UserMiningBoost;
 use App\Models\UserMiningRental;
@@ -26,6 +25,12 @@ use Illuminate\Support\Str;
 
 class MiningRentalController extends Controller
 {
+    /**
+     * Flat token charge applied to every boost level-up (duration and power),
+     * for every mining machine.
+     */
+    public const BOOST_LEVEL_UP_COST = 1000;
+
     public function __construct()
     {
         $this->middleware('auth:api');
@@ -85,10 +90,14 @@ class MiningRentalController extends Controller
             });
 
         $usdtBalance = $this->usdtBalance();
+        $availableBalance = (float) User::where('id', $this->authUser())->value('available_balance');
 
         return response()->json([
-            'data'    => $rentals,
-            'balance' => (float) $usdtBalance,
+            'data'               => $rentals,
+            'balance'            => (float) $usdtBalance,
+            // Wallet that boost upgrades actually debit (users.available_balance)
+            'available_balance'  => $availableBalance,
+            'boost_upgrade_cost' => (float) self::BOOST_LEVEL_UP_COST,
         ]);
     }
 
@@ -197,6 +206,190 @@ class MiningRentalController extends Controller
     }
 
     /* =====================================================================
+     |  User: welcome bonus — free 10 USDT machine for 30 days
+     | =================================================================== */
+
+    /**
+     * Status of the registration welcome bonus for the current user.
+     */
+    public function welcomeBonusStatus()
+    {
+        $userId      = $this->authUser();
+        $package     = $this->welcomeBonusPackage();
+        $transaction = MiningTransaction::where('user_id', $userId)
+            ->where('reference', $this->welcomeBonusReference($userId))
+            ->latest('id')
+            ->first();
+
+        $rental = null;
+        if ($transaction && $transaction->user_mining_rental_id) {
+            $found = UserMiningRental::with(['machine', 'package'])
+                ->find($transaction->user_mining_rental_id);
+
+            if ($found) {
+                $state  = $this->rentalEffectiveState($found);
+                $rental = [
+                    'id'                       => $found->id,
+                    'status'                   => $state['status'],
+                    'machine'                  => [
+                        'id'    => $found->machine?->id,
+                        'name'  => $found->machine?->name,
+                        'image' => $found->machine?->image,
+                    ],
+                    'duration_days'            => (int) $found->duration_days,
+                    'started_at'               => $found->started_at,
+                    'expires_at'               => $found->expires_at,
+                    'is_active'                => $found->status === 'active'
+                        && $found->expires_at !== null
+                        && $found->expires_at->isFuture(),
+                    'effective_power_per_second' => $state['power_per_second'],
+                ];
+            }
+        }
+
+        return response()->json([
+            'claimed' => $transaction !== null,
+            'package' => $package ? [
+                'id'            => $package->id,
+                'package_name'  => $package->package_name,
+                'duration_days' => (int) $package->duration_days,
+                'price'         => (float) $package->price,
+                'machine'       => [
+                    'id'    => $package->machine?->id,
+                    'name'  => $package->machine?->name,
+                    'image' => $package->machine?->image,
+                ],
+            ] : null,
+            'rental'  => $rental,
+        ]);
+    }
+
+    /**
+     * Activate the welcome bonus (free 10 USDT machine for 30 days).
+     *
+     * Claimable at most once per user: `mining_transactions.reference` holds
+     * the unique value "welcome_bonus_{userId}", so a duplicate insert is
+     * rejected by the database itself. The user row is locked first, which
+     * serialises concurrent clicks from the same account.
+     */
+    public function claimWelcomeBonus()
+    {
+        $now = Carbon::now();
+
+        $result = DB::transaction(function () use ($now) {
+            $userId = $this->authUser();
+
+            $user = User::where('id', $userId)->lockForUpdate()->first();
+            if (!$user) {
+                return $this->fail(404, 'User not found.');
+            }
+
+            $claimed = MiningTransaction::where('reference', $this->welcomeBonusReference($userId))->first();
+            if ($claimed) {
+                return $this->fail(409, 'The welcome bonus has already been claimed.');
+            }
+
+            $package = $this->welcomeBonusPackage();
+            if (!$package) {
+                return $this->fail(422, 'The welcome bonus is not available right now.');
+            }
+
+            $active = UserMiningRental::where('user_id', $userId)
+                ->where('mining_machine_id', $package->mining_machine_id)
+                ->where('status', 'active')
+                ->where('expires_at', '>', $now)
+                ->lockForUpdate()
+                ->first();
+
+            if ($active) {
+                return $this->fail(422, 'You already have an active rental for this machine.');
+            }
+
+            $expiresAt = $now->copy()->addDays((int) $package->duration_days);
+
+            $rental = UserMiningRental::create([
+                'user_id'                  => $userId,
+                'mining_machine_id'        => $package->mining_machine_id,
+                'mining_rental_package_id' => $package->id,
+                // Welcome bonus is free: nothing is debited from the balance.
+                'rental_price'             => 0,
+                'duration_days'            => (int) $package->duration_days,
+                'started_at'               => $now,
+                'expires_at'               => $expiresAt,
+                'duration_boost_level'     => 1,
+                'power_boost_level'        => 1,
+                'status'                   => 'active',
+            ]);
+
+            foreach (['duration', 'power'] as $type) {
+                UserMiningBoost::create([
+                    'user_mining_rental_id' => $rental->id,
+                    'boost_type'            => $type,
+                    'level'                 => 1,
+                    'total_spent_tokens'    => 0,
+                ]);
+            }
+
+            // The `type` enum has no welcome_bonus value, so the row keeps
+            // type=rental_purchase with amount 0; the bonus is identified by
+            // its unique reference and the metadata flag.
+            MiningTransaction::create([
+                'user_id'               => $userId,
+                'user_mining_rental_id' => $rental->id,
+                'type'                  => 'rental_purchase',
+                'amount'                => 0,
+                'balance_before'        => null,
+                'balance_after'         => null,
+                'description'           => 'Welcome bonus: free ' . $package->machine->name . ' (' . (int) $package->duration_days . ' days)',
+                'reference'             => $this->welcomeBonusReference($userId),
+                'metadata'              => [
+                    'welcome_bonus' => true,
+                    'package_id'    => $package->id,
+                    'package_price' => (float) $package->price,
+                    'expires_at'    => $expiresAt->toDateTimeString(),
+                ],
+            ]);
+
+            return [
+                'ok'     => true,
+                'status' => 200,
+                'data'   => [
+                    'claimed'       => true,
+                    'rental_id'     => $rental->id,
+                    'machine'       => [
+                        'id'   => $package->machine?->id,
+                        'name' => $package->machine?->name,
+                    ],
+                    'duration_days' => (int) $package->duration_days,
+                    'expires_at'    => $expiresAt->toDateTimeString(),
+                ],
+            ];
+        });
+
+        return $this->respond($result);
+    }
+
+    /**
+     * The advertised bonus package: the active 30-day package worth 10 USDT
+     * (Dolphin Digger) on an active machine.
+     */
+    private function welcomeBonusPackage(): ?MiningRentalPackage
+    {
+        return MiningRentalPackage::with('machine')
+            ->where('duration_days', 30)
+            ->where('price', 10)
+            ->where('status', 1)
+            ->whereHas('machine', fn ($query) => $query->where('status', 1))
+            ->orderBy('id')
+            ->first();
+    }
+
+    private function welcomeBonusReference(int $userId): string
+    {
+        return 'welcome_bonus_' . $userId;
+    }
+
+    /* =====================================================================
      |  User: boost upgrades
      | =================================================================== */
 
@@ -222,6 +415,10 @@ class MiningRentalController extends Controller
                 $this->expireRental($rental, $now);
 
                 return $this->fail(422, 'This rental is expired.');
+            }
+
+            if (!$rental->machine) {
+                return $this->fail(422, 'Mining machine not found for this rental.');
             }
 
             $config = MiningBoostConfiguration::where('mining_machine_id', $rental->mining_machine_id)
@@ -253,15 +450,9 @@ class MiningRentalController extends Controller
 
             $nextLevel = $currentLevel + 1;
 
-            $costRow = MiningUpgradeCost::where('mining_boost_configuration_id', $config->id)
-                ->where('level', $nextLevel)
-                ->first();
-
-            if (!$costRow) {
-                return $this->fail(422, 'Upgrade cost is not configured for this level.');
-            }
-
-            $cost = MiningCalculationService::formatAmount($costRow->token_cost);
+            // Machine-specific token charge for one boost level-up. The amount is
+            // derived from the machine, never from a client-supplied value.
+            $cost = MiningCalculationService::formatAmount($this->boostLevelUpCost($rental->machine));
 
             $user = User::where('id', $userId)->lockForUpdate()->first();
             $balance = (float) $user->available_balance;
@@ -749,6 +940,24 @@ class MiningRentalController extends Controller
             : $rental->boosts()->where('boost_type', $type)->first();
 
         return $boost ? max(1, (int) $boost->level) : 1;
+    }
+
+    /**
+     * Machine-specific token charge for a single boost level-up.
+     * Defaults to BOOST_LEVEL_UP_COST for any machine not in the map.
+     */
+    private function boostLevelUpCost(?MiningMachine $machine): float
+    {
+        $prices = [
+            'dolphin digger'   => 1000,
+            'shark driller'    => 1500,
+            'orca drillmaster' => 2500,
+            'whale excavator'  => 4000,
+        ];
+
+        $name = strtolower(trim((string) ($machine?->name ?? '')));
+
+        return (float) ($prices[$name] ?? self::BOOST_LEVEL_UP_COST);
     }
 
     private function rentalEffectiveState(UserMiningRental $rental): array

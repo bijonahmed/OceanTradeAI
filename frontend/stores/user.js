@@ -33,7 +33,9 @@ export const useUserStore = defineStore("user", {
     },
 
     async register(full_name,email,inviteCode,password,confirmPassword) {
-      await $axios.post("/auth/register", {
+      // Returns the raw response: registration already issues a JWT, which the
+      // sign-up page adopts right away (welcome bonus + dashboard).
+      return await $axios.post("/auth/register", {
         full_name: '',
         email: email,
        // otp: otp,
@@ -41,6 +43,26 @@ export const useUserStore = defineStore("user", {
         password: password,
         password_confirmation: confirmPassword,
       });
+    },
+
+    /**
+     * Adopt a session issued by the API without a separate login call.
+     * Used directly after registration so the welcome bonus can be claimed
+     * and /dashboard/mining opened without asking for the password again.
+     */
+    applySession(token, user) {
+      if (!token) return;
+      try {
+        localStorage.setItem("token", token);
+      } catch (e) {
+        /* storage unavailable */
+      }
+      $axios.defaults.headers.common["Authorization"] = "Bearer " + token;
+      this.$state.api_token = token;
+      this.$state.id = user?.id ?? "";
+      this.$state.full_name = user?.name || "";
+      this.$state.email = user?.email || "";
+      this.$state.isLoggedIn = true;
     },
 
     async getUser() {

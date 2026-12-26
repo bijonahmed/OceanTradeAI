@@ -11,14 +11,14 @@
                 <div class="row">
                     <div class="col-xl-6 col-md-12">
                         <div class="banner-top__content">
-                            <h2 class="title">Get a Loan to Mine, Trade, and Swap on <span>OCN</span>.</h2>
-                            <p class="desc">Outcome-centered products that reduce churn, optimize pricing, and grow your subscription business end-to-end.</p>
+                            <h3>Explore arbitrage opportunities across global financial markets.</h3>
+                            <p class="desc">Run AI-powered advance bots or trading bots on every trade to earn maximum profit.</p>
 
                             <div class="button" v-if="isLoggedIn">
-                                <nuxt-link to="/dashboard/loancenter" class="btn-action style-2"><span>Get Loan</span></nuxt-link>
+                                <nuxt-link to="/dashboard/loancenter" class="btn-action style-2"><span> Explore Our Platform</span></nuxt-link>
                             </div>
                             <div class="button" v-else>
-                                <nuxt-link to="/sign-up" class="btn-action style-2"><span>Get Loan</span></nuxt-link>
+                                <nuxt-link to="/sign-up" class="btn-action style-2"><span>Explore Our Platform</span></nuxt-link>
                             </div>
 
                             <ul class="content-list">
@@ -64,9 +64,9 @@
                         <div class="about__content">
                             <div class="row">
                                 <div class="col-xl-5 col-md-12">
-                                    <div class="block-text">
-                                        <h3 class="title">What is ICO?</h3>
-                                        <p class="fs-16 mt-12">ICO Land is a generative NFT art collectible project of 10.000 unique, digitally hand-drawn avatars immortalized on the Ethereum blockchain.</p>
+                                    <div >
+                                        <h3 class="title">What is Ocean Trade Ai ?</h3>
+                                        <p class="fs-16 mt-12">Ocean Trade AI is an AI-powered trading platform designed to explore arbitrage opportunities across global markets, including Crypto, Forex, Stocks, and Commodities. It combines artificial intelligence, quantitative analysis, and algorithmic trading strategies with a vision of building a smarter global trading ecosystem.</p>
                                     </div>
                                 </div>
                                 <div class="col-xl-7 col-md-12">
@@ -99,7 +99,7 @@
                 <div class="row">
                     <div class="col-md-12">
                         <div class="block-text center rigs-head" data-aos="fade-up" data-aos-duration="1000">
-                            <span class="rigs-head__badge">NFT Mining</span>
+                            <span class="rigs-head__badge">Ocean token mining</span>
                             <h3 class="title">Mining Rigs</h3>
                             <p class="desc">The most technologically advanced species will not stop any time soon...
                             </p>

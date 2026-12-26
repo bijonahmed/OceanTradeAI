@@ -17,7 +17,7 @@
       <nuxt-link to="/"><img src="/assets/images/logo.png" alt="OceanTradeAI"></nuxt-link>
     </div>
     <ul class="sidebar__menu">
-     
+
       <li>
         <nuxt-link to="/dashboard/mining">
           <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -25,16 +25,30 @@
             <path d="m14 4 6 6"></path>
             <path d="M3 21l7.5-7.5"></path>
           </svg>
-          Mining
+          Dashboard
         </nuxt-link>
       </li>
+
+      <li>
+        <nuxt-link to="/dashboard/my-mining">
+          <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.6 8.6a8 8 0 0 1 10.8 0l-2.2 2.2a5 5 0 0 0-6.4 0z"></path>
+            <path d="m14 4 6 6"></path>
+            <path d="M3 21l7.5-7.5"></path>
+          </svg>
+          My Mining
+        </nuxt-link>
+      </li>
+
+
       <li>
         <nuxt-link to="/dashboard/pricing">
           <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <path d="M14 2v6h6"></path>
             <path d="M12 11v6"></path>
-            <path d="M14.5 12.6a2 2 0 0 0-2-1.2c-1.2 0-2 .7-2 1.7 0 2.6 4 1.4 4 4 0 1-.9 1.7-2 1.7a2 2 0 0 1-2-1.2"></path>
+            <path d="M14.5 12.6a2 2 0 0 0-2-1.2c-1.2 0-2 .7-2 1.7 0 2.6 4 1.4 4 4 0 1-.9 1.7-2 1.7a2 2 0 0 1-2-1.2">
+            </path>
           </svg>
           Pricing
         </nuxt-link>
@@ -220,34 +234,34 @@ const { isLoggedIn } = storeToRefs(userStore)
 
 // Logout confirmation — the same iOS alert used everywhere else in the app
 const askLogout = async () => {
-	const confirmed = await iosConfirm({
-		type: 'primary',
-		title: 'Log Out',
-		text: 'Are you sure you want to log out?',
-		confirmText: 'Yes',
-		cancelText: 'No',
-		iconHtml:
-			'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" ' +
-			'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-			'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>' +
-			'<path d="m16 17 5-5-5-5"></path>' +
-			'<path d="M21 12H9"></path></svg>',
-	})
-	if (confirmed) {
-		await logout()
-	}
+  const confirmed = await iosConfirm({
+    type: 'primary',
+    title: 'Log Out',
+    text: 'Are you sure you want to log out?',
+    confirmText: 'Yes',
+    cancelText: 'No',
+    iconHtml:
+      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>' +
+      '<path d="m16 17 5-5-5-5"></path>' +
+      '<path d="M21 12H9"></path></svg>',
+  })
+  if (confirmed) {
+    await logout()
+  }
 }
 
 const logout = async () => {
-	const router = useRouter(); // Get the router object
-	try {
-		await userStore.logout();
-		localStorage.removeItem('token');
-		router.push('/'); // Redirect to the root route
-		return;
-	} catch (error) {
-		console.error(error);
-	}
+  const router = useRouter(); // Get the router object
+  try {
+    await userStore.logout();
+    localStorage.removeItem('token');
+    router.push('/'); // Redirect to the root route
+    return;
+  } catch (error) {
+    console.error(error);
+  }
 };
 
 

@@ -27,207 +27,15 @@
         <!-- Body -->
         <section class="ab-body">
             <div class="container">
-                <!-- Intro -->
-                <div class="ab-card ab-intro">
-                    <h2>Who We Are</h2>
-                    <p>Welcome to Ocean Trade, your premier destination for seamless trading across the world's
-                        financial markets. Whether you're delving into the dynamic realm of cryptocurrencies or
-                        engaging in the traditional markets of stocks, bonds, forex, commodities, and metals, Ocean
-                        Trade offers a comprehensive suite of tools and opportunities tailored to meet your diverse
-                        trading needs.</p>
+                <div v-if="loading" class="ab-state">
+                    <span class="ab-state__spinner"></span>
+                    <p>Loading content&hellip;</p>
                 </div>
-
-                <!-- Offerings -->
-                <h2 class="ab-title">
-                    <span class="ab-bar"></span>
-                    Our Offerings
-                </h2>
-
-                <div class="ab-grid">
-                    <!-- Crypto -->
-                    <article class="ab-card ab-offer ab-offer--crypto">
-                        <div class="ab-offer__head">
-                            <span class="ab-offer__ico">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M12 3.2 19 6.8v5.7c0 4.2-2.9 7.4-7 8.9-4.1-1.5-7-4.7-7-8.9V6.8L12 3.2Z" />
-                                    <path d="M9.5 9.8h4.2a1.8 1.8 0 0 1 0 3.6H9.5m0 0h4.6a1.8 1.8 0 0 1 0 3.6H9.5M11 8.4v1.4M11 17v1.4" />
-                                </svg>
-                            </span>
-                            <h3>Cryptocurrency</h3>
-                        </div>
-                        <ul class="ab-list">
-                            <li>
-                                <span class="ab-list__dot ab-list__dot--gold"></span>
-                                <div>
-                                    <strong>Mining</strong>
-                                    <p>Leverage our advanced mining infrastructure to participate in the creation of
-                                        new digital currencies. Our mining solutions are designed for both individual
-                                        miners and large-scale operations, ensuring efficiency and profitability.</p>
-                                </div>
-                            </li>
-                            <li>
-                                <span class="ab-list__dot ab-list__dot--teal"></span>
-                                <div>
-                                    <strong>Cryptocurrency Trading</strong>
-                                    <p>Trade a wide variety of cryptocurrencies on our platform with real-time data
-                                        and advanced charting tools. Benefit from our low-latency execution and
-                                        competitive fees.</p>
-                                </div>
-                            </li>
-                            <li>
-                                <span class="ab-list__dot ab-list__dot--pink"></span>
-                                <div>
-                                    <strong>Pre-Sales</strong>
-                                    <p>Gain early access to promising blockchain projects through our curated
-                                        pre-sale participation opportunities. Stay ahead of the curve by investing in
-                                        innovative technologies at their inception.</p>
-                                </div>
-                            </li>
-                        </ul>
-                    </article>
-
-                    <!-- Traditional -->
-                    <article class="ab-card ab-offer ab-offer--trad">
-                        <div class="ab-offer__head">
-                            <span class="ab-offer__ico">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M4 19V5M4 19h16" />
-                                    <path d="M8 15l3.5-4 3 2.5L19 8" />
-                                </svg>
-                            </span>
-                            <h3>Traditional Markets</h3>
-                        </div>
-                        <ul class="ab-list">
-                            <li>
-                                <span class="ab-list__dot ab-list__dot--violet"></span>
-                                <div>
-                                    <strong>Stocks &amp; Bonds</strong>
-                                    <p>Diversify your investment portfolio with a comprehensive range of global
-                                        equities and bonds. Our platform provides detailed market analysis, real-time
-                                        data, and robust trading tools to help you make informed decisions.</p>
-                                </div>
-                            </li>
-                            <li>
-                                <span class="ab-list__dot ab-list__dot--teal"></span>
-                                <div>
-                                    <strong>Forex</strong>
-                                    <p>Trade major, minor, and exotic currency pairs with tight spreads and fast
-                                        execution. Utilize our advanced forex trading tools and real-time market
-                                        insights to capitalize on currency fluctuations.</p>
-                                </div>
-                            </li>
-                            <li>
-                                <span class="ab-list__dot ab-list__dot--gold"></span>
-                                <div>
-                                    <strong>Commodities</strong>
-                                    <p>Access a wide array of commodity markets, including energy, agriculture, and
-                                        precious metals. Our platform offers sophisticated trading features and market
-                                        data to support your commodity trading strategies.</p>
-                                </div>
-                            </li>
-                            <li>
-                                <span class="ab-list__dot ab-list__dot--pink"></span>
-                                <div>
-                                    <strong>Metals</strong>
-                                    <p>Invest in precious metals like gold, silver, platinum, and palladium. Our
-                                        platform provides secure and transparent trading conditions, enabling you to
-                                        hedge against market volatility and economic uncertainty.</p>
-                                </div>
-                            </li>
-                        </ul>
-                    </article>
+                <div v-else-if="error" class="ab-state ab-state--error">
+                    <p>{{ error }}</p>
+                    <button type="button" class="ab-state__btn" @click="load">Try again</button>
                 </div>
-
-                <!-- Why choose -->
-                <h2 class="ab-title">
-                    <span class="ab-bar"></span>
-                    Why Choose Ocean Trade?
-                </h2>
-
-                <div class="ab-why">
-                    <div class="ab-why__item">
-                        <span class="ab-why__ico ab-why__ico--a">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="8.6" />
-                                <path d="M3.6 12h16.8M12 3.4c2.2 2.4 3.4 5.3 3.4 8.6s-1.2 6.2-3.4 8.6c-2.2-2.4-3.4-5.3-3.4-8.6S9.8 5.8 12 3.4Z" />
-                            </svg>
-                        </span>
-                        <div>
-                            <h4>Global Reach</h4>
-                            <p>Enjoy the convenience of accessing both crypto and traditional markets from a single
-                                platform, simplifying your trading experience. Our platform is designed to cater to
-                                traders and investors worldwide, offering localized support and multi-language
-                                options.</p>
-                        </div>
-                    </div>
-
-                    <div class="ab-why__item">
-                        <span class="ab-why__ico ab-why__ico--b">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M12 3.5 19 6.8v5.7c0 4.2-2.9 7.4-7 8.9-4.1-1.5-7-4.7-7-8.9V6.8L12 3.5Z" />
-                                <path d="m9 12 2.2 2.2L15.2 10" />
-                            </svg>
-                        </span>
-                        <div>
-                            <h4>Security</h4>
-                            <p>We prioritize the security of your assets and personal information. Our platform
-                                employs advanced encryption, two-factor authentication, and secure storage solutions
-                                to safeguard your transactions and data. Regular security audits and compliance with
-                                industry standards ensure a safe trading environment.</p>
-                        </div>
-                    </div>
-
-                    <div class="ab-why__item">
-                        <span class="ab-why__ico ab-why__ico--c">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11a1.5 1.5 0 0 1 1.5 1.5V20a1.2 1.2 0 0 0-1.2-1.2H5.5A1.5 1.5 0 0 1 4 17.3V5.5Z" />
-                                <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13a1.5 1.5 0 0 0-1.5 1.5V20a1.2 1.2 0 0 1 1.2-1.2h5.8a1.5 1.5 0 0 0 1.5-1.5V5.5Z" />
-                            </svg>
-                        </span>
-                        <div>
-                            <h4>Education</h4>
-                            <p>Stay informed with our extensive educational resources, including tutorials, webinars,
-                                and market analysis reports. Our educational content is designed to help traders of
-                                all levels improve their skills and knowledge, enabling you to navigate and succeed
-                                in both crypto and traditional markets.</p>
-                        </div>
-                    </div>
-
-                    <div class="ab-why__item">
-                        <span class="ab-why__ico ab-why__ico--d">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M4.5 12a7.5 7.5 0 0 1 15 0v4.2a1.8 1.8 0 0 1-1.8 1.8h-1.5v-5.5h3.3" />
-                                <path d="M4.5 12.5v3.7A1.8 1.8 0 0 0 6.3 18h1.5v-5.5H4.5" />
-                                <path d="M9.5 19.5c.8.8 1.7 1.2 2.8 1.2h1.4a2 2 0 0 0 2-2" />
-                            </svg>
-                        </span>
-                        <div>
-                            <h4>24/7 Support</h4>
-                            <p>Whether you're a beginner or an experienced trader, our platform offers intuitive
-                                tools and comprehensive support to enhance your trading journey. Our dedicated
-                                customer support team is available 24/7 to assist you with any queries or issues. We
-                                also offer a range of accessibility features to ensure a seamless experience for all
-                                users.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Join CTA -->
-                <div class="ab-cta">
-                    <span class="ab-cta__orb"></span>
-                    <h2>Join Ocean Trade Today</h2>
-                    <p>Explore the limitless possibilities of trading with Ocean Trade. Whether you're interested in
-                        cryptocurrencies, stocks, bonds, forex, commodities, or metals, our platform provides the
-                        resources and support you need to thrive in the global financial markets. Join us today and
-                        embark on a journey of growth and opportunity.</p>
-                    <p class="ab-cta__tag">Start trading with Ocean Trade today.</p>
-                </div>
+                <div v-else v-html="content"></div>
             </div>
         </section>
 
@@ -238,9 +46,73 @@
 <script setup>
 import Header from "~/layouts/Header.vue";
 import Footer from "~/layouts/Footer.vue";
+import { usePageContent } from "~/composables/usePageContent";
+
+// Body content is served by GET /api/public/pages/{slug} (posts + post_category).
+const { content, loading, error, load } = usePageContent("about-us");
 </script>
 
-<style scoped>
+<style>
+/* ============================================================================
+   Dynamic content states — the body is loaded from
+   GET /api/public/pages/about-us (posts + post_category)
+   ========================================================================== */
+.ab-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 220px;
+    padding: 40px 20px;
+    border: 1px solid var(--ab-line);
+    border-radius: 20px;
+    background: var(--ab-surface);
+    color: var(--ab-muted);
+    text-align: center;
+}
+
+.ab-state p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.ab-state__spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(123, 31, 212, 0.18);
+    border-top-color: var(--ab-2);
+    border-radius: 50%;
+    animation: ab-state-spin 0.8s linear infinite;
+}
+
+@keyframes ab-state-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.ab-state--error {
+    border-color: rgba(245, 64, 151, 0.35);
+}
+
+.ab-state__btn {
+    margin-top: 4px;
+    padding: 9px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--ab-pink), var(--ab-1));
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 22px -14px rgba(192, 4, 222, 0.9);
+}
+
+.ab-state__btn:hover {
+    filter: brightness(1.06);
+}
 /* ============================================================================
    About Us — colorful magenta / violet theme
    ========================================================================== */

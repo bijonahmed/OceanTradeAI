@@ -14,8 +14,8 @@
                         <p class="mm-sub">Run cycles, boost your levels and claim mining rewards.</p>
                     </div>
                     <div class="mm-head__balance">
-                        <span>Available balance</span>
-                        <strong>{{ formatAmount(balance) }} Tokens</strong>
+                        <span>OCN Token</span>
+                        <strong>{{ formatAmount(ocnToken) }}</strong>
                     </div>
                 </header>
 
@@ -76,7 +76,7 @@
                                                 </p>
                                             </div>
                                             <button type="button" class="mm-btn mm-btn--upgrade"
-                                                :disabled="rental.status !== 'active' || boostInfo(rental, type).isMax || upgrading === rental.id + ':' + type"
+                                                :disabled="rental.status !== 'active' || boostInfo(rental, type).isMax || upgrading === rental.id + ':' + type || boostInfo(rental, type).nextCost === null || (boostInfo(rental, type).nextCost !== null && Number(upgradeBalance) + 0.00000001 < Number(boostInfo(rental, type).nextCost))"
                                                 @click="upgrade(rental, type)">
                                                 {{ upgradeLabel(rental, type) }}
                                             </button>
@@ -85,10 +85,13 @@
                                             Maximum level reached.
                                         </p>
                                         <p class="mm-boost__next" v-else-if="boostInfo(rental, type).nextCost !== null">
-                                            Next level: {{ type === 'duration'
-                                                ? formatDuration(boostInfo(rental, type).nextValue)
-                                                : formatAmount(boostInfo(rental, type).nextValue) + ' / sec' }}
-                                            · Cost {{ formatAmount(boostInfo(rental, type).nextCost) }} Tokens
+                                            <template v-if="boostInfo(rental, type).nextValue !== null">Next level: {{
+                                                type === 'duration'
+                                                    ? formatDuration(boostInfo(rental, type).nextValue)
+                                                    : formatAmount(boostInfo(rental, type).nextValue) + ' / sec'
+                                                }} ·
+                                            </template>
+                                            Cost {{ formatAmount(boostInfo(rental, type).nextCost) }} Tokens
                                         </p>
                                         <p class="mm-boost__next" v-else>Upgrade information is not available.</p>
                                     </div>
@@ -188,10 +191,12 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
+import { storeToRefs } from 'pinia';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import DashboardSidebar from '~/layouts/DashboardSidebar.vue';
 import DashboardHeader from '~/layouts/DashboardHeader.vue';
+import { useDashboardHeaderStore } from '~~/stores/dashboardHeader';
 
 definePageMeta({
     middleware: 'is-logged-out',
@@ -203,12 +208,18 @@ const apiOrigin = (() => {
 })();
 
 const loading = ref(true);
-const balance = ref(0);
+// OCN token, same store/value the DashboardHeader displays.
+const headerStore = useDashboardHeaderStore();
+const { showocntoken: ocnToken } = storeToRefs(headerStore);
+// Wallet that boost upgrades actually debit (users.available_balance).
+const upgradeBalance = ref(0);
 const rentals = ref([]);
 const cycles = ref([]);
 const now = ref(Date.now());
 const upgrading = ref('');
 const actionBusy = ref('');
+// Flat token charge for one boost level-up (duration and power cost the same).
+const boostUpgradeCost = ref(1000);
 const configs = reactive({});
 
 let tickTimer = null;
@@ -296,15 +307,35 @@ const cycleProgress = (cycle) => {
     return Math.max(0, Math.min(100, p));
 };
 
+// Centralized, machine-based token charge for one boost level-up.
+// Both Duration Boost and Power Boost cost the same for a given machine.
+const MACHINE_UPGRADE_TOKEN_PRICES = {
+    'Dolphin Digger': 1000,
+    'Shark Driller': 1500,
+    'Orca Drillmaster': 2500,
+    'Whale Excavator': 4000,
+};
+
+const machineUpgradeCost = (rental) => {
+    const name = String(rental?.machine?.name || '').trim().toLowerCase();
+    const match = Object.keys(MACHINE_UPGRADE_TOKEN_PRICES).find(
+        (key) => key.trim().toLowerCase() === name
+    );
+    return match ? MACHINE_UPGRADE_TOKEN_PRICES[match] : null;
+};
+
 const boostInfo = (rental, type) => {
     const cfg = configs[rental.machine?.id]?.boost_configs?.[type];
     const current = Number(type === 'duration' ? rental.duration_boost_level : rental.power_boost_level) || 1;
+    const cost = machineUpgradeCost(rental);
 
     if (!cfg) {
-        return { current, max: null, isMax: true, nextCost: null, nextValue: null };
+        // Machine config not loaded (or request failed): use the machine-based charge.
+        return { current, max: null, isMax: false, nextCost: cost, nextValue: null };
     }
 
     const max = Number(cfg.max_level) || 1;
+    const isMax = current >= max;
     const row = (cfg.levels || []).find((l) => Number(l.level) === current + 1);
     const base = Number(cfg.base_value) || 0;
     const nextValue = row ? base * (1 + (current * Number(row.percentage)) / 100) : null;
@@ -312,8 +343,8 @@ const boostInfo = (rental, type) => {
     return {
         current,
         max,
-        isMax: current >= max,
-        nextCost: row ? Number(row.token_cost) : null,
+        isMax,
+        nextCost: isMax ? null : cost,
         nextValue,
     };
 };
@@ -332,7 +363,7 @@ const loadConfigs = async (list) => {
     await Promise.all(
         ids.filter((id) => !(id in configs)).map(async (id) => {
             try {
-                const res = await axios.get(`/category/minningcategoryrow/${id}`);
+                const res = await axios.get(`/category/minningCategoryrow/${id}`);
                 configs[id] = res.data?.data || null;
             } catch (e) {
                 configs[id] = null;
@@ -342,6 +373,7 @@ const loadConfigs = async (list) => {
 };
 
 const refresh = async () => {
+    await headerStore.load();
     try {
         const [rentalsRes, cyclesRes] = await Promise.all([
             axios.get('/mining/rentals'),
@@ -349,7 +381,10 @@ const refresh = async () => {
         ]);
 
         rentals.value = Array.isArray(rentalsRes.data?.data) ? rentalsRes.data.data : [];
-        balance.value = Number(rentalsRes.data?.balance) || 0;
+        upgradeBalance.value = Number(rentalsRes.data?.available_balance) || 0;
+        const ab = Number(rentalsRes.data?.available_balance);
+        if (Number.isFinite(ab)) ocnToken.value = ab;
+        boostUpgradeCost.value = Number(rentalsRes.data?.boost_upgrade_cost) || 1000;
         cycles.value = Array.isArray(cyclesRes.data?.data) ? cyclesRes.data.data : [];
 
         await loadConfigs(rentals.value);
@@ -364,14 +399,53 @@ const refresh = async () => {
 const upgrade = async (rental, type) => {
     const key = rental.id + ':' + type;
     if (upgrading.value) return;
+
+    const info = boostInfo(rental, type);
+    if (info.isMax) return;
+
+    const cost = Number(info.nextCost);
+    if (!Number.isFinite(cost) || cost <= 0) {
+        errorAlert(null, 'Upgrade price is not available for this machine.');
+        return;
+    }
+    const label = type === 'duration' ? 'Duration' : 'Power';
+
+    if (Number(upgradeBalance.value) + 0.00000001 < cost) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Insufficient balance',
+            text: `You need ${formatAmount(cost)} Tokens to upgrade this ${label} boost.`,
+            confirmButtonText: 'OK',
+        });
+        return;
+    }
+
     upgrading.value = key;
     try {
+        const confirm = await Swal.fire({
+            icon: 'question',
+            title: `Upgrade ${label} Boost?`,
+            html: `Level <strong>${info.current}</strong> &rarr; <strong>${info.current + 1}</strong><br>` +
+                `Cost: <strong>${formatAmount(cost)} Tokens</strong>`,
+            showCancelButton: true,
+            confirmButtonText: 'Yes, upgrade',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#5b45cc',
+        });
+
+        if (!confirm.isConfirmed) return;
+
         const res = await axios.post('/mining/upgrade', {
             rental_id: rental.id,
             boost_type: type,
             request_id: makeRequestId('upg'),
         });
-        notify('success', `${type === 'duration' ? 'Duration' : 'Power'} boost upgraded to level ${res.data?.level}.`);
+        const newBalance = Number(res.data?.balance);
+        if (Number.isFinite(newBalance)) {
+            ocnToken.value = newBalance;
+            upgradeBalance.value = newBalance;
+        }
+        notify('success', `${label} boost upgraded to level ${res.data?.level} · -${formatAmount(res.data?.token_cost ?? cost)} Tokens.`);
         await refresh();
     } catch (error) {
         errorAlert(error, 'Could not upgrade this boost.');
@@ -423,8 +497,9 @@ const claimCycle = async (cycle) => {
     }
 };
 
-onMounted(() => {
-    refresh();
+onMounted(async () => {
+    await headerStore.load();
+    await refresh();
     tickTimer = setInterval(() => {
         now.value = Date.now();
     }, 1000);

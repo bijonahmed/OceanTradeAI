@@ -24,6 +24,7 @@ use App\Http\Controllers\Dropshipping\DropShiProductController;
 use App\Http\Controllers\Dropshipping\DropUserController;
 use App\Http\Controllers\Dropshipping\DepositController;
 use App\Http\Controllers\Post\PostController;
+use App\Http\Controllers\Post\PublicPageController;
 use App\Http\Controllers\Report\ReportController;
 use App\Http\Controllers\Report\PartnerReportController;
 use App\Http\Controllers\Chat\ChatController;
@@ -49,6 +50,10 @@ use App\Http\Controllers\Reward\RewardCenterController;
 */
 
 Route::post('sendEmail', [UnauthenticatedController::class, 'checkEmail']);
+
+// Public (unauthenticated) page content for the frontend static pages:
+// /about-us, /white-paper, /terms-conditions, /faq, /privacy-policy
+Route::get('public/pages/{slug}', [PublicPageController::class, 'getPage']);
 
 Route::group([
     'middleware' => 'api',
@@ -348,6 +353,10 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         Route::get('cycles', [MiningRentalController::class, 'cycleHistory']);
         Route::get('admin/rentals', [MiningRentalController::class, 'adminRentals']);
         Route::get('admin/cycles', [MiningRentalController::class, 'adminCycles']);
+
+        // Welcome bonus — free 10 USDT machine for 30 days, once per user
+        Route::get('welcome-bonus', [MiningRentalController::class, 'welcomeBonusStatus']);
+        Route::post('welcome-bonus', [MiningRentalController::class, 'claimWelcomeBonus']);
     });
 
     Route::group([

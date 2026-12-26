@@ -122,6 +122,57 @@
                                     </ul>
                                 </div>
 
+                                <!-- ============== Welcome Bonus card ============== -->
+                                <div class="col-xl-12 col-md-12" v-if="bonusVisible">
+                                    <div class="wb-card" :class="{ 'wb-card--claimed': bonus && bonus.claimed }">
+                                        <div class="wb-card__body">
+                                            <span class="wb-card__ico" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M20 12v9H4v-9" />
+                                                    <path d="M2 7h20v5H2z" />
+                                                    <path d="M12 22V7" />
+                                                    <path d="M12 7S9.5 2.5 7 4.5 9.5 7 12 7Z" />
+                                                    <path d="M12 7s2.5-4.5 5-2.5S14.5 7 12 7Z" />
+                                                </svg>
+                                            </span>
+
+                                            <div class="wb-card__copy">
+                                                <template v-if="!bonus.claimed">
+                                                    <span class="wb-card__eyebrow">Welcome Bonus</span>
+                                                    <h5 class="wb-card__title">Congratulations!</h5>
+                                                    <p class="wb-card__text">Claim your FREE Mining Machine worth
+                                                        <strong>10 USDT</strong> for <strong>30 Days</strong>.</p>
+                                                </template>
+                                                <template v-else>
+                                                    <span class="wb-card__eyebrow wb-card__eyebrow--ok">Welcome Bonus
+                                                        Activated</span>
+                                                    <h5 class="wb-card__title">{{ bonusMachineName }} is live</h5>
+                                                    <p class="wb-card__text" v-if="bonusRentalActive">
+                                                        Active until <strong>{{ bonusExpiry }}</strong> — every mined
+                                                        reward is yours to claim.
+                                                    </p>
+                                                    <p class="wb-card__text" v-else>
+                                                        This free rental ended on <strong>{{ bonusExpiry }}</strong>.
+                                                    </p>
+                                                </template>
+                                            </div>
+
+                                            <div class="wb-card__action">
+                                                <button v-if="!bonus.claimed" type="button"
+                                                    class="btn-action style-1 wb-card__btn" :disabled="bonusActivating"
+                                                    @click="activateWelcomeBonus">
+                                                    {{ bonusActivating ? 'Activating...' : 'Activate Now' }}
+                                                </button>
+                                                <nuxt-link v-else to="/dashboard/my-mining"
+                                                    class="btn-action-outline style-5 wb-card__btn">
+                                                    <span>View Mining</span>
+                                                </nuxt-link>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="col-md-12">
                                     <section class="slider_section">
                                         <div class="slider">
@@ -144,15 +195,6 @@
                                                 <div class="mechine__mining">
                                                     <CountdownTimerCat :id="v.id" :image="machineImage(v)" />
                                                 </div>
-
-                                                <span v-if="hasActiveRental(v.id)">
-                                                    <nuxt-link to="/dashboard/my-mining"
-                                                        class="btn-action style-5 btn_boost btn_boost_sm">My Mining</nuxt-link>
-                                                </span>
-                                                <span v-else>
-                                                    <nuxt-link :to="`/dashboard/miningcategory/${v.id}`"
-                                                        class="btn-action style-5 btn_boost">Buy</nuxt-link>
-                                                </span>
                                             </div>
 
                                         </div>
@@ -460,7 +502,6 @@ definePageMeta({
     middleware: 'is-logged-out',
 })
 const categoryData = ref([]);
-const rentals = ref([]);
 const configs = reactive({});
 
 const machineImage = (v) => {
@@ -673,11 +714,6 @@ const isNumber = ($event) => {
     }
 };
 
-const hasActiveRental = (machineId) => {
-    const activeStatuses = ['active', 'running', '1', 1, true];
-    return rentals.value.some((r) => Number(r?.machine?.id) === Number(machineId) && activeStatuses.includes(r.status));
-};
-
 const machineConfig = (v) => (v && v.id) ? (configs[v.id] || null) : null;
 
 const loadConfigs = async (list) => {
@@ -710,14 +746,13 @@ const formatAmount = (value) => {
 const fetchData = async () => {
     loading.value = true;
     try {
-        const [machinesRes, rentalsRes] = await Promise.allSettled([
-            axios.get('/category/allMiningCategoryes', { params: { page: 1, pageSize: 100, selectedFilter: 1 } }),
-            axios.get('/mining/rentals'),
-        ]);
-        if (machinesRes.status === 'fulfilled') {
-            categoryData.value = Array.isArray(machinesRes.value.data?.data) ? machinesRes.value.data.data : [];
-        } else {
-            console.error('Error fetching mining machines:', machinesRes.reason);
+        try {
+            const response = await axios.get('/category/allMiningCategoryes', {
+                params: { page: 1, pageSize: 100, selectedFilter: 1 },
+            });
+            categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
+        } catch (machinesError) {
+            console.error('Error fetching mining machines:', machinesError);
             try {
                 const response = await axios.get('/category/getMiningMainCategorys');
                 categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
@@ -725,12 +760,6 @@ const fetchData = async () => {
                 console.error('Error fetching legacy mining categories:', e);
             }
         }
-        if (rentalsRes.status === 'fulfilled') {
-            rentals.value = Array.isArray(rentalsRes.value.data?.data) ? rentalsRes.value.data.data : [];
-        } else {
-            console.error('Error fetching mining rentals:', rentalsRes.reason);
-        }
-        loading.value = false;
         // Load machine configs in the background so the page renders sooner.
         loadConfigs(categoryData.value).catch(() => {});
     } catch (error) {
@@ -808,6 +837,90 @@ const getLoanBalance = async () => {
     }
 };
 
+/* ---------------------------------------------------------------------------
+   Welcome bonus — free 10 USDT machine for 30 days, claimable once per user.
+   GET  /mining/welcome-bonus  -> { claimed, package, rental }
+   POST /mining/welcome-bonus  -> activates it (409 when already claimed)
+--------------------------------------------------------------------------- */
+const bonus = ref(null);
+const bonusLoaded = ref(false);
+const bonusActivating = ref(false);
+
+const bonusVisible = computed(() => {
+    if (!bonusLoaded.value || !bonus.value) return false;
+    // Unclaimed users only see the offer when the bonus package exists.
+    return bonus.value.claimed === true || !!bonus.value.package;
+});
+
+const bonusMachineName = computed(() => {
+    const bonusRental = bonus.value && bonus.value.rental;
+    if (bonusRental && bonusRental.machine && bonusRental.machine.name) return bonusRental.machine.name;
+    const pkg = bonus.value && bonus.value.package;
+    if (pkg && pkg.machine && pkg.machine.name) return pkg.machine.name;
+    return 'Mining Machine';
+});
+
+const bonusExpiry = computed(() => {
+    const bonusRental = bonus.value && bonus.value.rental;
+    const raw = bonusRental ? bonusRental.expires_at : null;
+    if (!raw) return '';
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+});
+
+const bonusRentalActive = computed(() => {
+    const bonusRental = bonus.value && bonus.value.rental;
+    return !!(bonusRental && bonusRental.is_active);
+});
+
+const loadWelcomeBonus = async () => {
+    try {
+        const response = await axios.get('/mining/welcome-bonus');
+        bonus.value = response.data;
+    } catch (error) {
+        // The bonus card is optional — never let it break the mining page.
+        console.error('Error fetching welcome bonus status:', error);
+        bonus.value = null;
+    } finally {
+        bonusLoaded.value = true;
+    }
+};
+
+const activateWelcomeBonus = async () => {
+    if (bonusActivating.value) return;
+    bonusActivating.value = true;
+    try {
+        await axios.post('/mining/welcome-bonus');
+        await loadWelcomeBonus();
+        const Toast = Swal.mixin({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3500,
+            timerProgressBar: true,
+            didOpen: (toast) => {
+                toast.onmouseenter = Swal.stopTimer;
+                toast.onmouseleave = Swal.resumeTimer;
+            },
+        });
+        Toast.fire({
+            icon: 'success',
+            title: 'Welcome bonus activated! Your free mining machine is active for 30 days.',
+        });
+    } catch (error) {
+        if (error.response && error.response.status === 409) {
+            // Someone already claimed it — refresh to show the active state.
+            await loadWelcomeBonus();
+        } else {
+            error_noti(error.response?.data?.message ||
+                'Could not activate the welcome bonus. Please try again.');
+        }
+    } finally {
+        bonusActivating.value = false;
+    }
+};
+
 const error_noti = (msgtitle) => {
     Swal.fire({
         icon: "error",
@@ -845,6 +958,7 @@ onMounted(() => {
     getLoanBalance();
     presetting();
     fetchData();
+    loadWelcomeBonus();
     startHero();
 });
 
@@ -2759,6 +2873,153 @@ important;
 @media (max-width: 380px) {
   .mobile-wallet__card {
     flex: 1 1 100%;
+  }
+}
+
+/* ---------- Welcome bonus card ---------- */
+.mining-page .wb-card {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 16px;
+  padding: 18px 20px;
+  border: 1px solid rgba(192, 4, 222, 0.28);
+  border-radius: 16px;
+  background:
+    linear-gradient(120deg, rgba(192, 4, 222, 0.09), rgba(63, 38, 217, 0.07) 55%, rgba(245, 64, 151, 0.08)),
+    #ffffff;
+  box-shadow: 0 18px 36px -28px rgba(192, 4, 222, 0.85);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.mining-page .wb-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, #f54097 0%, #c004de 55%, #3f26d9 100%);
+}
+
+.mining-page .wb-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(192, 4, 222, 0.5);
+  box-shadow: 0 24px 44px -26px rgba(192, 4, 222, 0.85);
+}
+
+.mining-page .wb-card--claimed {
+  border-color: rgba(20, 190, 148, 0.4);
+  background:
+    linear-gradient(120deg, rgba(20, 210, 168, 0.1), rgba(63, 38, 217, 0.05)),
+    #ffffff;
+}
+
+.mining-page .wb-card--claimed::before {
+  background: linear-gradient(90deg, #14d2c8 0%, #14b981 55%, #3f26d9 100%);
+}
+
+.mining-page .wb-card__body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mining-page .wb-card__ico {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #f54097 0%, #c004de 55%, #3f26d9 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 26px -14px rgba(192, 4, 222, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.mining-page .wb-card--claimed .wb-card__ico {
+  background: linear-gradient(135deg, #14d2c8 0%, #14b981 60%, #3f26d9 100%);
+  box-shadow: 0 14px 26px -14px rgba(20, 185, 148, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.mining-page .wb-card__ico svg {
+  width: 27px;
+  height: 27px;
+}
+
+.mining-page .wb-card__copy {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.mining-page .wb-card__eyebrow {
+  display: inline-block;
+  margin-bottom: 5px;
+  color: #c004de;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.mining-page .wb-card__eyebrow--ok {
+  color: #0eaa72;
+}
+
+.mining-page .wb-card__title {
+  margin: 0 0 5px;
+  color: #101a2b;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.mining-page .wb-card__text {
+  margin: 0;
+  color: #67738a;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.mining-page .wb-card__text strong {
+  color: #c004de;
+  font-weight: 700;
+}
+
+.mining-page .wb-card--claimed .wb-card__text strong {
+  color: #0eaa72;
+}
+
+.mining-page .wb-card__action {
+  flex: 0 0 auto;
+}
+
+.mining-page .wb-card__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 150px;
+  padding: 12px 26px;
+  white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+  .mining-page .wb-card {
+    padding: 16px 14px;
+  }
+
+  .mining-page .wb-card__body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .mining-page .wb-card__action,
+  .mining-page .wb-card__btn {
+    width: 100%;
   }
 }
 </style>

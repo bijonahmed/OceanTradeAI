@@ -27,192 +27,15 @@
         <!-- Body -->
         <section class="tc-body">
             <div class="container">
-                <div class="tc-layout">
-                    <!-- Table of contents -->
-                    <aside class="tc-card tc-toc">
-                        <h2 class="tc-card__title">
-                            <span class="tc-bar"></span>
-                            Table of Contents
-                        </h2>
-                        <ol>
-                            <li><a href="#tc-1">Introduction</a></li>
-                            <li><a href="#tc-2">Acceptance of Terms</a></li>
-                            <li><a href="#tc-3">Use of the Platform</a></li>
-                            <li><a href="#tc-4">Content</a></li>
-                            <li><a href="#tc-5">Payments and Fees</a></li>
-                            <li><a href="#tc-6">Termination</a></li>
-                            <li><a href="#tc-7">Limitation of Liability</a></li>
-                            <li><a href="#tc-8">Governing Law</a></li>
-                            <li><a href="#tc-9">Changes to Terms</a></li>
-                            <li><a href="#tc-10">Contact Us</a></li>
-                        </ol>
-                    </aside>
-
-                    <!-- Sections -->
-                    <article class="tc-article">
-                        <div class="tc-card">
-                            <div class="tc-sec-head">
-                                <span class="tc-num">1</span>
-                                <h2 id="tc-1">Introduction</h2>
-                            </div>
-                            <p>Welcome to Ocean Trade! These Terms and Conditions govern your use of our platform,
-                                including any related mobile applications and services provided by us.</p>
-
-                            <div class="tc-sec-head">
-                                <span class="tc-num">2</span>
-                                <h2 id="tc-2">Acceptance of Terms</h2>
-                            </div>
-                            <p>By accessing or using our platform, you agree to be bound by these Terms and Conditions
-                                and our Privacy Policy. If you do not agree to all of these terms, you may not access
-                                or use the platform.</p>
-                        </div>
-
-                        <div class="tc-card">
-                            <div class="tc-sec-head">
-                                <span class="tc-num">3</span>
-                                <h2 id="tc-3">Use of the Platform</h2>
-                            </div>
-                            <p><strong>a. License:</strong> We grant you a limited, non-exclusive, non-transferable
-                                license to access and use the platform for your personal or internal business
-                                purposes.</p>
-                            <p><strong>b. User Accounts:</strong> You may need to create an account to use certain
-                                features of the platform. You are responsible for maintaining the confidentiality of
-                                your account information and for all activities that occur under your account.</p>
-                            <p><strong>c. Prohibited Activities:</strong> You agree not to engage in any activity
-                                that:</p>
-                            <ul class="tc-list">
-                                <li>
-                                    <span class="tc-dot tc-dot--pink"></span>
-                                    <span>Violates any laws or regulations.</span>
-                                </li>
-                                <li>
-                                    <span class="tc-dot tc-dot--gold"></span>
-                                    <span>Infringes on the rights of others.</span>
-                                </li>
-                                <li>
-                                    <span class="tc-dot tc-dot--teal"></span>
-                                    <span>Interferes with or disrupts the platform or its servers.</span>
-                                </li>
-                                <li>
-                                    <span class="tc-dot tc-dot--violet"></span>
-                                    <span>Attempts to gain unauthorized access to any part of the platform.</span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div class="tc-card">
-                            <div class="tc-sec-head">
-                                <span class="tc-num">4</span>
-                                <h2 id="tc-4">Content</h2>
-                            </div>
-                            <p><strong>a. User-Generated Content:</strong> You retain ownership of any content you
-                                submit or upload to the platform ("User Content"). By submitting User Content, you
-                                grant us a worldwide, royalty-free, perpetual, irrevocable license to use, modify,
-                                reproduce, and distribute the User Content.</p>
-                            <p><strong>b. Intellectual Property:</strong> All content and materials available on the
-                                platform, including but not limited to text, graphics, logos, button icons, images,
-                                audio clips, data compilations, and software, are the property of Ocean Trade or its
-                                licensors and are protected by intellectual property laws.</p>
-                        </div>
-
-                        <div class="tc-card tc-card--pay">
-                            <div class="tc-sec-head">
-                                <span class="tc-num">5</span>
-                                <h2 id="tc-5">Payments and Fees</h2>
-                            </div>
-                            <div class="tc-pay">
-                                <div class="tc-pay__item tc-pay__item--teal">
-                                    <span class="tc-pay__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <circle cx="12" cy="12" r="8.5" />
-                                            <path d="M12 7.5v9M14.6 9.6c-.6-.8-1.5-1.2-2.6-1.2-1.4 0-2.5.8-2.5 1.9 0 2.6 5.2 1.2 5.2 3.9 0 1.2-1.2 2-2.7 2-1.2 0-2.2-.5-2.8-1.3" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <strong>Accepted Currency</strong>
-                                        <p>All payments on our platform are accepted in USDT (Tether). A minimum
-                                            deposit and withdrawal amount of 20 USDT or above apply.</p>
-                                    </div>
-                                </div>
-                                <div class="tc-pay__item tc-pay__item--gold">
-                                    <span class="tc-pay__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M4 16 10 10l3.5 3.5L20 7" />
-                                            <path d="M15 7h5v5" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <strong>Withdrawal Fee</strong>
-                                        <p>A 5% withdrawal fee is applicable whenever a customer makes a withdrawal
-                                            from their account.</p>
-                                    </div>
-                                </div>
-                                <div class="tc-pay__item tc-pay__item--pink">
-                                    <span class="tc-pay__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <circle cx="12" cy="12" r="8.5" />
-                                            <path d="m8.8 8.8 6.4 6.4M15.2 8.8l-6.4 6.4" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <strong>No Refund Policy</strong>
-                                        <p>We operate under a strictly no-refund policy. All transactions made on the
-                                            platform are final.</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="tc-card">
-                            <div class="tc-sec-head">
-                                <span class="tc-num">6</span>
-                                <h2 id="tc-6">Termination</h2>
-                            </div>
-                            <p>We reserve the right to suspend or terminate your access to the platform at any time,
-                                with or without cause and with or without notice.</p>
-
-                            <div class="tc-sec-head">
-                                <span class="tc-num">7</span>
-                                <h2 id="tc-7">Limitation of Liability</h2>
-                            </div>
-                            <p>To the fullest extent permitted by law, we disclaim all warranties, express or implied,
-                                regarding the platform and your use thereof. We shall not be liable for any indirect,
-                                incidental, special, consequential, or punitive damages arising out of or relating to
-                                your use of the platform.</p>
-
-                            <div class="tc-sec-head">
-                                <span class="tc-num">8</span>
-                                <h2 id="tc-8">Governing Law</h2>
-                            </div>
-                            <p>These Terms and Conditions shall be governed by and construed in accordance with the
-                                laws of the State of California, United States, without regard to its conflict of law
-                                principles. We are based in California at present and are constantly working on
-                                expanding to other jurisdictions.</p>
-
-                            <div class="tc-sec-head">
-                                <span class="tc-num">9</span>
-                                <h2 id="tc-9">Changes to Terms</h2>
-                            </div>
-                            <p>We may revise these Terms and Conditions from time to time. The most current version
-                                will always be available on the platform. By continuing to use the platform after
-                                revisions become effective, you agree to be bound by the revised Terms and
-                                Conditions.</p>
-                        </div>
-
-                        <div class="tc-card tc-contact">
-                            <div class="tc-sec-head">
-                                <span class="tc-num">10</span>
-                                <h2 id="tc-10">Contact Us</h2>
-                            </div>
-                            <p>If you have any questions about these Terms and Conditions, please contact us at
-                                [Contact Information].</p>
-                            <p class="tc-contact__tag">Get in touch</p>
-                        </div>
-                    </article>
+                <div v-if="loading" class="tc-state">
+                    <span class="tc-state__spinner"></span>
+                    <p>Loading content&hellip;</p>
                 </div>
+                <div v-else-if="error" class="tc-state tc-state--error">
+                    <p>{{ error }}</p>
+                    <button type="button" class="tc-state__btn" @click="load">Try again</button>
+                </div>
+                <div v-else v-html="content"></div>
             </div>
         </section>
 
@@ -223,9 +46,73 @@
 <script setup>
 import Header from "~/layouts/Header.vue";
 import Footer from "~/layouts/Footer.vue";
+import { usePageContent } from "~/composables/usePageContent";
+
+// Body content is served by GET /api/public/pages/{slug} (posts + post_category).
+const { content, loading, error, load } = usePageContent("terms-conditions");
 </script>
 
-<style scoped>
+<style>
+/* ============================================================================
+   Dynamic content states — the body is loaded from
+   GET /api/public/pages/terms-conditions (posts + post_category)
+   ========================================================================== */
+.tc-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 220px;
+    padding: 40px 20px;
+    border: 1px solid var(--tc-line);
+    border-radius: 20px;
+    background: var(--tc-surface);
+    color: var(--tc-muted);
+    text-align: center;
+}
+
+.tc-state p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.tc-state__spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(123, 31, 212, 0.18);
+    border-top-color: var(--tc-2);
+    border-radius: 50%;
+    animation: tc-state-spin 0.8s linear infinite;
+}
+
+@keyframes tc-state-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.tc-state--error {
+    border-color: rgba(245, 64, 151, 0.35);
+}
+
+.tc-state__btn {
+    margin-top: 4px;
+    padding: 9px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--tc-pink), var(--tc-1));
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 22px -14px rgba(192, 4, 222, 0.9);
+}
+
+.tc-state__btn:hover {
+    filter: brightness(1.06);
+}
 /* ============================================================================
    Terms and Conditions — colorful magenta / violet theme
    ========================================================================== */

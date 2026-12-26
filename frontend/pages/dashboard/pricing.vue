@@ -99,13 +99,7 @@
                              countdown timer's white text readable -->
                         <div class="pr-card__media" :class="{ 'pr-card__media--live': isActive(v) }">
                             <template v-if="isActive(v)">
-                                <CountdownTimerCat1 v-if="v.id == 1" :id="v.id" />
-                                <CountdownTimerCat2 v-else-if="v.id == 2" :id="v.id" />
-                                <CountdownTimerCat3 v-else-if="v.id == 3" :id="v.id" />
-                                <CountdownTimerCat4 v-else-if="v.id == 4" :id="v.id" />
-                                <div class="img_machine" v-else>
-                                    <img :src="machineImage(v)" :alt="v.name" />
-                                </div>
+                                <CountdownTimerCat :id="v.id" :image="machineImage(v)" />
                             </template>
                             <div class="img_machine" v-else>
                                 <img :src="machineImage(v)" :alt="v.name" />
@@ -155,7 +149,7 @@
                                     <ul class="pr-pricing__list" v-if="upgradeLevels(v, type).length">
                                         <li v-for="level in upgradeLevels(v, type)" :key="level.level">
                                             <span>Level {{ level.level }}</span>
-                                            <strong>{{ formatAmount(level.token_cost) }} Tokens</strong>
+                                            <strong>{{ formatAmount(boostUpgradeCost) }} Tokens</strong>
                                         </li>
                                     </ul>
                                     <p class="pr-pricing__empty" v-else>No paid upgrades configured.</p>
@@ -203,6 +197,8 @@ const progress = ref(0);
 const categoryData = ref([]);
 const rentals = ref([]);
 const configs = reactive({});
+// Flat token charge for one boost level-up (kept in sync with the API).
+const boostUpgradeCost = ref(1000);
 
 let progressTimer = null;
 
@@ -227,6 +223,12 @@ const formatRate = (value) => {
     const n = parseFloat(value);
     if (!Number.isFinite(n)) return '—';
     return String(Math.round(n * 100) / 100);
+};
+
+const formatAmount = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '0';
+    return String(parseFloat(n.toFixed(8)));
 };
 
 const formatDate = (value) => {
@@ -356,6 +358,7 @@ const fetchData = async () => {
 
         if (rentalsRes.status === 'fulfilled') {
             rentals.value = Array.isArray(rentalsRes.value.data && rentalsRes.value.data.data) ? rentalsRes.value.data.data : [];
+            boostUpgradeCost.value = Number(rentalsRes.value.data?.boost_upgrade_cost) || 1000;
         }
 
         const activeByMachine = new Map();

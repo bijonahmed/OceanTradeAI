@@ -75,14 +75,31 @@
 import { ref, computed } from 'vue';
 import Header from "~/layouts/Header.vue";
 import Footer from "~/layouts/Footer.vue";
+import { usePageContent } from "~/composables/usePageContent";
 
+// FAQ entries live in `posts` under the "FAQ" category (one post per
+// question/answer) and are served by GET /api/public/pages/faq.
+const { posts } = usePageContent("faq");
 
-const faqItems = computed(() => [
+// Fallback shown while the request is in flight and whenever the API is
+// unreachable, so the page is never empty.
+const DEFAULT_FAQ = [
     { question: 'How do I create an account?', answer: 'Please visit the relevant page in your dashboard or contact our support team for help.' },
     { question: 'How do I deposit funds?', answer: 'Please visit the relevant page in your dashboard or contact our support team for help.' },
     { question: 'How do I start trading?', answer: 'Please visit the relevant page in your dashboard or contact our support team for help.' },
     { question: 'How do I withdraw my funds?', answer: 'Please visit the relevant page in your dashboard or contact our support team for help.' },
-]);
+];
+
+const faqItems = computed(() => {
+    if (!posts.value.length) return DEFAULT_FAQ;
+
+    return posts.value
+        .map((post) => ({
+            question: post.question || post.name || '',
+            answer: post.answer || '',
+        }))
+        .filter((item) => item.question);
+});
 
 // Index of the open item. Use null to close all items.
 const openIndex = ref(1);

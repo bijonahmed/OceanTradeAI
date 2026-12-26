@@ -27,399 +27,15 @@
         <!-- Content -->
         <section class="wp-body">
             <div class="container">
-                <div class="wp-layout">
-                    <!-- Table of contents -->
-                    <aside class="wp-card wp-toc">
-                        <h2 class="wp-card__title">
-                            <span class="wp-bar"></span>
-                            Table of Contents
-                        </h2>
-                        <ol>
-                            <li><a href="#introduction">Introduction</a></li>
-                            <li><a href="#market-opportunity">Market Opportunity</a></li>
-                            <li>
-                                <a href="#overview">Ocean Coin (OCN) Overview</a>
-                                <ul>
-                                    <li><a href="#vision">Vision and Mission</a></li>
-                                    <li><a href="#features">Key Features</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="#technical">Technical Specifications</a>
-                                <ul>
-                                    <li><a href="#blockchain">Blockchain Technology</a></li>
-                                    <li><a href="#consensus">Consensus Mechanism</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="#partnerships">Partnerships and Use Cases</a>
-                                <ul>
-                                    <li><a href="#gaming">Gaming Industry Integration</a></li>
-                                    <li><a href="#rewards">Reward Mechanisms</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="#tokenomics">Tokenomics</a>
-                                <ul>
-                                    <li><a href="#distribution">Token Distribution</a></li>
-                                    <li><a href="#presale">Pre-sale Details</a></li>
-                                    <li><a href="#mining">Mining Rewards</a></li>
-                                </ul>
-                            </li>
-                            <li><a href="#security">Security and Compliance</a></li>
-                            <li><a href="#roadmap">Roadmap</a></li>
-                            <li><a href="#team">Team and Advisors</a></li>
-                            <li><a href="#conclusion">Conclusion</a></li>
-                            <li><a href="#contact">Contact Information</a></li>
-                        </ol>
-                    </aside>
-
-                    <!-- Article -->
-                    <article class="wp-article">
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">1</span>
-                                <h2 id="introduction">Introduction</h2>
-                            </div>
-                            <p>Ocean Coin (OCN) is an innovative cryptocurrency designed to revolutionize the gaming
-                                industry by providing a unified, secure, and efficient digital currency for in-game
-                                transactions and rewards. Developed on the Ocean Trade platform and built on the TON
-                                blockchain, OCN offers unique advantages for both gamers and developers, fostering a
-                                vibrant ecosystem where digital assets and gaming converge.</p>
-
-                            <div class="wp-sec-head">
-                                <span class="wp-num">2</span>
-                                <h2 id="market-opportunity">Market Opportunity</h2>
-                            </div>
-                            <p>The gaming industry is experiencing unprecedented growth, with millions of players
-                                worldwide engaging in various forms of online gaming. However, the industry faces
-                                challenges related to fragmented payment systems, high transaction fees, and security
-                                concerns. Ocean Coin aims to address these issues by offering a seamless, low-cost, and
-                                secure digital currency specifically tailored for the gaming sector.</p>
-                        </div>
-
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">3</span>
-                                <h2 id="overview">Ocean Coin (OCN) Overview</h2>
-                            </div>
-
-                            <h3 id="vision">3.1 Vision and Mission</h3>
-                            <p>Our vision is to become the leading digital currency for the global gaming industry,
-                                enhancing the gaming experience by providing a versatile and user-friendly currency for
-                                in-game transactions and rewards. Our mission is to create a robust and secure ecosystem
-                                that supports the needs of gamers and developers alike, fostering innovation and growth.
-                            </p>
-
-                            <h3 id="features">3.2 Key Features</h3>
-                            <div class="wp-features">
-                                <div class="wp-feature">
-                                    <span class="wp-feature__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M9 3.5v5L4.5 17a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L15 8.5v-5" />
-                                            <path d="M8 3.5h8M7 15h10" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <h4>Seamless Integration</h4>
-                                        <p>OCN can be easily integrated into various gaming platforms, providing a
-                                            unified currency for transactions and rewards.</p>
-                                    </div>
-                                </div>
-                                <div class="wp-feature">
-                                    <span class="wp-feature__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <circle cx="12" cy="12" r="8.5" />
-                                            <path d="M12 7.5v9M14.6 9.6c-.6-.8-1.5-1.2-2.6-1.2-1.4 0-2.5.8-2.5 1.9 0 2.6 5.2 1.2 5.2 3.9 0 1.2-1.2 2-2.7 2-1.2 0-2.2-.5-2.8-1.3" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <h4>Low Transaction Fees</h4>
-                                        <p>Reduced fees compared to traditional payment methods, benefiting both
-                                            gamers and developers.</p>
-                                    </div>
-                                </div>
-                                <div class="wp-feature">
-                                    <span class="wp-feature__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M12 3.5 19 6.8v5.7c0 4.2-2.9 7.4-7 8.9-4.1-1.5-7-4.7-7-8.9V6.8L12 3.5Z" />
-                                            <path d="m9 12 2.2 2.2L15.2 10" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <h4>Security</h4>
-                                        <p>Advanced blockchain technology ensures secure transactions and protection
-                                            against fraud.</p>
-                                    </div>
-                                </div>
-                                <div class="wp-feature">
-                                    <span class="wp-feature__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M4 19V5M4 19h16" />
-                                            <path d="M8 15l3.5-4 3 2.5L19 8" />
-                                        </svg>
-                                    </span>
-                                    <div>
-                                        <h4>Scalability</h4>
-                                        <p>Designed to handle high transaction volumes, ensuring smooth and efficient
-                                            operations even during peak times.</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">4</span>
-                                <h2 id="technical">Technical Specifications</h2>
-                            </div>
-
-                            <h3 id="blockchain">4.1 Blockchain Technology</h3>
-                            <p>Ocean Coin is built on the TON blockchain, guaranteeing security, transparency, and
-                                decentralization. Utilizing state-of-the-art technology, OCN ensures fast and reliable
-                                transactions across the gaming ecosystem.</p>
-
-                            <h3 id="consensus">4.2 Consensus Mechanism</h3>
-                            <p>OCN employs a Proof-of-Work (PoW) consensus mechanism, which provides several advantages
-                                including energy efficiency, security, and decentralization. This mechanism incentivizes
-                                participants to validate transactions and maintain the network's integrity.</p>
-                        </div>
-
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">5</span>
-                                <h2 id="partnerships">Partnerships and Use Cases</h2>
-                            </div>
-
-                            <h3 id="gaming">5.1 Gaming Industry Integration</h3>
-                            <p>We are proud to announce official partnerships with leading gaming platforms and
-                                companies. Ocean Coin will serve as the official currency for these platforms, enabling
-                                users to purchase in-game items, participate in exclusive events, and more.</p>
-
-                            <h3 id="rewards">5.2 Reward Mechanisms</h3>
-                            <p>Players will earn Ocean Coin as rewards for their achievements and participation in
-                                various games. This incentivizes engagement and enhances the overall gaming experience,
-                                creating a thriving ecosystem where gamers are rewarded for their skills and dedication.
-                            </p>
-                        </div>
-
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">6</span>
-                                <h2 id="tokenomics">Tokenomics</h2>
-                            </div>
-
-                            <h3 id="distribution">6.1 Token Distribution</h3>
-                            <div class="wp-total">
-                                <span>Total Supply</span>
-                                <strong>21,000,000,000,000 OCN</strong>
-                            </div>
-                            <ul class="wp-dist">
-                                <li>
-                                    <span class="wp-dist__dot wp-dist__dot--1"></span>
-                                    <span class="wp-dist__name">Presale Allocation</span>
-                                    <span class="wp-dist__pct">20%</span>
-                                    <span class="wp-dist__amt">4,200,000,000,000 OCN</span>
-                                </li>
-                                <li>
-                                    <span class="wp-dist__dot wp-dist__dot--2"></span>
-                                    <span class="wp-dist__name">Mining Rewards</span>
-                                    <span class="wp-dist__pct">50%</span>
-                                    <span class="wp-dist__amt">10,500,000,000,000 OCN</span>
-                                </li>
-                                <li>
-                                    <span class="wp-dist__dot wp-dist__dot--3"></span>
-                                    <span class="wp-dist__name">Partnerships and Ecosystem Development</span>
-                                    <span class="wp-dist__pct">15%</span>
-                                    <span class="wp-dist__amt">3,150,000,000,000 OCN</span>
-                                </li>
-                                <li>
-                                    <span class="wp-dist__dot wp-dist__dot--4"></span>
-                                    <span class="wp-dist__name">Team and Advisors</span>
-                                    <span class="wp-dist__pct">10%</span>
-                                    <span class="wp-dist__amt">2,100,000,000,000 OCN</span>
-                                </li>
-                                <li>
-                                    <span class="wp-dist__dot wp-dist__dot--5"></span>
-                                    <span class="wp-dist__name">Reserve Fund</span>
-                                    <span class="wp-dist__pct">5%</span>
-                                    <span class="wp-dist__amt">1,050,000,000,000 OCN</span>
-                                </li>
-                            </ul>
-
-                            <h3 id="presale">6.2 Pre-sale Details</h3>
-                            <p>The pre-sale of Ocean Coin will be conducted on the Ocean Trade platform, offering early
-                                investors an opportunity to acquire OCN at a favorable rate. The current pre-sale price
-                                is <strong>0.00030864198 USDT</strong>. Detailed information regarding the pre-sale
-                                dates, pricing, and participation requirements will be provided on our official website.
-                            </p>
-
-                            <h3 id="mining">6.3 Mining Rewards</h3>
-                            <p>Ocean Coin's mining rewards are designed to incentivize network participation and ensure
-                                the long-term sustainability of the ecosystem. Miners will receive OCN for validating
-                                transactions and maintaining the blockchain, contributing to the network's security and
-                                efficiency.</p>
-                        </div>
-
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">7</span>
-                                <h2 id="security">Security and Compliance</h2>
-                            </div>
-                            <p>Security is a top priority for Ocean Coin. We employ advanced encryption techniques,
-                                multi-signature wallets, and regular security audits to protect user assets and data.
-                                Additionally, we adhere to regulatory standards and compliance requirements to ensure the
-                                legitimacy and transparency of our operations.</p>
-                        </div>
-
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">8</span>
-                                <h2 id="roadmap">Roadmap</h2>
-                            </div>
-                            <div class="wp-road">
-                                <div class="wp-road__item">
-                                    <span class="wp-road__tag">Q3 2024</span>
-                                    <ul>
-                                        <li>Launch of Ocean Coin on Ocean Trade platform</li>
-                                        <li>Begin presale and mining operations</li>
-                                        <li>Establish initial gaming partnerships</li>
-                                    </ul>
-                                </div>
-                                <div class="wp-road__item">
-                                    <span class="wp-road__tag">Q4 2024</span>
-                                    <ul>
-                                        <li>Expand partnerships with additional gaming platforms</li>
-                                        <li>Launch OCN integration on partner platforms</li>
-                                        <li>Initiate marketing and community engagement campaigns</li>
-                                    </ul>
-                                </div>
-                                <div class="wp-road__item">
-                                    <span class="wp-road__tag">Q1 2025</span>
-                                    <ul>
-                                        <li>Introduce additional features and enhancements to the Ocean Trade platform
-                                        </li>
-                                        <li>Conduct user feedback and platform optimization</li>
-                                        <li>Expand ecosystem development initiatives</li>
-                                    </ul>
-                                    <span class="wp-road__price">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M4 16 10 10l3.5 3.5L20 7" />
-                                            <path d="M15 7h5v5" />
-                                        </svg>
-                                        Target Price: 0.015432099 USDT
-                                    </span>
-                                </div>
-                                <div class="wp-road__item">
-                                    <span class="wp-road__tag">Q2 2025</span>
-                                    <ul>
-                                        <li>Further integration with gaming platforms</li>
-                                        <li>Expand reward mechanisms and partnership benefits</li>
-                                    </ul>
-                                    <span class="wp-road__price">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M4 16 10 10l3.5 3.5L20 7" />
-                                            <path d="M15 7h5v5" />
-                                        </svg>
-                                        Target Price: 0.77160495 USDT
-                                    </span>
-                                </div>
-                                <div class="wp-road__item">
-                                    <span class="wp-road__tag">Q4 2025</span>
-                                    <ul>
-                                        <li>Full-scale deployment of Ocean Coin across partner platforms</li>
-                                        <li>Continuous ecosystem growth and development</li>
-                                    </ul>
-                                    <span class="wp-road__price">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M4 16 10 10l3.5 3.5L20 7" />
-                                            <path d="M15 7h5v5" />
-                                        </svg>
-                                        Target Price: 1.5432099 USDT
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="wp-card">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">9</span>
-                                <h2 id="team">Team and Advisors</h2>
-                            </div>
-                            <p>Our team comprises seasoned professionals with extensive experience in blockchain
-                                technology, cryptocurrency, and the gaming industry. We are supported by a panel of
-                                advisors who provide strategic insights and guidance to ensure the successful development
-                                and implementation of Ocean Coin.</p>
-
-                            <div class="wp-sec-head">
-                                <span class="wp-num">10</span>
-                                <h2 id="conclusion">Conclusion</h2>
-                            </div>
-                            <p>Ocean Coin (OCN) is poised to transform the gaming industry by providing a secure,
-                                efficient, and versatile digital currency for in-game transactions and rewards. Our
-                                innovative approach and strategic partnerships position us for success in the rapidly
-                                growing gaming market. We invite you to join us on this exciting journey and become a
-                                part of the Ocean Coin ecosystem.</p>
-                        </div>
-
-                        <div class="wp-card wp-contact">
-                            <div class="wp-sec-head">
-                                <span class="wp-num">11</span>
-                                <h2 id="contact">Contact Information</h2>
-                            </div>
-                            <p>For more information, please visit our website or contact us at:</p>
-                            <ul>
-                                <li>
-                                    <span class="wp-contact__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <circle cx="12" cy="12" r="8.6" />
-                                            <path d="M3.6 12h16.8M12 3.4c2.2 2.4 3.4 5.3 3.4 8.6s-1.2 6.2-3.4 8.6c-2.2-2.4-3.4-5.3-3.4-8.6S9.8 5.8 12 3.4Z" />
-                                        </svg>
-                                    </span>
-                                    <span><strong>Website:</strong> <a href="http://www.oceantradehub.com" target="_blank"
-                                            rel="noopener">www.oceantradehub.com</a></span>
-                                </li>
-                                <li>
-                                    <span class="wp-contact__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <rect x="3.5" y="5.5" width="17" height="13" rx="2.6" />
-                                            <path d="m4.5 7.5 7.5 5.5 7.5-5.5" />
-                                        </svg>
-                                    </span>
-                                    <span><strong>Email:</strong> <a
-                                            href="mailto:info@oceantrade.com">info@oceantrade.com</a></span>
-                                </li>
-                                <li>
-                                    <span class="wp-contact__ico">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M20 4.5 3.8 10.8l5 1.8 1.8 5L20 4.5Z" />
-                                            <path d="m8.8 12.6 5.2-3.4" />
-                                        </svg>
-                                    </span>
-                                    <span>
-                                        <strong>Social Media:</strong>
-                                        <a href="https://twitter.com/oceantrade" target="_blank" rel="noopener">Twitter</a>,
-                                        <a href="https://www.linkedin.com/company/oceantrade" target="_blank"
-                                            rel="noopener">LinkedIn</a>,
-                                        <a href="https://t.me/oceantrade" target="_blank" rel="noopener">Telegram</a>
-                                    </span>
-                                </li>
-                            </ul>
-                            <p class="wp-contact__tag">Discover. Trade. Thrive. Ocean Coin - Empowering the Future of
-                                Gaming.</p>
-                        </div>
-                    </article>
+                <div v-if="loading" class="wp-state">
+                    <span class="wp-state__spinner"></span>
+                    <p>Loading content&hellip;</p>
                 </div>
+                <div v-else-if="error" class="wp-state wp-state--error">
+                    <p>{{ error }}</p>
+                    <button type="button" class="wp-state__btn" @click="load">Try again</button>
+                </div>
+                <div v-else v-html="content"></div>
             </div>
         </section>
 
@@ -430,9 +46,73 @@
 <script setup>
 import Header from "~/layouts/Header.vue";
 import Footer from "~/layouts/Footer.vue";
+import { usePageContent } from "~/composables/usePageContent";
+
+// Body content is served by GET /api/public/pages/{slug} (posts + post_category).
+const { content, loading, error, load } = usePageContent("white-paper");
 </script>
 
-<style scoped>
+<style>
+/* ============================================================================
+   Dynamic content states — the body is loaded from
+   GET /api/public/pages/white-paper (posts + post_category)
+   ========================================================================== */
+.wp-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 220px;
+    padding: 40px 20px;
+    border: 1px solid var(--wp-line);
+    border-radius: 20px;
+    background: var(--wp-surface);
+    color: var(--wp-muted);
+    text-align: center;
+}
+
+.wp-state p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.wp-state__spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(123, 31, 212, 0.18);
+    border-top-color: var(--wp-2);
+    border-radius: 50%;
+    animation: wp-state-spin 0.8s linear infinite;
+}
+
+@keyframes wp-state-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.wp-state--error {
+    border-color: rgba(245, 64, 151, 0.35);
+}
+
+.wp-state__btn {
+    margin-top: 4px;
+    padding: 9px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--wp-pink), var(--wp-1));
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 22px -14px rgba(192, 4, 222, 0.9);
+}
+
+.wp-state__btn:hover {
+    filter: brightness(1.06);
+}
 /* ============================================================================
    White Paper — colorful magenta / violet theme
    ========================================================================== */

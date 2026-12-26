@@ -26,7 +26,7 @@
                             <rect x="3.5" y="5" width="17" height="15" rx="2.6" />
                             <path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" />
                         </svg>
-                        Last Updated: 07/07/2024
+                        Last Updated: {{ lastUpdated }}
                     </span>
                 </div>
             </div>
@@ -35,310 +35,15 @@
         <!-- Body -->
         <section class="pp-body">
             <div class="container">
-                <div class="pp-layout">
-                    <!-- Contents -->
-                    <aside class="pp-card pp-toc">
-                        <h2 class="pp-card__title">
-                            <span class="pp-bar"></span>
-                            Contents
-                        </h2>
-                        <ol>
-                            <li><a href="#pp-1">Information We Collect</a></li>
-                            <li><a href="#pp-2">How We Use Your Information</a></li>
-                            <li><a href="#pp-3">Disclosure of Your Information</a></li>
-                            <li><a href="#pp-4">Security of Your Information</a></li>
-                            <li><a href="#pp-5">Your Privacy Rights</a></li>
-                            <li><a href="#pp-6">Children’s Privacy</a></li>
-                            <li><a href="#pp-7">Changes to This Privacy Policy</a></li>
-                            <li><a href="#pp-8">Contact Us</a></li>
-                            <li><a href="#pp-9">Data Retention</a></li>
-                            <li><a href="#pp-10">Additional Information</a></li>
-                        </ol>
-                    </aside>
-
-                    <!-- Article -->
-                    <article class="pp-article">
-                        <div class="pp-card">
-                            <h2 class="pp-intro__title">Privacy Policy</h2>
-                            <p>Welcome to Ocean Trade ("we," "us," or "our"). Your privacy is important to us, and we
-                                are committed to protecting your personal information. This Privacy Policy explains how
-                                we collect, use, disclose, and safeguard your information when you visit our website
-                                [www.oceantradeai.com] and use our services. Please read this Privacy Policy carefully.
-                                If you do not agree with the terms of this Privacy Policy, please do not access the
-                                site.</p>
-
-                            <div class="pp-sec-head">
-                                <span class="pp-num">1</span>
-                                <h2 id="pp-1">Information We Collect</h2>
-                            </div>
-                            <p>We may collect information about you in a variety of ways. The information we may
-                                collect on the Site includes:</p>
-
-                            <div class="pp-subs">
-                                <div class="pp-sub pp-sub--pink">
-                                    <h3>Personal Data</h3>
-                                    <ul class="pp-list">
-                                        <li>Identifiable information such as your name, shipping address, email
-                                            address, and telephone number.</li>
-                                        <li>Demographic information, such as your age, gender, hometown, and interests
-                                            that you voluntarily give to us when you register with the Site or when
-                                            you choose to participate in various activities related to the Site.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--gold">
-                                    <h3>Financial Data</h3>
-                                    <ul class="pp-list">
-                                        <li>Financial information, such as data related to your payment method (e.g.,
-                                            valid credit card number, card brand, expiration date) that we may collect
-                                            when you purchase, order, return, exchange, or request information about
-                                            our services from the Site.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--teal">
-                                    <h3>Transaction Data</h3>
-                                    <ul class="pp-list">
-                                        <li>Details about payments to and from you and other details of products and
-                                            services you have purchased from us.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--violet">
-                                    <h3>Technical Data</h3>
-                                    <ul class="pp-list">
-                                        <li>Internet or other electronic network activity information, such as your
-                                            browsing history, search history, and information regarding your
-                                            interaction with our website or advertisements.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--blue">
-                                    <h3>Usage Data</h3>
-                                    <ul class="pp-list">
-                                        <li>Information about how you use our website, products, and services.</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pp-card">
-                            <div class="pp-sec-head">
-                                <span class="pp-num">2</span>
-                                <h2 id="pp-2">How We Use Your Information</h2>
-                            </div>
-                            <p>We use the information we collect in the following ways:</p>
-                            <ul class="pp-check">
-                                <li>To provide, operate, and maintain our services.</li>
-                                <li>To improve, personalize, and expand our website and services.</li>
-                                <li>To understand and analyze how you use our website and services.</li>
-                                <li>To develop new products, services, features, and functionality.</li>
-                                <li>To process your transactions and manage your orders.</li>
-                                <li>To communicate with you, either directly or through one of our partners, including
-                                    for customer service, to provide you with updates and other information relating to
-                                    the website, and for marketing and promotional purposes.</li>
-                                <li>To send you emails and notifications.</li>
-                                <li>To find and prevent fraud.</li>
-                                <li>To comply with legal obligations and protect our rights.</li>
-                                <li>To enforce our terms, conditions, and policies.</li>
-                            </ul>
-
-                            <div class="pp-sec-head">
-                                <span class="pp-num">3</span>
-                                <h2 id="pp-3">Disclosure of Your Information</h2>
-                            </div>
-                            <p>We may share the information we have collected about you in certain situations. Your
-                                information may be disclosed as follows:</p>
-
-                            <div class="pp-subs">
-                                <div class="pp-sub pp-sub--pink">
-                                    <h3>By Law or to Protect Rights</h3>
-                                    <ul class="pp-list">
-                                        <li>If we believe the release of information about you is necessary to respond
-                                            to legal processes, to investigate or remedy potential violations of our
-                                            policies, or to protect the rights, property, and safety of others, we may
-                                            share your information as permitted or required by any applicable law,
-                                            rule, or regulation.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--gold">
-                                    <h3>Service Providers</h3>
-                                    <ul class="pp-list">
-                                        <li>We may share your information with third parties that perform services for
-                                            us or on our behalf, including payment processing, data analysis, email
-                                            delivery, hosting services, customer service, and marketing assistance.
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--teal">
-                                    <h3>Marketing Communications</h3>
-                                    <ul class="pp-list">
-                                        <li>With your consent, or with an opportunity for you to withdraw consent, we
-                                            may share your information with third parties for marketing purposes, as
-                                            permitted by law.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--violet">
-                                    <h3>Business Transfers</h3>
-                                    <ul class="pp-list">
-                                        <li>We may share or transfer your information in connection with, or during
-                                            negotiations of, any merger, sale of company assets, financing, or
-                                            acquisition of all or a portion of our business to another company.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--blue">
-                                    <h3>Affiliates</h3>
-                                    <ul class="pp-list">
-                                        <li>We may share your information with our affiliates, in which case we will
-                                            require those affiliates to honor this Privacy Policy.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--pink">
-                                    <h3>Business Partners</h3>
-                                    <ul class="pp-list">
-                                        <li>We may share your information with our business partners to offer you
-                                            certain products, services, or promotions.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--gold">
-                                    <h3>Other Third Parties</h3>
-                                    <ul class="pp-list">
-                                        <li>We may share your information with advertisers and investors for the
-                                            purpose of conducting general business analysis. We may also share your
-                                            information with such third parties for marketing purposes, as permitted
-                                            by law.</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="pp-card">
-                            <div class="pp-sec-head">
-                                <span class="pp-num">4</span>
-                                <h2 id="pp-4">Security of Your Information</h2>
-                            </div>
-                            <p>We use administrative, technical, and physical security measures to help protect your
-                                personal information. While we have taken reasonable steps to secure the personal
-                                information you provide to us, please be aware that despite our efforts, no security
-                                measures are perfect or impenetrable, and no method of data transmission can be
-                                guaranteed against any interception or other type of misuse.</p>
-
-                            <div class="pp-sec-head">
-                                <span class="pp-num">5</span>
-                                <h2 id="pp-5">Your Privacy Rights</h2>
-                            </div>
-                            <p>Depending on your location, you may have the following rights regarding your personal
-                                information:</p>
-
-                            <div class="pp-subs">
-                                <div class="pp-sub pp-sub--pink">
-                                    <h3>Access and Data Portability</h3>
-                                    <ul class="pp-list">
-                                        <li>You have the right to access the information we hold about you and to obtain
-                                            a copy of this information in a structured, machine-readable format.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--gold">
-                                    <h3>Rectification</h3>
-                                    <ul class="pp-list">
-                                        <li>You have the right to request that we correct any inaccuracies in your
-                                            personal information.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--teal">
-                                    <h3>Erasure</h3>
-                                    <ul class="pp-list">
-                                        <li>You have the right to request that we delete your personal information,
-                                            subject to certain exceptions.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--violet">
-                                    <h3>Restrict Processing</h3>
-                                    <ul class="pp-list">
-                                        <li>You have the right to request that we restrict the processing of your
-                                            personal information under certain circumstances.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--blue">
-                                    <h3>Object to Processing</h3>
-                                    <ul class="pp-list">
-                                        <li>You have the right to object to the processing of your personal information
-                                            where we are relying on a legitimate interest and there is something about
-                                            your particular situation which makes you want to object to processing on
-                                            this ground.</li>
-                                    </ul>
-                                </div>
-                                <div class="pp-sub pp-sub--pink">
-                                    <h3>Withdraw Consent</h3>
-                                    <ul class="pp-list">
-                                        <li>If we are processing your personal information based on your consent, you
-                                            have the right to withdraw your consent at any time. Withdrawing your
-                                            consent will not affect the lawfulness of the processing before your
-                                            consent was withdrawn.</li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <div class="pp-sec-head">
-                                <span class="pp-num">6</span>
-                                <h2 id="pp-6">Children’s Privacy</h2>
-                            </div>
-                            <p>Our services are not intended for use by children under the age of 18. We do not
-                                knowingly collect or solicit personal information from children under 18. If we learn
-                                that we have collected personal information from a child under age 18, we will delete
-                                that information as quickly as possible.</p>
-                        </div>
-
-                        <div class="pp-card">
-                            <div class="pp-sec-head">
-                                <span class="pp-num">7</span>
-                                <h2 id="pp-7">Changes to This Privacy Policy</h2>
-                            </div>
-                            <p>We may update this Privacy Policy from time to time in order to reflect, for example,
-                                changes to our practices or for other operational, legal, or regulatory reasons. We
-                                will notify you of any changes by posting the new Privacy Policy on our website. You
-                                are advised to review this Privacy Policy periodically for any changes. Changes to this
-                                Privacy Policy are effective when they are posted on this page.</p>
-
-                            <div class="pp-sec-head">
-                                <span class="pp-num">8</span>
-                                <h2 id="pp-8">Contact Us</h2>
-                            </div>
-                            <p>If you have any questions or concerns about this Privacy Policy, please contact us:</p>
-                            <div class="pp-contact">
-                                <span class="pp-contact__ico">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <rect x="3.5" y="5.5" width="17" height="13" rx="2.6" />
-                                        <path d="m4.5 7.5 7.5 5.5 7.5-5.5" />
-                                    </svg>
-                                </span>
-                                <span><strong>Email:</strong> <a
-                                        href="mailto:privacy@oceantradeai.com">privacy@oceantradeai.com</a></span>
-                            </div>
-
-                            <div class="pp-sec-head">
-                                <span class="pp-num">9</span>
-                                <h2 id="pp-9">Data Retention</h2>
-                            </div>
-                            <p>We will retain your personal information only for as long as is necessary to ensure the
-                                purposes set out in this Privacy Policy, unless a longer retention period is required
-                                or permitted by law (such as tax, accounting, or other legal requirements). When we
-                                have no ongoing legitimate business need to process your personal information, we will
-                                either delete or anonymize it, or, if this is not possible (for example, because your
-                                personal information has been stored in backup archives), then we will securely store
-                                your personal information and isolate it from any further processing until deletion is
-                                possible.</p>
-
-                            <div class="pp-sec-head">
-                                <span class="pp-num">10</span>
-                                <h2 id="pp-10">Additional Information</h2>
-                            </div>
-                            <p>If you are a resident of the European Economic Area (EEA), you have certain data
-                                protection rights. Ocean Trade aims to take reasonable steps to allow you to correct,
-                                amend, delete, or limit the use of your personal information.</p>
-
-                            <p>If you have any questions about this Privacy Policy, please contact us using the
-                                information provided in section 8.</p>
-                        </div>
-                    </article>
+                <div v-if="loading" class="pp-state">
+                    <span class="pp-state__spinner"></span>
+                    <p>Loading content&hellip;</p>
                 </div>
+                <div v-else-if="error" class="pp-state pp-state--error">
+                    <p>{{ error }}</p>
+                    <button type="button" class="pp-state__btn" @click="load">Try again</button>
+                </div>
+                <div v-else v-html="content"></div>
             </div>
         </section>
 
@@ -347,11 +52,79 @@
 </template>
 
 <script setup>
+import { computed } from "vue";
 import Header from "~/layouts/Header.vue";
 import Footer from "~/layouts/Footer.vue";
+import { usePageContent } from "~/composables/usePageContent";
+
+// Body content is served by GET /api/public/pages/{slug} (posts + post_category).
+const { content, updatedAt, loading, error, load } = usePageContent("privacy-policy");
+
+// Falls back to the date of the original static page until content loads.
+const lastUpdated = computed(() => updatedAt.value || "07/07/2024");
 </script>
 
-<style scoped>
+<style>
+/* ============================================================================
+   Dynamic content states — the body is loaded from
+   GET /api/public/pages/privacy-policy (posts + post_category)
+   ========================================================================== */
+.pp-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 220px;
+    padding: 40px 20px;
+    border: 1px solid var(--pp-line);
+    border-radius: 20px;
+    background: var(--pp-surface);
+    color: var(--pp-muted);
+    text-align: center;
+}
+
+.pp-state p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.pp-state__spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid rgba(123, 31, 212, 0.18);
+    border-top-color: var(--pp-2);
+    border-radius: 50%;
+    animation: pp-state-spin 0.8s linear infinite;
+}
+
+@keyframes pp-state-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.pp-state--error {
+    border-color: rgba(245, 64, 151, 0.35);
+}
+
+.pp-state__btn {
+    margin-top: 4px;
+    padding: 9px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--pp-pink), var(--pp-1));
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 22px -14px rgba(192, 4, 222, 0.9);
+}
+
+.pp-state__btn:hover {
+    filter: brightness(1.06);
+}
 /* ============================================================================
    Privacy Policy — colorful magenta / violet theme
    ========================================================================== */
