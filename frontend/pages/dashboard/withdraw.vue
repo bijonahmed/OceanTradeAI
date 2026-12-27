@@ -72,6 +72,122 @@
                         </p>
                     </div>
 
+                    <!-- Withdrawal conditions / eligibility -->
+                    <section class="wd-card wd-cond" aria-labelledby="wd-cond-title">
+                        <div class="wd-sec-head">
+                            <span class="wd-sec-ico">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h9" stroke="currentColor"
+                                        stroke-width="1.8" stroke-linecap="round" />
+                                    <path d="m16.5 16.8 1.6 1.6 3.2-3.4" stroke="currentColor" stroke-width="1.8"
+                                        stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </span>
+                            <div class="wd-sec-head__main">
+                                <h2 id="wd-cond-title">Withdrawal Conditions</h2>
+                                <p>All four conditions must be fulfilled before you can submit a withdrawal request.</p>
+                            </div>
+                            <button type="button" class="wd-cond__refresh" :disabled="eligibilityLoading"
+                                @click="fetchEligibility" aria-label="Refresh withdrawal conditions">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"
+                                    :class="{ 'is-spinning': eligibilityLoading }">
+                                    <path d="M20 12a8 8 0 1 1-2.6-5.9" stroke="currentColor" stroke-width="1.9"
+                                        stroke-linecap="round" />
+                                    <path d="M20 4.5V9h-4.5" stroke="currentColor" stroke-width="1.9"
+                                        stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <span>Refresh</span>
+                            </button>
+                        </div>
+
+                        <p class="wd-cond__error" v-if="eligibilityError">
+                            We could not verify your withdrawal conditions. Please try again.
+                            <button type="button" class="wd-cond__retry" @click="fetchEligibility">Retry</button>
+                        </p>
+
+                        <div class="wd-cond__loading" v-else-if="eligibilityLoading && !eligibility">
+                            <Loader />
+                        </div>
+
+                        <div class="wd-cond__list" v-else-if="eligibility">
+                            <article class="wd-cond__item" :class="'is-' + c.state" v-for="c in conditionList"
+                                :key="c.key">
+                                <span class="wd-cond__state" aria-hidden="true">
+                                    <svg v-if="c.state === 'completed'" viewBox="0 0 24 24" fill="none">
+                                        <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.4"
+                                            stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    <svg v-else-if="c.state === 'blocked'" viewBox="0 0 24 24" fill="none">
+                                        <path d="M7 7l10 10M17 7 7 17" stroke="currentColor" stroke-width="2.3"
+                                            stroke-linecap="round" />
+                                    </svg>
+                                    <svg v-else viewBox="0 0 24 24" fill="none">
+                                        <path d="M12 4.2 21 19H3L12 4.2Z" stroke="currentColor" stroke-width="1.9"
+                                            stroke-linejoin="round" />
+                                        <path d="M12 10v4.2M12 16.6v.2" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" />
+                                    </svg>
+                                </span>
+
+                                <div class="wd-cond__body">
+                                    <div class="wd-cond__row">
+                                        <h3>{{ c.title }}</h3>
+                                        <span class="wd-cond__badge">{{ stateLabel(c.state) }}</span>
+                                    </div>
+                                    <p class="wd-cond__desc">{{ c.description }}</p>
+
+                                    <div class="wd-cond__stats">
+                                        <span>
+                                            <em>Required</em>
+                                            <strong>{{ formatValue(c.required) }} {{ c.unit }}</strong>
+                                        </span>
+                                        <span>
+                                            <em>{{ c.key === 'loan' ? 'Outstanding' : 'Completed' }}</em>
+                                            <strong>{{ formatValue(c.current) }} {{ c.unit }}</strong>
+                                        </span>
+                                        <span>
+                                            <em>Remaining</em>
+                                            <strong>{{ formatValue(c.remaining) }} {{ c.unit }}</strong>
+                                        </span>
+                                    </div>
+
+                                    <div class="wd-cond__bar" role="progressbar" :aria-valuenow="c.progress"
+                                        aria-valuemin="0" aria-valuemax="100">
+                                        <span :style="{ width: c.progress + '%' }"></span>
+                                    </div>
+                                    <div class="wd-cond__foot">
+                                        <span>Progress</span>
+                                        <strong>{{ c.progress }}%</strong>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+
+                        <div class="wd-cond__msg" :class="allConditionsMet ? 'is-ok' : 'is-no'"
+                            v-if="eligibility && !eligibilityError">
+                            <span class="wd-cond__msg-ico" aria-hidden="true">
+                                <svg v-if="allConditionsMet" viewBox="0 0 24 24" fill="none">
+                                    <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.4"
+                                        stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <svg v-else viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 4.2 21 19H3L12 4.2Z" stroke="currentColor" stroke-width="1.9"
+                                        stroke-linejoin="round" />
+                                    <path d="M12 10v4.2M12 16.6v.2" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" />
+                                </svg>
+                            </span>
+                            <div>
+                                <p class="wd-cond__msg-text">{{ eligibility.message }}</p>
+                                <ul class="wd-cond__missing" v-if="!allConditionsMet">
+                                    <li v-for="label in eligibility.unmet_labels" :key="label">
+                                        <strong>{{ label }}</strong> is not completed yet.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
                     <form @submit.prevent="submit" class="wd-form" id="formrest">
                         <!-- Amount -->
                         <section class="wd-card">
@@ -88,14 +204,7 @@
                             <div class="wd-field">
                                 <label class="wd-label" for="wd-amount">Withdrawal Amount</label>
                                 <div class="wd-input">
-                                    <span class="wd-input__pre">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                                            <circle cx="12" cy="12" r="10" fill="#26a17b" />
-                                            <path d="M12 6v12" stroke="#fff" stroke-width="2.2" stroke-linecap="round" />
-                                            <path d="M8 8.2h8M8 11.2h8" stroke="#fff" stroke-width="2"
-                                                stroke-linecap="round" />
-                                        </svg>
-                                    </span>
+                                    
                                     <input type="text" id="wd-amount" class="form-control"
                                         inputmode="decimal" v-model="withdrawal_amount"
                                         @keypress="isNumber($event)">
@@ -130,14 +239,7 @@
                             <div class="wd-field">
                                 <label class="wd-label">Withdrawal Address</label>
                                 <div class="wd-input">
-                                    <span class="wd-input__pre">
-                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                            <path d="M4 8.2A2.2 2.2 0 0 1 6.2 6h3l1.6 2H17.8A2.2 2.2 0 0 1 20 10.2v6.6a2.2 2.2 0 0 1-2.2 2.2H6.2A2.2 2.2 0 0 1 4 16.8V8.2Z"
-                                                stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
-                                            <path d="M15.5 14.5h1.5" stroke="currentColor" stroke-width="1.8"
-                                                stroke-linecap="round" />
-                                        </svg>
-                                    </span>
+                                   
                                     <input type="text" :value="wallet_address" disabled class="form-control">
                                 </div>
                                 <span class="text-danger" v-if="errors.wallet_address">{{
@@ -147,16 +249,7 @@
                             <div class="wd-field">
                                 <label class="wd-label" for="wd-pin">Withdrawal Pin</label>
                                 <div class="wd-input">
-                                    <span class="wd-input__pre">
-                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                            <rect x="4.5" y="10.5" width="15" height="10" rx="2.6"
-                                                stroke="currentColor" stroke-width="1.8" />
-                                            <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor"
-                                                stroke-width="1.8" stroke-linecap="round" />
-                                            <path d="M12 14.4v2.4" stroke="currentColor" stroke-width="1.9"
-                                                stroke-linecap="round" />
-                                        </svg>
-                                    </span>
+                                    
                                     <input type="password" id="wd-pin" class="form-control"
                                         v-model="withdrawal_pin">
                                 </div>
@@ -164,13 +257,19 @@
                                     errors.withdrawal_pin[0] }}</span>
                             </div>
 
-                            <button type="submit" class="btn-action style-1 wd-submit" :disabled="submitting || Number(loanBalance) > 0">
+                            <button type="submit" class="btn-action style-1 wd-submit"
+                                :disabled="submitting || eligibilityLoading || !allConditionsMet">
                                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.2"
                                         stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
                                 <span>{{ submitting ? 'Sending…' : 'Confirm Withdraw' }}</span>
                             </button>
+                            <span class="text-danger wd-eligibility-error"
+                                v-if="errors.eligibility">{{ errors.eligibility[0] }}</span>
+                            <p class="wd-cond__gate" v-if="!allConditionsMet && !eligibilityLoading">
+                                Complete every withdrawal condition above to unlock this button.
+                            </p>
                         </section>
                     </form>
                 </div>
@@ -182,7 +281,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import axios from 'axios';
 import DashboardSidebar from "~/layouts/DashboardSidebar.vue";
 import DashboardHeader from "~/layouts/DashboardHeader.vue";
@@ -208,6 +307,36 @@ const maximum_withdrawal = ref(0);
 const minimum_withdrawal = ref(0);
 const wallet_address = ref("");
 
+// Withdrawal eligibility (all four conditions) — single source of truth
+// provided by GET /deposit/withdrawEligibility.
+const eligibility = ref(null);
+const eligibilityLoading = ref(false);
+const eligibilityError = ref(false);
+
+const conditionList = computed(() =>
+    eligibility.value && eligibility.value.conditions
+        ? Object.values(eligibility.value.conditions)
+        : []
+);
+
+const allConditionsMet = computed(
+    () => !!eligibility.value && eligibility.value.eligible === true
+);
+
+const stateLabel = (state) => {
+    if (state === "completed") return "Completed";
+    if (state === "blocked") return "Blocked";
+    return "Incomplete";
+};
+
+const formatValue = (value) => {
+    const n = Number(value || 0);
+    return n.toLocaleString(undefined, {
+        minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+        maximumFractionDigits: 2,
+    });
+};
+
 const goBack = () => {
     if (window.history.length > 1) {
         window.history.back();
@@ -218,6 +347,18 @@ const goBack = () => {
 
 const submit = () => {
     if (submitting.value) return;
+
+    // Client side gate — the API re-validates every condition anyway.
+    if (eligibilityLoading.value || !allConditionsMet.value) {
+        errors.value = {
+            eligibility: [
+                eligibility.value?.message ||
+                "Your withdrawal request is currently unavailable. Please complete all withdrawal conditions before proceeding.",
+            ],
+        };
+        return;
+    }
+
     submitting.value = true;
     errors.value = {};
 
@@ -240,6 +381,10 @@ const submit = () => {
         .catch((error) => {
             if (error.response && error.response.status === 422) {
                 errors.value = error.response.data.errors || {};
+                if (error.response.data.unmet_conditions) {
+                    // The API re-checked the conditions itself — re-sync the panel.
+                    fetchEligibility();
+                }
             } else {
                 console.error("An error occurred:", error);
                 error_noti();
@@ -306,17 +451,29 @@ const fetchDepositData = async () => {
     }
 };
 
-const checkLoanDueYesNo = async () => {
+// Loads the four withdrawal conditions once per mount (and on manual refresh).
+// The guard prevents duplicate requests while one is already in flight.
+const fetchEligibility = async () => {
+    if (eligibilityLoading.value) return;
+    eligibilityLoading.value = true;
+    eligibilityError.value = false;
     try {
-        const response = await axios.get("/loan/userWiseLoanCheck", {});
-        loanBalance.value = response.data.loanBalance;
+        const response = await axios.get("/deposit/withdrawEligibility", {});
+        eligibility.value = response.data;
+        // The loan condition carries the trusted outstanding loan balance,
+        // so the loan warning banner reuses it (no extra API call).
+        loanBalance.value = response.data?.conditions?.loan?.current ?? 0;
     } catch (error) {
-        console.error("Error fetching data:", error);
+        eligibilityError.value = true;
+        eligibility.value = null;
+        console.error("Error fetching withdrawal eligibility:", error);
+    } finally {
+        eligibilityLoading.value = false;
     }
 };
 
 onMounted(() => {
-    checkLoanDueYesNo();
+    fetchEligibility();
     fetchDepositData();
 })
 </script>
@@ -819,6 +976,337 @@ onMounted(() => {
     z-index: 2;
 }
 
+/* ---------- Withdrawal conditions ---------- */
+.wd-page .wd-cond .wd-sec-head {
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.wd-page .wd-sec-head__main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wd-page .wd-cond__refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border: 1px solid var(--wd-line);
+    border-radius: 999px;
+    background: #f8faff;
+    color: var(--wd-navy-2);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+}
+
+.wd-page .wd-cond__refresh svg {
+    width: 14px;
+    height: 14px;
+}
+
+.wd-page .wd-cond__refresh:hover:not(:disabled) {
+    border-color: rgba(79, 157, 255, 0.55);
+    background: rgba(79, 157, 255, 0.1);
+    color: var(--wd-blue);
+}
+
+.wd-page .wd-cond__refresh:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.wd-page .wd-cond__refresh svg.is-spinning {
+    animation: wd-spin 0.9s linear infinite;
+}
+
+@keyframes wd-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.wd-page .wd-cond__loading {
+    display: flex;
+    justify-content: center;
+    padding: 16px 0;
+}
+
+.wd-page .wd-cond__error {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid rgba(224, 52, 79, 0.32);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(224, 52, 79, 0.1), rgba(224, 52, 79, 0.04));
+    color: #7c1d2c;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.wd-page .wd-cond__retry {
+    margin-left: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--wd-danger);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.wd-page .wd-cond__list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.wd-page .wd-cond__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--wd-line);
+    border-radius: 14px;
+    background: #fbfcff;
+}
+
+.wd-page .wd-cond__item.is-completed {
+    border-color: rgba(62, 224, 176, 0.5);
+    background: linear-gradient(180deg, rgba(62, 224, 176, 0.09), rgba(62, 224, 176, 0.02));
+}
+
+.wd-page .wd-cond__item.is-incomplete {
+    border-color: rgba(224, 170, 72, 0.55);
+    background: linear-gradient(180deg, rgba(224, 170, 72, 0.11), rgba(224, 170, 72, 0.03));
+}
+
+.wd-page .wd-cond__item.is-blocked {
+    border-color: rgba(224, 52, 79, 0.45);
+    background: linear-gradient(180deg, rgba(224, 52, 79, 0.09), rgba(224, 52, 79, 0.03));
+}
+
+.wd-page .wd-cond__state {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+}
+
+.wd-page .wd-cond__state svg {
+    width: 18px;
+    height: 18px;
+}
+
+.wd-page .wd-cond__item.is-completed .wd-cond__state {
+    background: rgba(62, 224, 176, 0.22);
+    color: #0f9e77;
+}
+
+.wd-page .wd-cond__item.is-incomplete .wd-cond__state {
+    background: rgba(224, 170, 72, 0.24);
+    color: #b7822c;
+}
+
+.wd-page .wd-cond__item.is-blocked .wd-cond__state {
+    background: rgba(224, 52, 79, 0.18);
+    color: var(--wd-danger);
+}
+
+.wd-page .wd-cond__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wd-page .wd-cond__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.wd-page .wd-cond__row h3 {
+    margin: 0;
+    color: var(--wd-ink);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.wd-page .wd-cond__badge {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.wd-page .wd-cond__item.is-completed .wd-cond__badge {
+    background: rgba(62, 224, 176, 0.2);
+    color: #0f7d60;
+}
+
+.wd-page .wd-cond__item.is-incomplete .wd-cond__badge {
+    background: rgba(224, 170, 72, 0.22);
+    color: #8f6316;
+}
+
+.wd-page .wd-cond__item.is-blocked .wd-cond__badge {
+    background: rgba(224, 52, 79, 0.16);
+    color: var(--wd-danger);
+}
+
+.wd-page .wd-cond__desc {
+    margin: 5px 0 0;
+    color: var(--wd-muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+}
+
+.wd-page .wd-cond__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 11px;
+}
+
+.wd-page .wd-cond__stats span {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(22, 56, 111, 0.07);
+}
+
+.wd-page .wd-cond__stats em {
+    display: block;
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--wd-muted);
+}
+
+.wd-page .wd-cond__stats strong {
+    display: block;
+    margin-top: 3px;
+    color: var(--wd-navy);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    word-break: break-word;
+}
+
+.wd-page .wd-cond__bar {
+    height: 8px;
+    margin-top: 11px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(11, 26, 51, 0.09);
+}
+
+.wd-page .wd-cond__bar span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--wd-blue), var(--wd-mint));
+    transition: width 0.6s ease;
+}
+
+.wd-page .wd-cond__item.is-incomplete .wd-cond__bar span {
+    background: linear-gradient(90deg, #f4c15e, var(--wd-gold));
+}
+
+.wd-page .wd-cond__item.is-blocked .wd-cond__bar span {
+    background: linear-gradient(90deg, #ff8a9b, var(--wd-danger));
+}
+
+.wd-page .wd-cond__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    color: var(--wd-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.wd-page .wd-cond__foot strong {
+    color: var(--wd-navy-2);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.wd-page .wd-cond__msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 15px;
+    padding: 13px 15px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+}
+
+.wd-page .wd-cond__msg.is-ok {
+    border-color: rgba(62, 224, 176, 0.5);
+    background: linear-gradient(180deg, rgba(62, 224, 176, 0.14), rgba(62, 224, 176, 0.05));
+    color: #0b6b52;
+}
+
+.wd-page .wd-cond__msg.is-no {
+    border-color: rgba(224, 52, 79, 0.35);
+    background: linear-gradient(180deg, rgba(224, 52, 79, 0.1), rgba(224, 52, 79, 0.04));
+    color: #7c1d2c;
+}
+
+.wd-page .wd-cond__msg-ico {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.wd-page .wd-cond__msg-ico svg {
+    width: 17px;
+    height: 17px;
+}
+
+.wd-page .wd-cond__msg-text {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.wd-page .wd-cond__missing {
+    margin: 7px 0 0;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.7;
+}
+
+.wd-page .wd-cond__gate {
+    margin: 10px 0 0;
+    color: var(--wd-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.wd-page .wd-eligibility-error {
+    display: block;
+    margin-top: 10px;
+    text-align: center;
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 767px) {
     .wd-page .dashboard__content {
@@ -837,6 +1325,18 @@ onMounted(() => {
     .wd-page .wd-card {
         padding: 18px 16px;
         border-radius: 16px;
+    }
+
+    .wd-page .wd-cond__stats {
+        grid-template-columns: 1fr;
+    }
+
+    .wd-page .wd-cond__item {
+        padding: 13px 14px;
+    }
+
+    .wd-page .wd-cond__row {
+        flex-wrap: wrap;
     }
 }
 </style>

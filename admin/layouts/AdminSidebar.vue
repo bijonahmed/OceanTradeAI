@@ -218,6 +218,7 @@ const menuItems = ref([
     children: [
       { label: 'Add Post', icon: 'fa-circle', route: '/post/add' },
       { label: 'Post List', icon: 'fa-circle', route: '/post/list' },
+      { label: 'Slider Management', icon: 'fa-circle', route: '/slider/slider' },
 
     ]
   },

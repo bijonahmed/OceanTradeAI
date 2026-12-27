@@ -1,21 +1,19 @@
 <template>
-    <title>Post List</title>
+    <title>Posts</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Post List</p>
+                            <p>Posts</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
                                 <li class="breadcrumb-item">
                                     <LazyNuxtLink to="/admin/dashboard">Home</LazyNuxtLink>
                                 </li>
-                                <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/post/add">New</LazyNuxtLink>
-                                </li>
+                                <li class="breadcrumb-item active">Posts</li>
                             </ol>
                         </div>
                     </div>
@@ -24,89 +22,136 @@
 
             <section class="content">
                 <div class="container-fluid">
-                    <div class="row">
-                        <div class="col-12">
-                            <div class="row">
-                                <div class="col-lg-8 col-md-8 col-sm-12 mb-2">
-                                    <input type="text" v-model="searchQuery" class="form-control"
-                                        placeholder="Search title" />
+                    <div class="card">
+                        <!-- Card header -->
+                        <div
+                            class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2">
+                            <div>
+                                <h3 class="card-title mb-1">
+                                    <i class="fas fa-newspaper mr-1 text-primary"></i> All Posts
+                                </h3>
+                                <p class="text-muted mb-0" style="font-size: 12.5px;">
+                                    Create, preview and manage your static page content
+                                </p>
+                            </div>
+                            <LazyNuxtLink to="/post/add" class="btn btn-primary btn-sm px-3">
+                                <i class="fas fa-plus mr-1"></i> New Post
+                            </LazyNuxtLink>
+                        </div>
+
+                        <div class="card-body">
+                            <!-- Toolbar -->
+                            <div class="row mb-3 align-items-end">
+                                <div class="col-lg-5 col-md-6 col-12 mb-2">
+                                    <label class="mb-1" style="font-size: 12.5px;">Search</label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                        </div>
+                                        <input type="text" class="form-control" v-model="searchQuery"
+                                            placeholder="Search by title…" @keyup.enter="filterData" />
+                                    </div>
                                 </div>
 
-                                <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
+                                <div class="col-lg-3 col-md-3 col-6 mb-2">
+                                    <label class="mb-1" style="font-size: 12.5px;">Status</label>
                                     <select v-model="selectedFilter" class="form-control" @change="filterData">
                                         <option value="1">Active</option>
                                         <option value="0">Inactive</option>
                                     </select>
                                 </div>
 
-                                <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
-                                    <button @click="filterData()" class="btn btn-primary w-100">Filter</button>
+                                <div class="col-lg-2 col-md-3 col-6 mb-2">
+                                    <button @click="filterData()" class="btn btn-secondary w-100">
+                                        <i class="fas fa-filter mr-1"></i> Filter
+                                    </button>
+                                </div>
+
+                                <div class="col-lg-2 col-md-12 col-12 mb-2 text-lg-right">
+                                    <span class="post-count-chip">
+                                        <i class="fas fa-layer-group mr-1"></i>
+                                        {{ totalRecords }} post{{ totalRecords === 1 ? '' : 's' }}
+                                    </span>
                                 </div>
                             </div>
 
-                            <br />
-
-                            <div class="card">
-                                <div class="loading-indicator" v-if="loading" style="text-align: center;">
+                            <!-- Table -->
+                            <div class="table-responsive">
+                                <div class="loading-indicator text-center py-4" v-if="loading">
                                     <Loader />
                                 </div>
-                                <div class="card-body">
-                                    <div>
 
-                                        <table class="table w-100 table-wrapper">
-                                            <thead>
-                                                <tr>
-                                                    <th class="text-left">Title</th>
-                                                    <th class="text-center">Status</th>
-                                                    <th class="text-center">Action</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr v-for="item in productdata" :key="item.id">
-                                                    <td class="text-left">{{ item.name }}</td>
-                                                    <td class="text-center">
-                                                        <span v-if="(item.status == 1)"> Active </span>
-                                                        <span v-else> Inactive </span>
-                                                    </td>
-                                                    <td>
-                                                        <center>
-                                                            <button type="button"><i class="fas fa-edit"
-                                                                    @click="edit(item.id)"></i></button>
-                                                                    <button type="button"><i class="fas fa-search-plus"
-                                                                    @click="preview(item.id)"></i></button>
-                                                             
-                                                        </center>
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                            <tfoot>
-                                                <tr>
-                                                    <th class="text-left">Title</th>
-                                                    <th class="text-center">Status</th>
-                                                    <th class="text-center">Action</th>
-                                                </tr>
-                                            </tfoot>
-                                        </table>
-
-                                        <center>
-                                            <div class="pagination" style="text-align: center">
-                                                <button :disabled="currentPage === 1" @click="fetchData(currentPage - 1)">
-                                                    Previous
-                                                </button>
-                                                <template v-for="pageNumber in displayedPages" :key="pageNumber">
-                                                    <button @click="fetchData(pageNumber)">
-                                                        {{ pageNumber }}
+                                <table class="table w-100" v-else>
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 70px;">SL</th>
+                                            <th>Title</th>
+                                            <th class="text-left" style="width: 130px;">Status</th>
+                                            <th class="text-left" style="width: 160px;">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="item in productdata" :key="item.id">
+                                            <td class="text-muted">#{{ item.id }}</td>
+                                            <td class="text-left">
+                                                <span class="post-title-cell">
+                                                    <i class="fas fa-file-alt mr-2 text-muted"></i>
+                                                    {{ item.name || 'Untitled post' }}
+                                                </span>
+                                            </td>
+                                            <td class="text-left">
+                                                <span v-if="item.status == 1" class="badge bg-success">Active</span>
+                                                <span v-else class="badge bg-danger">Inactive</span>
+                                            </td>
+                                            <td class="text-left">
+                                                <div class="btn-group btn-group-sm">
+                                                    <button type="button" class="btn btn-outline-primary"
+                                                        title="Preview" @click="preview(item.id)">
+                                                        <i class="fas fa-eye"></i>
                                                     </button>
-                                                </template>
-                                                <button :disabled="currentPage === totalPages"
-                                                    @click="fetchData(currentPage + 1)">
-                                                    Next
-                                                </button>
-                                            </div>
-                                        </center>
-                                    </div>
-                                </div>
+                                                    <button type="button" class="btn btn-outline-primary"
+                                                        title="Edit" @click="edit(item.id)">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="productdata.length === 0">
+                                            <td colspan="4" class="text-center py-5">
+                                                <div class="empty-state">
+                                                    <i class="fas fa-inbox fa-2x mb-2"></i>
+                                                    <p class="mb-0">No posts found.</p>
+                                                    <small>Try a different search or create a new post.</small>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
+
+                            <!-- Pagination -->
+                            <nav class="d-flex flex-wrap align-items-center justify-content-between mt-3"
+                                v-if="totalPages > 1">
+                                <small class="text-muted">
+                                    Page {{ currentPage }} of {{ totalPages }}
+                                </small>
+                                <ul class="pagination pagination-sm mb-0">
+                                    <li class="page-item" :class="{ disabled: currentPage === 1 }">
+                                        <button class="page-link" :disabled="currentPage === 1"
+                                            @click="fetchData(currentPage - 1)">«</button>
+                                    </li>
+                                    <li v-for="pageNumber in displayedPages" :key="pageNumber" class="page-item"
+                                        :class="{ active: pageNumber === currentPage }">
+                                        <button class="page-link" @click="fetchData(pageNumber)">
+                                            {{ pageNumber }}
+                                        </button>
+                                    </li>
+                                    <li class="page-item" :class="{ disabled: currentPage === totalPages }">
+                                        <button class="page-link" :disabled="currentPage === totalPages"
+                                            @click="fetchData(currentPage + 1)">»</button>
+                                    </li>
+                                </ul>
+                            </nav>
                         </div>
                     </div>
                 </div>
@@ -117,11 +162,11 @@
 <script setup>
 import { ref, watch, onMounted } from "vue";
 import axios from "axios";
+
 definePageMeta({
     middleware: 'is-logged-out',
-    title: 'Profile' // Set your desired page title here
-
 })
+
 const router = useRouter();
 const loading = ref(false);
 const currentPage = ref(1);
@@ -129,8 +174,8 @@ const pageSize = 10;
 const totalRecords = ref(0);
 const totalPages = ref(0);
 const productdata = ref([]);
-const searchQuery = ref(""); // Add a ref for the search query
-const selectedFilter = ref(1); // Add a ref for the search query
+const searchQuery = ref("");
+const selectedFilter = ref(1);
 
 const fetchData = async (page) => {
     try {
@@ -139,8 +184,8 @@ const fetchData = async (page) => {
             params: {
                 page: page,
                 pageSize: pageSize,
-                searchQuery: searchQuery.value, // Pass the search query parameter
-                selectedFilter: selectedFilter.value, // Pass the search query parameter
+                searchQuery: searchQuery.value,
+                selectedFilter: selectedFilter.value,
             },
         });
         productdata.value = response.data.data;
@@ -148,7 +193,7 @@ const fetchData = async (page) => {
         totalPages.value = response.data.total_pages;
         currentPage.value = response.data.current_page;
     } catch (error) {
-        // Handle error
+        console.error('Error fetching posts:', error);
     } finally {
         loading.value = false;
     }
@@ -158,37 +203,19 @@ onMounted(() => {
     fetchData(currentPage.value);
 });
 
-// Watch for changes in current page and fetch data accordingly
 watch(currentPage, (newPage) => {
     fetchData(newPage);
 });
 
-// Define a method to handle editing
 const edit = (id) => {
-
     router.push({
         path: '/post/edit',
         query: {
             parameter: id
         }
     });
-    // Your logic for editing goes here
-    console.log('Editing item with id:', id);
 };
 
-
-
-
-
-
-
-// Define a method to handle deleting
-const deleteProduct = (id) => {
-    // Your logic for deleting goes here
-    console.log('Deleting item with id:', id);
-};
-
-// Define a method to handle previewing
 const preview = (id) => {
     router.push({
         path: '/post/preview',
@@ -196,12 +223,10 @@ const preview = (id) => {
             parameter: id
         }
     });
-    console.log('Previewing item with id:', id);
 };
 
-// Compute the range of displayed pages
 const displayedPages = computed(() => {
-    const maxDisplayedPages = 10; // Maximum number of displayed pages
+    const maxDisplayedPages = 10;
     const startPage = Math.max(
         1,
         currentPage.value - Math.floor(maxDisplayedPages / 2)
@@ -217,73 +242,49 @@ const displayedPages = computed(() => {
 });
 
 const filterData = () => {
-    fetchData(1); // Reset to first page when search query changes
+    fetchData(1);
 };
 </script>
 
-<style>
-.pagination {
-    display: inline-block;
+<style scoped>
+.post-count-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #4338ca;
+    background: #eef1ff;
+    border: 1px solid #e0e6ff;
+    border-radius: 20px;
+    padding: 6px 14px;
+}
+
+.post-title-cell {
+    font-weight: 600;
+    color: var(--ink, #1e293b);
+}
+
+.empty-state {
+    color: var(--muted, #64748b);
+}
+
+.empty-state i {
+    opacity: 0.5;
+}
+
+.pagination .page-link {
+    border: 1px solid var(--line, #e6eaf2);
+    min-width: 34px;
     text-align: center;
-}
-
-.pagination button {
-    margin: 0 5px;
     padding: 5px 10px;
-    background-color: #2f2f2f;
-    color: #fff;
-    border: none;
-    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
+    background-color: #fff;
 }
 
-.pagination button:hover {
-    background-color: #0056b3;
+.btn-group-sm .btn {
+    padding: 4px 10px;
 }
-
-.pagination button[disabled] {
-    background-color: #6c757d;
-    cursor: not-allowed;
-}
-
-.card-body {
-    -ms-flex: 1 1 auto;
-    flex: 1 1 auto;
-    min-height: 1px;
-    padding: 0.5rem;
-}
-
-.btnSize {
-    font-size: 12px;
-    padding: 3px;
-}
-
-/* Table */
-.table-wrapper {
-    width: 100%;
-    /* max-width: 500px; */
-    overflow-x: auto;
-}
-
-.table td,
-.table th {
-    padding: .2rem;
-    vertical-align: top;
-    border-top: 1px solid #dae2ea;
-}
-
-table {
-    border-collapse: collapse;
-    width: 100%;
-}
-
-th,
-td {
-    padding: 1px;
-    text-align: left;
-    border-bottom: 1px solid #ddd;
-}
-
-tr:hover {
-    background-color: rgb(221, 221, 221);
-}</style>
+</style>

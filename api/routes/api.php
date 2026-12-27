@@ -29,6 +29,7 @@ use App\Http\Controllers\Report\ReportController;
 use App\Http\Controllers\Report\PartnerReportController;
 use App\Http\Controllers\Chat\ChatController;
 use App\Http\Controllers\Mining\MiningController;
+use App\Http\Controllers\Mining\MiningHeroSlideController;
 use App\Http\Controllers\Mining\MiningRentalController;
 use App\Http\Middleware\CheckUserStatus;
 use App\Http\Controllers\ForgotPasswordController;
@@ -268,6 +269,7 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         'prefix' => 'deposit'
     ], function () {
         Route::get('getDepositfetchdata', [DepositController::class, 'getDepositfetchdata']);
+        Route::get('withdrawEligibility', [DepositController::class, 'getWithdrawalEligibility']);
         Route::get('getWithdrwalfetchdata', [DepositController::class, 'getWithdrwalfetchdata']);
         Route::get('getSendReceived', [DepositController::class, 'getSendReceived']);
         Route::get('getWithMethodList', [DepositController::class, 'getWithMethodList']);
@@ -357,6 +359,14 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         // Welcome bonus — free 10 USDT machine for 30 days, once per user
         Route::get('welcome-bonus', [MiningRentalController::class, 'welcomeBonusStatus']);
         Route::post('welcome-bonus', [MiningRentalController::class, 'claimWelcomeBonus']);
+
+        // Mining page hero slider slides (dynamic)
+        Route::get('hero-slides', [MiningHeroSlideController::class, 'index']);
+        Route::get('hero-slides/all', [MiningHeroSlideController::class, 'all']);
+        Route::get('hero-slides/{id}', [MiningHeroSlideController::class, 'show']);
+        Route::post('hero-slides', [MiningHeroSlideController::class, 'store']);
+        Route::post('hero-slides/{id}', [MiningHeroSlideController::class, 'update']);
+        Route::delete('hero-slides/{id}', [MiningHeroSlideController::class, 'destroy']);
     });
 
     Route::group([

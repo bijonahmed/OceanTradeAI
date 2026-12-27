@@ -29,6 +29,8 @@ use App\Models\LoanPayHistory;
 use App\Models\SendReceived;
 use App\Models\UserPaymentAddress;
 use App\Models\WithdrawMethod;
+use App\Models\Trade;
+use App\Models\MiningHistory;
 use Illuminate\Support\Str;
 use App\Rules\MatchOldPassword;
 use Illuminate\Support\Facades\Hash;
@@ -330,6 +332,152 @@ class DepositController extends Controller
         }
     }
 
+    /**
+     * Withdrawal eligibility (all four conditions) for the logged-in user.
+     *
+     * GET /api/deposit/withdrawEligibility
+     */
+    public function getWithdrawalEligibility()
+    {
+        return response()->json($this->buildWithdrawalEligibility(), 200);
+    }
+
+    /**
+     * Build the four withdrawal conditions from trusted database records only.
+     *
+     * Shared by the eligibility endpoint and withdrawRequest() so a request can
+     * never bypass the conditions from the frontend.
+     *
+     * Conditions:
+     *  1. Loan balance        -> must be exactly 0 (LoanController logic)
+     *  2. Minimum trading     -> trade.tradeAmount sum vs setting.minimum_trade_amount
+     *  3. Minimum deposit     -> approved deposit sum vs setting.minimum_deposit_amount
+     *  4. Minimum mining runs -> completed mining_process_history count vs setting.minimum_mining_sessions
+     */
+    private function buildWithdrawalEligibility()
+    {
+        $userId  = $this->userid;
+        $setting = Setting::find(1);
+
+        // Condition 1 — outstanding loan balance (same maths as LoanController::userWiseLoanCheck).
+        $loanTaken   = abs((float) LoanPayHistory::where('type', 1)->where('user_id', $userId)->where('status', 0)->sum('amount'));
+        $loanPaid    = abs((float) LoanPayHistory::where('type', 2)->where('user_id', $userId)->where('status', 1)->sum('amount'));
+        $loanBalance = max(0, $loanTaken - $loanPaid);
+
+        // Condition 2 — completed trading volume against the configured minimum.
+        $tradingVolume   = (float) Trade::where('user_id', $userId)->sum('tradeAmount');
+        $requiredTrading = (float) ($setting->minimum_trade_amount ?? 0);
+
+        // Condition 3 — eligible (approved) deposits against the configured minimum.
+        $depositAmount   = (float) Deposit::where('user_id', $userId)->where('status', 1)->sum('deposit_amount');
+        $requiredDeposit = (float) ($setting->minimum_deposit_amount ?? 0);
+
+        // Condition 4 — completed mining sessions (claimed, or run time already over).
+        $miningSessions = MiningHistory::where('user_id', $userId)
+            ->where(function ($query) {
+                $query->whereNotNull('claimed_at')
+                    ->orWhere('end_time', '<=', Carbon::now()->format('Y-m-d H:i:s'));
+            })
+            ->count();
+        $requiredMining = (int) ($setting->minimum_mining_sessions ?? 0);
+
+        $loanFulfilled    = $loanBalance <= 0;
+        $tradingFulfilled = $tradingVolume >= $requiredTrading;
+        $depositFulfilled = $depositAmount >= $requiredDeposit;
+        $miningFulfilled  = $miningSessions >= $requiredMining;
+
+        $loanProgress    = $loanTaken > 0 ? min(100, round(($loanPaid / $loanTaken) * 100)) : ($loanFulfilled ? 100 : 0);
+        $tradingProgress = $requiredTrading > 0 ? min(100, round(($tradingVolume / $requiredTrading) * 100)) : 100;
+        $depositProgress = $requiredDeposit > 0 ? min(100, round(($depositAmount / $requiredDeposit) * 100)) : 100;
+        $miningProgress  = $requiredMining > 0 ? min(100, round(($miningSessions / $requiredMining) * 100)) : 100;
+
+        $conditions = [
+            'loan' => [
+                'key'         => 'loan',
+                'title'       => 'Loan Balance',
+                'description' => 'Any outstanding loan must be fully repaid. Your loan balance has to be exactly 0 USDT.',
+                'required'    => 0.00,
+                'current'     => round($loanBalance, 2),
+                'remaining'   => $loanFulfilled ? 0.00 : round($loanBalance, 2),
+                'unit'        => 'USDT',
+                'progress'    => $loanProgress,
+                'fulfilled'   => $loanFulfilled,
+            ],
+            'trading' => [
+                'key'         => 'trading',
+                'title'       => 'Minimum Trading Amount',
+                'description' => 'Complete the required minimum trading volume before you can withdraw.',
+                'required'    => round($requiredTrading, 2),
+                'current'     => round($tradingVolume, 2),
+                'remaining'   => round(max(0, $requiredTrading - $tradingVolume), 2),
+                'unit'        => 'USDT',
+                'progress'    => $tradingProgress,
+                'fulfilled'   => $tradingFulfilled,
+            ],
+            'deposit' => [
+                'key'         => 'deposit',
+                'title'       => 'Minimum Deposit Amount',
+                'description' => 'Your eligible (approved) deposits must reach the required minimum deposit amount.',
+                'required'    => round($requiredDeposit, 2),
+                'current'     => round($depositAmount, 2),
+                'remaining'   => round(max(0, $requiredDeposit - $depositAmount), 2),
+                'unit'        => 'USDT',
+                'progress'    => $depositProgress,
+                'fulfilled'   => $depositFulfilled,
+            ],
+            'mining' => [
+                'key'         => 'mining',
+                'title'       => 'Minimum Number of Mining',
+                'description' => 'Finish the required number of mining sessions before you can withdraw.',
+                'required'    => $requiredMining,
+                'current'     => (int) $miningSessions,
+                'remaining'   => max(0, $requiredMining - (int) $miningSessions),
+                'unit'        => 'sessions',
+                'progress'    => $miningProgress,
+                'fulfilled'   => $miningFulfilled,
+            ],
+        ];
+
+        foreach ($conditions as $key => &$condition) {
+            // completed = green, blocked = red (nothing achieved or loan still open),
+            // incomplete = orange (partially on the way).
+            if ($condition['fulfilled']) {
+                $condition['state'] = 'completed';
+            } elseif ($key === 'loan' || (float) $condition['current'] <= 0) {
+                $condition['state'] = 'blocked';
+            } else {
+                $condition['state'] = 'incomplete';
+            }
+        }
+        unset($condition);
+
+        $labels = [
+            'loan'     => 'Loan Balance',
+            'trading'  => 'Minimum Trading Amount',
+            'deposit'  => 'Minimum Deposit Amount',
+            'mining'   => 'Minimum Number of Mining',
+        ];
+
+        $unmet = [];
+        foreach ($conditions as $key => $condition) {
+            if (! $condition['fulfilled']) {
+                $unmet[] = $key;
+            }
+        }
+
+        $eligible = empty($unmet);
+
+        return [
+            'eligible'     => $eligible,
+            'unmet'        => $unmet,
+            'unmet_labels' => array_values(array_intersect_key($labels, array_flip($unmet))),
+            'conditions'   => $conditions,
+            'message'      => $eligible
+                ? 'Congratulations! You have fulfilled all withdrawal requirements. You can now submit your withdrawal request.'
+                : 'Your withdrawal request is currently unavailable. Please complete all withdrawal conditions before proceeding.',
+        ];
+    }
+
     public function withdrawRequest(Request $request)
     {
 
@@ -368,10 +516,11 @@ class DepositController extends Controller
         }
 
 
-        $chkloanAmt     = LoanPayHistory::where('type', 1)->where('status', 0)->sum('amount');
+        // Outstanding loan must be zero — checked for THIS user only.
+        $chkloanAmt     = LoanPayHistory::where('type', 1)->where('user_id', $userid)->where('status', 0)->sum('amount');
         $loanAmount     = abs($chkloanAmt);
 
-        $chkPayloanAmt  = LoanPayHistory::where('type', 2)->where('status', 1)->sum('amount');
+        $chkPayloanAmt  = LoanPayHistory::where('type', 2)->where('user_id', $userid)->where('status', 1)->sum('amount');
         $loanPayAmount  = abs($chkPayloanAmt);
 
         $payResult = $loanAmount - $loanPayAmount;
@@ -380,6 +529,24 @@ class DepositController extends Controller
 
         if ($payResult > 0) {
             return response()->json(['errors' => ['error_usdt' => ["Your pay amount must not be greater than the loan amount. Loan Amount is $payResult USDT"]]], 422);
+        }
+
+        // Withdrawal eligibility gate — all four conditions are recalculated from
+        // the database on every request, so the frontend can never bypass them.
+        $eligibility = $this->buildWithdrawalEligibility();
+        if (empty($eligibility['eligible'])) {
+            return response()->json([
+                'errors' => [
+                    'eligibility' => [
+                        $eligibility['message']
+                        . ' Incomplete: '
+                        . implode(', ', $eligibility['unmet_labels'])
+                        . '.',
+                    ],
+                ],
+                'unmet_conditions' => $eligibility['unmet'],
+                'conditions'       => $eligibility['conditions'],
+            ], 422);
         }
 
         $uniqueID = 'W.' . $this->generateUnique4DigitNumber();

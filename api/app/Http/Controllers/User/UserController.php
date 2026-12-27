@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Services\DownlineService;
 use App\Http\Controllers\Controller;
 use App\Models\AffiliateSetup;
+use App\Models\BuyToken;
 use App\Models\Community;
 use App\Models\Deposit;
 use App\Models\ExpenseHistory;
@@ -13,6 +14,7 @@ use App\Models\LoanRequest;
 use App\Models\LoanReturn;
 use App\Models\ManualAdjustment;
 use App\Models\ManualAdjustmentDelete;
+use App\Models\MiningBalanceSum;
 use App\Models\MiningServicesBuyHistory;
 use App\Models\MystoreHistory;
 use App\Models\Order;
@@ -372,6 +374,22 @@ class UserController extends Controller
 
         $today_date             = date("Y-m-d");
         $service_price          = $active_matching && $active_matching->end_date >= $today_date ? (!empty($active_matching->service_price) ? $active_matching->service_price : 0) : 0;
+
+        // OCN token balance for this user, using the same formula as the
+        // user-facing dashboard (BalanceController::getBalance): mining balance
+        // sum plus purchased tokens.
+        $miningBalanceSum       = MiningBalanceSum::where('user_id', $user_id)
+            ->whereNotNull('ocn_balance')
+            ->sum('ocn_balance');
+        $tokenBalance           = BuyToken::where('user_id', $user_id)->sum('get_token');
+        $ocnBalance             = $miningBalanceSum + $tokenBalance;
+
+        // Current OCN price, using the same formula as TradingController::getCurrentPrice.
+        $buyTokenAll            = BuyToken::sum('usdt_amount');
+        $totalSupply            = !empty($setting->total_supply) ? $setting->total_supply : 0;
+        $liquidityTotalSupply   = !empty($setting->liquidity_total_supply) ? $setting->liquidity_total_supply : 0;
+        $priceResult            = floatval($liquidityTotalSupply) + floatval($buyTokenAll);
+        $currentPrice           = $totalSupply ? ($priceResult / $totalSupply) : 0;
         // The swap ledger table was never created in this database, so these
         // queries would throw SQLSTATE[42S02] and fail the whole payload.
         $swap_tran              = collect();
@@ -418,6 +436,8 @@ class UserController extends Controller
         $marketCap              = $setting->liquidity_total_supply * $beganing_price;
 
         $data['available_balance']        = !empty($row->available_balance) ? $row->available_balance : 0;
+        $data['ocn_token']                = $ocnBalance;
+        $data['ocn_current_price']        = number_format($currentPrice, 10, '.', '');
 
         if (!empty($user_id)) {
             $data['mining_amount']          = number_format($uicAmount, 2);
@@ -830,6 +850,8 @@ class UserController extends Controller
         $withdraw_usdt      = $response instanceof JsonResponse ? $response->getData(true)['withdraw_usdt'] : 0;
         $withdraw_uic       = $response instanceof JsonResponse ? $response->getData(true)['withdraw_uic'] : 0;
         $airdrop            = $response instanceof JsonResponse ? $response->getData(true)['available_balance'] : 0;
+        $ocn_token          = $response instanceof JsonResponse ? $response->getData(true)['ocn_token'] : 0;
+        $ocn_current_price  = $response instanceof JsonResponse ? $response->getData(true)['ocn_current_price'] : 0;
         $register_bonus     = $response instanceof JsonResponse ? $response->getData(true)['register_bonus'] : 0;
         $adj_type_sum       = $response instanceof JsonResponse ? $response->getData(true)['adj_type_sum'] : 0;
         $adj_type_minus     = $response instanceof JsonResponse ? $response->getData(true)['adj_type_minus'] : 0;
@@ -841,7 +863,7 @@ class UserController extends Controller
         $settingRow         = Setting::find(1);
         $circulatingSupply  = $response instanceof JsonResponse ? $response->getData(true)['circulatingSupply'] : 0;
         $marketCap          = $response instanceof JsonResponse ? $response->getData(true)['marketCap'] : 0;
-        $currentPrice_top   = $response instanceof JsonResponse ? $response->getData(true)['currentPrice'] : 0;
+        $currentPrice_top   = $ocn_current_price ?: ($response instanceof JsonResponse ? $response->getData(true)['currentPrice'] : 0);
         $maximum_supply     = $settingRow->maximum_supply ?? 0;
         $total_supply       = $settingRow->total_supply ?? 0;
 
@@ -960,6 +982,7 @@ class UserController extends Controller
             'total_success_withdraw'      =>  'UIC:' . number_format($withdraw_uic, 2) . ', USDT: ' . number_format($withdraw_usdt, 2),
 
             'total_airdrop'               => '$' . number_format($airdrop, 2),
+            'ocn_token'                   => $ocn_token,
             'total_profit'                => '$' . number_format($profit_amount, 2),
             'total_commission'            => '$' . number_format($commission_sum, 2),
 
@@ -1199,7 +1222,11 @@ class UserController extends Controller
         if ($searchQuery !== '') {
             $query->where(function ($q) use ($searchQuery) {
                 $q->where('users.email', 'like', '%' . $searchQuery . '%')
-                    ->orWhere('users.name', 'like', '%' . $searchQuery . '%');
+                    ->orWhere('users.name', 'like', '%' . $searchQuery . '%')
+                    ->orWhere('users.phone_number', 'like', '%' . $searchQuery . '%');
+                if (ctype_digit($searchQuery)) {
+                    $q->orWhere('users.id', (int) $searchQuery);
+                }
             });
         }
 
@@ -1217,7 +1244,11 @@ class UserController extends Controller
         if ($searchQuery !== '') {
             $countsQuery->where(function ($q) use ($searchQuery) {
                 $q->where('users.email', 'like', '%' . $searchQuery . '%')
-                    ->orWhere('users.name', 'like', '%' . $searchQuery . '%');
+                    ->orWhere('users.name', 'like', '%' . $searchQuery . '%')
+                    ->orWhere('users.phone_number', 'like', '%' . $searchQuery . '%');
+                if (ctype_digit($searchQuery)) {
+                    $q->orWhere('users.id', (int) $searchQuery);
+                }
             });
         }
         $activeCount   = (clone $countsQuery)->where('users.status', 1)->count();
