@@ -19,7 +19,7 @@
               :class="['nav-link', { active: isItemActive(menuItem) }]">
               <i :class="'nav-icon fas ' + menuItem.icon"></i>
               <p>
-                {{ menuItem.label }}
+                {{ $t(menuItem.label) }}
                 <i v-if="menuItem.children" class="right fas fa-angle-down"></i>
               </p>
             </router-link>
@@ -27,7 +27,7 @@
             <ul v-if="menuItem.children" class="nav nav-treeview">
               <li v-for="(childItem, childIndex) in menuItem.children" :key="childIndex" class="nav-item">
                 <router-link :to="childItem.route" :class="['nav-link', { active: route.path === childItem.route }]">
-                  <p>{{ childItem.label }}</p>
+                  <p>{{ $t(childItem.label) }}</p>
                 </router-link>
               </li>
             </ul>
@@ -69,7 +69,7 @@ onMounted(async () => {
 });
 const menuItems = ref([
   {
-    label: "Dashboard",
+    label: "menu.dashboard",
     icon: "fa-home",
     badge: "New",
     open: false,
@@ -77,7 +77,7 @@ const menuItems = ref([
     children: null,
   },
   {
-    label: "Profile",
+    label: "menu.profile",
     icon: "fa-th",
     badge: "New",
     open: false,
@@ -85,77 +85,77 @@ const menuItems = ref([
     children: null,
   },
   {
-    label: "User Management",
+    label: "menu.userManagement",
     icon: "nav-icon fas fa-users",
     badge: "6",
     open: false,
     route: null,
     children: [
       //{ label: 'Partners Downline', icon: 'fa-circle', route: '/usermanagement/store-management' },
-      { label: "Super Admin list", icon: "fa-circle", route: "/usermanagement/superadmin-list", },
-      { label: "Agent list", icon: "fa-circle", route: "/usermanagement/agent-list", },
-      { label: "User list", icon: "fa-circle", route: "/usermanagement/userlist", },
-      { label: 'Affiliate ', icon: 'fa-circle', route: '/usermanagement/affiliate' },
+      { label: "menu.superAdminList", icon: "fa-circle", route: "/usermanagement/superadmin-list", },
+      { label: "menu.agentList", icon: "fa-circle", route: "/usermanagement/agent-list", },
+      { label: "menu.userList", icon: "fa-circle", route: "/usermanagement/userlist", },
+      { label: 'menu.affiliate', icon: 'fa-circle', route: '/usermanagement/affiliate' },
 
 
     ],
   },
 
   {
-    label: 'Trading Management',
+    label: 'menu.tradingManagement',
     icon: 'fa-folder',
     badge: '',
     open: false,
     route: null,
     children: [
-      { label: "Trade List", icon: "fa-circle", route: "/walletmanagement/trade-request-management", },
-      { label: 'Market List', icon: 'fa-circle', route: '/trading/category-list' },
-      { label: 'Pairs List', icon: 'fa-circle', route: '/trading/subcategory-list' },
-      { label: 'Duration List', icon: 'fa-circle', route: '/trading/duration-list' },
+      { label: "menu.tradeList", icon: "fa-circle", route: "/walletmanagement/trade-request-management", },
+      { label: 'menu.marketList', icon: 'fa-circle', route: '/trading/category-list' },
+      { label: 'menu.pairsList', icon: 'fa-circle', route: '/trading/subcategory-list' },
+      { label: 'menu.durationList', icon: 'fa-circle', route: '/trading/duration-list' },
 
     ]
   },
 
   {
-    label: 'Loan Management',
+    label: 'menu.loanManagement',
     icon: 'fa-folder',
     badge: '',
     open: false,
     route: null,
     children: [
-      { label: 'Loan Setup', icon: 'fa-circle', route: '/setting/loan/loan-list' },
-      { label: "Loan List", icon: "fa-circle", route: "/walletmanagement/loan-management", },
-      { label: "Payment", icon: "fa-circle", route: "/walletmanagement/pay-loan-return-management", },
+      { label: 'menu.loanSetup', icon: 'fa-circle', route: '/setting/loan/loan-list' },
+      { label: "menu.loanList", icon: "fa-circle", route: "/walletmanagement/loan-management", },
+      { label: "menu.payment", icon: "fa-circle", route: "/walletmanagement/pay-loan-return-management", },
     ]
   },
 
   {
-    label: 'Reward Management',
+    label: 'menu.rewardManagement',
     icon: 'fa-folder',
     badge: '',
     open: false,
     route: null,
     children: [
-      { label: 'Reward Setup', icon: 'fa-circle', route: '/setting/reward/rewardcenter-list' },
-      { label: "Reward List", icon: "fa-circle", route: "/walletmanagement/reward-center-management", },
+      { label: 'menu.rewardSetup', icon: 'fa-circle', route: '/setting/reward/rewardcenter-list' },
+      { label: "menu.rewardList", icon: "fa-circle", route: "/walletmanagement/reward-center-management", },
 
     ]
   },
 
 
   {
-    label: 'Mining Management',
+    label: 'menu.miningManagement',
     icon: 'fa-folder',
     badge: '',
     open: false,
     route: null,
     children: [
-      { label: "Machine Setup", icon: "fa-circle", route: "/setting/mining-category-list", },
-      { label: "Rental List", icon: "fa-circle", route: "/setting/mining-rental-list", },
-      { label: "Mining Cycle History", icon: "fa-circle", route: "/setting/mining-cycle-list", },
-      { label: "Mining Duration", icon: "fa-circle", route: "/setting/duration/mining-duration-list", },
-      { label: "Mining List", icon: "fa-circle", route: "/walletmanagement/mining-management", },
-      { label: "Boost Mining Setup", icon: "fa-circle", route: "/setting/boost/boostMiningSetupList" },
+      { label: "menu.machineSetup", icon: "fa-circle", route: "/setting/mining-category-list", },
+      { label: "menu.rentalList", icon: "fa-circle", route: "/setting/mining-rental-list", },
+      { label: "menu.miningCycleHistory", icon: "fa-circle", route: "/setting/mining-cycle-list", },
+      { label: "menu.miningDuration", icon: "fa-circle", route: "/setting/duration/mining-duration-list", },
+      { label: "menu.miningList", icon: "fa-circle", route: "/walletmanagement/mining-management", },
+      { label: "menu.boostMiningSetup", icon: "fa-circle", route: "/setting/boost/boostMiningSetupList" },
       //    { label: "Boost Bot Setup", icon: "fa-circle", route: "/setting/boost/boostBotList" },
 
     ]
@@ -163,7 +163,7 @@ const menuItems = ref([
 
   //new menu
   {
-    label: "System settings",
+    label: "menu.systemSettings",
     icon: "nav-icon fas fa-cog",
     badge: "6",
     open: false,
@@ -171,54 +171,54 @@ const menuItems = ref([
     children: [
       // { label: 'Reward Center List', icon: 'fa-circle', route: '/setting/reward/rewardcenter-list' },
 
-      { label: "Global Wallet Address", icon: "fa-circle", route: "/setting/wallet/globalwalletAddressList" },
-      { label: "Real Time Wallet Tracking", icon: "fa-circle", route: "/setting/wallet/realtimewalletTracking" },
-      { label: "Notification", icon: "fa-circle", route: "/setting/notificationlist" },
-      { label: "Pre-Setting", icon: "fa-circle", route: "/setting/presetting" },
+      { label: "menu.globalWalletAddress", icon: "fa-circle", route: "/setting/wallet/globalwalletAddressList" },
+      { label: "menu.realTimeWalletTracking", icon: "fa-circle", route: "/setting/wallet/realtimewalletTracking" },
+      { label: "menu.notification", icon: "fa-circle", route: "/setting/notificationlist" },
+      { label: "menu.preSetting", icon: "fa-circle", route: "/setting/presetting" },
 
-      { label: "Community List", icon: "fa-circle", route: "/setting/community/list", },
-      { label: "Affiliate Setup", icon: "fa-circle", route: "/setting/affiliate/affiliate-setup-list", },
+      { label: "menu.communityList", icon: "fa-circle", route: "/setting/community/list", },
+      { label: "menu.affiliateSetup", icon: "fa-circle", route: "/setting/affiliate/affiliate-setup-list", },
     ],
   },
   {
-    label: "Payment Management",
+    label: "menu.paymentManagement",
     icon: "nav-icon fas fa-cog",
     badge: "66",
     open: false,
     route: null,
     children: [
-      { label: "Deposit Request ", icon: "fa-circle", route: "/walletmanagement/deposit-management", },
-      { label: "Pay (Loan Return)", icon: "fa-circle", route: "/walletmanagement/pay-loan-return-management", },
+      { label: "menu.depositRequest", icon: "fa-circle", route: "/walletmanagement/deposit-management", },
+      { label: "menu.payLoanReturn", icon: "fa-circle", route: "/walletmanagement/pay-loan-return-management", },
 
     ],
   },
 
   {
-    label: "Wallet Management",
+    label: "menu.walletManagement",
     icon: "nav-icon fas fa-cog",
     badge: "6",
     open: false,
     route: null,
     children: [
 
-      { label: "Withdrawal Request", icon: "fa-circle", route: "/walletmanagement/withdrawal-management", },
+      { label: "menu.withdrawalRequest", icon: "fa-circle", route: "/walletmanagement/withdrawal-management", },
       //    { label: "Reward center Request", icon: "fa-circle", route: "/walletmanagement/reward-center-management", },
-      { label: "All User with Address", icon: "fa-circle", route: "/walletmanagement/withdrawal-address", },
-      { label: "Manual Adjustment report", icon: "fa-circle", route: "/walletmanagement/manual-adjustment-report", },
-      { label: "Create Manual adjustment", icon: "fa-circle", route: "/walletmanagement/manual-adjustment", },
+      { label: "menu.allUserWithAddress", icon: "fa-circle", route: "/walletmanagement/withdrawal-address", },
+      { label: "menu.manualAdjustmentReport", icon: "fa-circle", route: "/walletmanagement/manual-adjustment-report", },
+      { label: "menu.createManualAdjustment", icon: "fa-circle", route: "/walletmanagement/manual-adjustment", },
     ],
   },
 
   {
-    label: 'Post Management',
+    label: 'menu.postManagement',
     icon: 'fa-folder',
     badge: '',
     open: false,
     route: null,
     children: [
-      { label: 'Add Post', icon: 'fa-circle', route: '/post/add' },
-      { label: 'Post List', icon: 'fa-circle', route: '/post/list' },
-      { label: 'Slider Management', icon: 'fa-circle', route: '/slider/slider' },
+      { label: 'menu.addPost', icon: 'fa-circle', route: '/post/add' },
+      { label: 'menu.postList', icon: 'fa-circle', route: '/post/list' },
+      { label: 'menu.sliderManagement', icon: 'fa-circle', route: '/slider/slider' },
 
     ]
   },

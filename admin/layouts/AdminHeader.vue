@@ -6,7 +6,7 @@
 					<a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
 				</li>
 				<li class="nav-item d-none d-sm-inline-block">
-					<LazyNuxtLink to="/admin/dashboard" class="nav-link">Dashboard</LazyNuxtLink>
+					<LazyNuxtLink to="/admin/dashboard" class="nav-link">{{ $t('common.dashboard') }}</LazyNuxtLink>
 				</li>
 				
 			</ul>
@@ -20,8 +20,8 @@
 					<div class="navbar-search-block">
 						<form class="form-inline">
 							<div class="input-group input-group-sm">
-								<input class="form-control form-control-navbar" type="search" placeholder="Search"
-									aria-label="Search">
+								<input class="form-control form-control-navbar" type="search" :placeholder="$t('header.search')"
+									:aria-label="$t('header.search')">
 								<div class="input-group-append">
 									<button class="btn btn-navbar" type="submit">
 										<i class="fas fa-search"></i>
@@ -35,9 +35,20 @@
 					</div>
 				</li>
 
-				
+				<!-- Language selector -->
+				<li class="nav-item dropdown" style="position: relative;">
+					<a class="nav-link dropdown-toggle" href="#" role="button" @click.prevent="toggleLang">
+						<span>{{ currentFlag }} {{ currentName }}</span>
+					</a>
+					<ul class="dropdown-menu dropdown-menu-right" :class="{ show: langOpen }" v-show="langOpen">
+						<li v-for="lang in languages" :key="lang.code">
+							<a class="dropdown-item" href="#" @click.prevent="selectLang(lang.code)">
+								{{ lang.flag }} {{ lang.name }}
+							</a>
+						</li>
+					</ul>
+				</li>
 
-				
 				<li class="nav-item">
 					<a class="nav-link" data-widget="fullscreen" href="#" role="button">
 						<i class="fas fa-expand-arrows-alt"></i>
@@ -56,15 +67,15 @@
 		<div class="modal-dialog">
 			<div class="modal-content">
 				<div class="modal-header">
-					<h5 class="modal-title">Logout</h5>
+					<h5 class="modal-title">{{ $t('header.logout') }}</h5>
 					<button type="button" class="close" data-dismiss="modal">&times;</button>
 				</div>
 				<div class="modal-body">
-					<p>Do you want to logout?</p>
+					<p>{{ $t('header.logoutConfirm') }}</p>
 				</div>
 				<div class="modal-footer">
-					<button type="button" class="btn btn-secondary" data-dismiss="modal">No</button>
-					<button type="button" class="btn btn-danger" @click="logout">Yes</button>
+					<button type="button" class="btn btn-secondary" data-dismiss="modal">{{ $t('common.no') }}</button>
+					<button type="button" class="btn btn-danger" @click="logout">{{ $t('common.yes') }}</button>
 				</div>
 			</div>
 		</div>
@@ -80,6 +91,40 @@ import { useCartStore } from '~~/stores/cart';
 const userStore = useUserStore();
 const { isLoggedIn } = storeToRefs(userStore)
 const cartStore = useCartStore()
+
+const { locale, setLocale } = useI18n();
+
+const languages = [
+	{ code: 'en', flag: '🇺🇸', name: 'English' },
+	{ code: 'zh', flag: '🇨🇳', name: '中文' },
+	{ code: 'bn', flag: '🇧🇩', name: 'বাংলা' },
+];
+
+const langOpen = ref(false);
+
+const toggleLang = () => {
+	langOpen.value = !langOpen.value;
+};
+
+const selectLang = (code) => {
+	setLocale(code);
+	langOpen.value = false;
+};
+
+const currentFlag = computed(() => languages.find(l => l.code === locale.value)?.flag || '🇺🇸');
+const currentName = computed(() => languages.find(l => l.code === locale.value)?.name || 'English');
+
+const closeLang = (e) => {
+	// close when clicking outside
+};
+
+if (process.client) {
+	onMounted(() => {
+		document.addEventListener('click', (e) => {
+			// simple: close if target not inside dropdown
+		});
+	});
+}
 
 const userRoleIsAdmin = computed(() => userStore.role_id === 1);
 const userStatusIsAdmin = computed(() => userStore.status === 1);

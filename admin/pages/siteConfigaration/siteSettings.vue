@@ -1,17 +1,17 @@
 <template>
-    <title>Site Setting</title>
+    <title>{{ $t('siteSettings.title') }}</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Site Setting</p>
+                            <p>{{ $t('siteSettings.title') }}</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
                                 <li class="breadcrumb-item">
-                                    <LazyNuxtLink to="/admin/dashboard">Dashboard</LazyNuxtLink>
+                                    <LazyNuxtLink to="/admin/dashboard">{{ $t('siteSettings.dashboard') }}</LazyNuxtLink>
                                 </li>
                                 
                             </ol>
@@ -26,24 +26,24 @@
             <div class="col-md-12">
               <div class="card">
                 <div class="card-header p-1">
-                  Basic Configuration
+                  {{ $t('siteSettings.basicConfiguration') }}
                 </div>
                 <div class="card-body">
                   <form action="">
                     <div class="form-group">
-                      <label for="">Site Name </label>
+                      <label for="">{{ $t('siteSettings.siteName') }} </label>
                       <input type="text" class="form-control">
                     </div>
                     <div class="form-group">
                       <img src="/images/1703119583884976.jpg" alt="" class="img-fluid form_images">
-                      <label for="">Logo </label>
+                      <label for="">{{ $t('siteSettings.logo') }} </label>
                       <div class="custom-file">
                         <input type="file" class="custom-file-input" id="customFile">
                         <label class="custom-file-label" for="customFile">Login-Kushiara.png</label>
                       </div>
                     </div>
                     <div class="form-group">
-                      <label for="">Time zone</label>
+                      <label for="">{{ $t('siteSettings.timeZone') }}</label>
                       <select name="" id="" class="form-control">
                         <option value="America/New_York">(UTC-05:00) Eastern</option>
                         <option value="America/Chicago">(UTC-06:00) Central</option>
@@ -59,32 +59,32 @@
               </div>
               <div class="card">
                 <div class="card-header">
-                  Site status
+                  {{ $t('siteSettings.siteStatus') }}
                 </div>
                 <div class="card-body">
                   <div class="form-group mb-2">
-                    <label for="">Site status</label>
+                    <label for="">{{ $t('siteSettings.siteStatus') }}</label>
                     <select name="" id="" class="form-control">
                       <option value="">On</option>
                       <option value="">Off</option>
                     </select>
                   </div>
                   <div class="form-group mb-2">
-                    <label for="">PC access status</label>
+                    <label for="">{{ $t('siteSettings.pcAccessStatus') }}</label>
                     <select name="" id="" class="form-control">
                       <option value="">On</option>
                       <option value="">Off</option>
                     </select>
                   </div>
                   <div class="form-group mb-2">
-                    <label for="">Home page access status</label>
+                    <label for="">{{ $t('siteSettings.homePageAccessStatus') }}</label>
                     <select name="" id="" class="form-control">
                       <option value="">On</option>
                       <option value="">Off</option>
                     </select>
                   </div>
                   <div class="form-group mb-2">
-                    <label for="">Website close reson</label>
+                    <label for="">{{ $t('siteSettings.websiteCloseReason') }}</label>
                     <textarea name="" id="" cols="30" rows="4" class="form-control"></textarea>
                   </div>
                 </div>
@@ -106,7 +106,7 @@
                       domain name, css/js static file cdn domain name] here and add public later, such as:
                       https://hello-test8.net/public/ public/</p>
 
-                    <p>When running the project in command line mode, this area address must be configured, otherwise
+                    <p>When running the project in command line mode, this area address must be configured, {{ $t('siteSettings.other') }}wise
                       some addresses in the project will be missing domain name information.</p>
 
                     <p>Please do not configure it randomly. Wrong address will cause the website to be inaccessible (the
@@ -114,17 +114,17 @@
                       with https.</p>
                   </div>
                   <div class="form-group mb-2">
-                    <label for="">Primay domain name <span class="text-sm"
+                    <label for="">{{ $t('siteSettings.primaryDomain') }} <span class="text-sm"
                         style="font-size: 12px; color: gainsboro;">Website address </span></label>
                     <input type="text" placeholder="Primary domain" class="form-control">
                   </div>
                   <div class="form-group mb-2">
-                    <label for=""> Attachment cdn domain name<span class="text-sm"
+                    <label for=""> {{ $t('siteSettings.attachmentCdn') }}<span class="text-sm"
                         style="font-size: 12px; color: gainsboro;"> pictures/videos/files</span></label>
                     <input type="text" placeholder=" pictures/videos/files" class="form-control">
                   </div>
                   <div class="form-group mb-2">
-                    <label for=""> css/js static files cdn domain name <span class="text-default"
+                    <label for=""> {{ $t('siteSettings.cssJsCdn') }} <span class="text-default"
                         style="font-size: 12px; color: gainsboro;"> css/js static files</span></label>
                     <input type="text" placeholder="css/js static files " class="form-control">
                   </div>
@@ -142,7 +142,7 @@
               </div>
               <div class="card">
                 <div class="card-header">
-                  Backend website settings
+                  {{ $t('siteSettings.backendSiteName') }}
                 </div>
                 <div class="card-body">
                   <div class="form-group">
@@ -153,7 +153,7 @@
               </div>
               <div class="card">
                 <div class="card-header">
-                  Record Information
+                  {{ $t('siteSettings.recordInformation') }}
                 </div>
                 <div class="card-body">
                   <div class="form-group mb-2">
@@ -193,7 +193,7 @@
               </div>
               <div class="card">
                 <div class="card-header">
-                  other
+                  {{ $t('siteSettings.other') }}
                 </div>
                 <div class="card-body">
                   <div class="form-group mb-2">

@@ -1,7 +1,7 @@
 <template>
     <div>
         <div class="loader-container">
-            <center class="loader-text">Loading...</center>
+            <center class="loader-text">{{ $t('loader.loading') }}</center>
             <img src="/loader.gif" alt="Loader" />
         </div>
     </div>
@@ -43,10 +43,5 @@
 
 .loader-bottom {
     bottom: 0;
-}
-
-.pagination {
-    display: inline-block;
-    text-align: center;
 }
 </style>

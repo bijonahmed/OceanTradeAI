@@ -1,9 +1,9 @@
 <template>
   <div>
     <div class="loader-container">
-      <center class="loader-text">
-        System is synchronizing big data.<br>
-        Please do not close this page<br> as it may take some time to complete.
+                  <center class="loader-text">
+        {{ $t('loader.syncing') }}<br>
+        {{ $t('loader.doNotClose') }}<br> {{ $t('loader.mayTakeTime') }}
       </center>
       <img src="/animated_loader.gif" alt="Loader" style="height:150px;width:150px;" />
     </div>

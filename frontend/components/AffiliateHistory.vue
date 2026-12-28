@@ -164,6 +164,7 @@
                                             <tr>
                                                 <th>Name</th>
                                                 <th class="text-center">Reg. Date</th>
+                                                <th class="text-center">Deposit</th>
                                                 <th class="text-center">Profit</th>
                                             </tr>
                                         </thead>
@@ -187,10 +188,20 @@
                                                 </td>
                                                 <td class="text-center afh-date">{{ formatDateTime(v.created_at) }}</td>
                                                 <td class="text-center">
+                                                    <span class="afh-deposit">{{ Number(v.total_deposit || 0).toFixed(2) }} USDT</span>
+                                                </td>
+                                                <td class="text-center">
                                                     <span class="afh-profit">{{ Number(v.profit || 0).toFixed(6) }} USDT</span>
                                                 </td>
                                             </tr>
                                         </tbody>
+                                        <tfoot v-if="level_data.length">
+                                            <tr>
+                                                <td colspan="2" class="text-right"><strong>Total Deposit</strong></td>
+                                                <td class="text-center"><strong>{{ totalDeposit.toFixed(2) }} USDT</strong></td>
+                                                <td></td>
+                                            </tr>
+                                        </tfoot>
                                     </table>
                                 </div>
                             </section>
@@ -204,7 +215,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import axios from 'axios';
 import { useRouter } from 'vue-router';
 import DashboardSidebar from "~/layouts/DashboardSidebar.vue";
@@ -227,6 +238,10 @@ const usdt = ref(0);
 // Commission rate (%) of this level, straight from affiliate_setup (null = All).
 const commissionPercent = ref(null);
 const level_data = ref([]);
+
+const totalDeposit = computed(() =>
+    level_data.value.reduce((sum, v) => sum + Number(v.total_deposit || 0), 0)
+);
 
 const formatDateTime = (dateTimeString) => {
     const date = new Date(dateTimeString);
@@ -754,6 +769,19 @@ onMounted(() => {
     color: var(--ds-text-secondary) !important;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+.dashboard.affiliate-history-page .afh-deposit {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.10);
+    border: 1px solid rgba(37, 99, 235, 0.28);
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .dashboard.affiliate-history-page .afh-profit {

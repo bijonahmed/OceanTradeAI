@@ -1,20 +1,20 @@
 <template>
-    <title>Notification List</title>
+    <title>{{ $t('notification.title') }}</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Notification List</p>
+                            <p>{{ $t('notification.title') }}</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
                                 <li class="breadcrumb-item">
-                                    <LazyNuxtLink to="/admin/dashboard">Dashboard</LazyNuxtLink>
+                                    <LazyNuxtLink to="/admin/dashboard">{{ $t('notification.dashboard') }}</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/setting/notificationAdd">New Notification</LazyNuxtLink>
+                                    <LazyNuxtLink to="/setting/notificationAdd">{{ $t('notification.new') }}</LazyNuxtLink>
                                 </li>
                             </ol>
                         </div>
@@ -29,12 +29,12 @@
                             <div class="row">
                                 <div class="col-lg-10 col-md-10 col-sm-12 mb-2">
                                     <input type="text" v-model="searchQuery" class="form-control"
-                                        placeholder="Search Name..." />
+                                        :placeholder="$t('notification.searchPlaceholder')" />
                                 </div>
 
                               
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
-                                    <button @click="filterData()" class="btn btn-primary w-100">Filter</button>
+                                    <button @click="filterData()" class="btn btn-primary w-100">{{ $t('notification.filter') }}</button>
                                 </div>
                             </div>
 
@@ -50,9 +50,9 @@
                                         <table class="table w-100 table-wrapper">
                                             <thead>
                                                 <tr>
-                                                    <th class="text-left">Messages</th>
-                                                    <th class="text-center">Created At</th>
-                                                    <th class="text-center">Action</th>
+                                                    <th class="text-left">{{ $t('notification.messages') }}</th>
+                                                    <th class="text-center">{{ $t('notification.createdAt') }}</th>
+                                                    <th class="text-center">{{ $t('notification.action') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -71,9 +71,9 @@
                                             </tbody>
                                             <tfoot>
                                                 <tr>
-                                                    <th class="text-left">Messages</th>
-                                                    <th class="text-center">Created At</th>
-                                                    <th class="text-center">Action</th>
+                                                    <th class="text-left">{{ $t('notification.messages') }}</th>
+                                                    <th class="text-center">{{ $t('notification.createdAt') }}</th>
+                                                    <th class="text-center">{{ $t('notification.action') }}</th>
                                                 </tr>
                                             </tfoot>
                                         </table>
@@ -81,7 +81,7 @@
                                         <center>
                                             <div class="pagination" style="text-align: center">
                                                 <button :disabled="currentPage === 1" @click="fetchData(currentPage - 1)">
-                                                    Previous
+                                                    {{ $t('notification.previous') }}
                                                 </button>
                                                 <template v-for="pageNumber in displayedPages" :key="pageNumber">
                                                     <button @click="fetchData(pageNumber)">
@@ -90,7 +90,7 @@
                                                 </template>
                                                 <button :disabled="currentPage === totalPages"
                                                     @click="fetchData(currentPage + 1)">
-                                                    Next
+                                                    {{ $t('notification.next') }}
                                                 </button>
                                             </div>
                                         </center>

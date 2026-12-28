@@ -60,6 +60,7 @@ export default defineNuxtConfig({
   plugins: [
     // Specify the path to your plugin file
     "~/plugins/axios.js",
+    "~/plugins/i18n.js",
     "~/plugins/lazyNuxtLinkAdmin.js",
     // Add other plugins as needed
   ],

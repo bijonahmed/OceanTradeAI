@@ -1,13 +1,6 @@
 import { defineStore } from "pinia";
 import axios from "axios";
 
-// Header data changes slowly, so reuse it across dashboard page navigations
-// for a short time instead of calling all five endpoints on every mount.
-const CACHE_TTL = 30 * 1000;
-
-// Shared in-flight promise so concurrent header mounts share one request set.
-let inFlightPromise = null;
-
 export const useDashboardHeaderStore = defineStore("dashboardHeader", {
   state: () => ({
     usdtAmount: 0,
@@ -15,8 +8,7 @@ export const useDashboardHeaderStore = defineStore("dashboardHeader", {
     curentPrice: 0,
     loanBalance: 0,
     notifCount: 0,
-    lastFetchedAt: 0,
-    loading: false,
+    loading: true,
   }),
   getters: {
     loanDisplay: (state) => {
@@ -25,14 +17,7 @@ export const useDashboardHeaderStore = defineStore("dashboardHeader", {
     },
   },
   actions: {
-    async load(force = false) {
-      const isFresh =
-        this.lastFetchedAt > 0 &&
-        Date.now() - this.lastFetchedAt < CACHE_TTL;
-
-      if (!force && isFresh) return;
-      if (inFlightPromise) return inFlightPromise;
-
+    async load() {
       this.loading = true;
 
       const safeGet = (url, config) =>
@@ -41,7 +26,7 @@ export const useDashboardHeaderStore = defineStore("dashboardHeader", {
           return null;
         });
 
-      inFlightPromise = Promise.all([
+      await Promise.all([
         safeGet("/deposit/getDepositfetchdata", {
           params: {
             trxId: "",
@@ -54,8 +39,8 @@ export const useDashboardHeaderStore = defineStore("dashboardHeader", {
         }),
         safeGet("/trading/getToken").then((response) => {
           if (!response) return;
-          const value = Number(response.data?.ocntoken);
-          if (Number.isFinite(value)) this.showocntoken = value;
+          // Mirror wallet.vue: use the raw ocntoken value returned by the API.
+          this.showocntoken = response.data?.ocntoken;
         }),
         safeGet("/trading/getCurrentPrice").then((response) => {
           if (!response) return;
@@ -72,16 +57,9 @@ export const useDashboardHeaderStore = defineStore("dashboardHeader", {
           const data = response.data || {};
           this.notifCount = data.count ?? (data.notification || []).length ?? 0;
         }),
-      ])
-        .then(() => {
-          this.lastFetchedAt = Date.now();
-        })
-        .finally(() => {
-          this.loading = false;
-          inFlightPromise = null;
-        });
+      ]);
 
-      return inFlightPromise;
+      this.loading = false;
     },
   },
 });

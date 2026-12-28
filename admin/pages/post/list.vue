@@ -1,19 +1,19 @@
 <template>
-    <title>Posts</title>
+    <title>{{ $t('post.title') }}</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Posts</p>
+                            <p>{{ $t('post.title') }}</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
                                 <li class="breadcrumb-item">
                                     <LazyNuxtLink to="/admin/dashboard">Home</LazyNuxtLink>
                                 </li>
-                                <li class="breadcrumb-item active">Posts</li>
+                                <li class="breadcrumb-item active">{{ $t('post.title') }}</li>
                             </ol>
                         </div>
                     </div>
@@ -28,14 +28,12 @@
                             class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2">
                             <div>
                                 <h3 class="card-title mb-1">
-                                    <i class="fas fa-newspaper mr-1 text-primary"></i> All Posts
+                                    <i class="fas fa-newspaper mr-1 text-primary"></i> {{ $t('post.allPosts') }}
                                 </h3>
-                                <p class="text-muted mb-0" style="font-size: 12.5px;">
-                                    Create, preview and manage your static page content
-                                </p>
+                                
                             </div>
                             <LazyNuxtLink to="/post/add" class="btn btn-primary btn-sm px-3">
-                                <i class="fas fa-plus mr-1"></i> New Post
+                                <i class="fas fa-plus mr-1"></i> {{ $t('post.newPost') }}
                             </LazyNuxtLink>
                         </div>
 
@@ -43,27 +41,27 @@
                             <!-- Toolbar -->
                             <div class="row mb-3 align-items-end">
                                 <div class="col-lg-5 col-md-6 col-12 mb-2">
-                                    <label class="mb-1" style="font-size: 12.5px;">Search</label>
+                                    <label class="mb-1" style="font-size: 12.5px;">{{ $t('post.search') }}</label>
                                     <div class="input-group">
                                         <div class="input-group-prepend">
                                             <span class="input-group-text"><i class="fas fa-search"></i></span>
                                         </div>
                                         <input type="text" class="form-control" v-model="searchQuery"
-                                            placeholder="Search by title…" @keyup.enter="filterData" />
+                                            :placeholder="$t('post.searchPlaceholder')" @keyup.enter="filterData" />
                                     </div>
                                 </div>
 
                                 <div class="col-lg-3 col-md-3 col-6 mb-2">
-                                    <label class="mb-1" style="font-size: 12.5px;">Status</label>
+                                    <label class="mb-1" style="font-size: 12.5px;">{{ $t('post.status') }}</label>
                                     <select v-model="selectedFilter" class="form-control" @change="filterData">
-                                        <option value="1">Active</option>
-                                        <option value="0">Inactive</option>
+                                        <option value="1">{{ $t('post.active') }}</option>
+                                        <option value="0">{{ $t('post.inactive') }}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-lg-2 col-md-3 col-6 mb-2">
                                     <button @click="filterData()" class="btn btn-secondary w-100">
-                                        <i class="fas fa-filter mr-1"></i> Filter
+                                        <i class="fas fa-filter mr-1"></i> {{ $t('post.filter') }}
                                     </button>
                                 </div>
 
@@ -84,10 +82,11 @@
                                 <table class="table w-100" v-else>
                                     <thead>
                                         <tr>
-                                            <th style="width: 70px;">SL</th>
-                                            <th>Title</th>
-                                            <th class="text-left" style="width: 130px;">Status</th>
-                                            <th class="text-left" style="width: 160px;">Action</th>
+                                            <th style="width: 70px;">{{ $t('post.sl') }}</th>
+                                            <th class="text-left">{{ $t('post.titleColumn') }}</th>
+                                            <th class="text-left">{{ $t('post.category') }}</th>
+                                            <th class="text-left" style="width: 130px;">{{ $t('post.status') }}</th>
+                                            <th class="text-left" style="width: 160px;">{{ $t('post.action') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -100,28 +99,31 @@
                                                 </span>
                                             </td>
                                             <td class="text-left">
+                                                {{ item.category_name || 'Unknown' }}
+                                            </td>
+                                            <td class="text-left">
                                                 <span v-if="item.status == 1" class="badge bg-success">Active</span>
                                                 <span v-else class="badge bg-danger">Inactive</span>
                                             </td>
                                             <td class="text-left">
                                                 <div class="btn-group btn-group-sm">
                                                     <button type="button" class="btn btn-outline-primary"
-                                                        title="Preview" @click="preview(item.id)">
+                                                        :title="$t('post.preview')" @click="preview(item.id)">
                                                         <i class="fas fa-eye"></i>
                                                     </button>
                                                     <button type="button" class="btn btn-outline-primary"
-                                                        title="Edit" @click="edit(item.id)">
+                                                        :title="$t('post.edit')" @click="edit(item.id)">
                                                         <i class="fas fa-edit"></i>
                                                     </button>
                                                 </div>
                                             </td>
                                         </tr>
                                         <tr v-if="productdata.length === 0">
-                                            <td colspan="4" class="text-center py-5">
+                                            <td colspan="5" class="text-center py-5">
                                                 <div class="empty-state">
                                                     <i class="fas fa-inbox fa-2x mb-2"></i>
-                                                    <p class="mb-0">No posts found.</p>
-                                                    <small>Try a different search or create a new post.</small>
+                                                    <p class="mb-0">{{ $t('post.noPostsFound') }}</p>
+                                                    <small>{{ $t('post.tryDifferentSearch') }}</small>
                                                 </div>
                                             </td>
                                         </tr>
@@ -133,7 +135,7 @@
                             <nav class="d-flex flex-wrap align-items-center justify-content-between mt-3"
                                 v-if="totalPages > 1">
                                 <small class="text-muted">
-                                    Page {{ currentPage }} of {{ totalPages }}
+                                    {{ $t('post.page') }} {{ currentPage }} {{ $t('post.of') }} {{ totalPages }}
                                 </small>
                                 <ul class="pagination pagination-sm mb-0">
                                     <li class="page-item" :class="{ disabled: currentPage === 1 }">

@@ -1,12 +1,12 @@
 <template>
-    <title>Slider List</title>
+    <title>{{ $t('slider.title') }}</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Slider List</p>
+                            <p>{{ $t('slider.title') }}</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
@@ -14,7 +14,7 @@
                                     <LazyNuxtLink to="/admin/dashboard">Home</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/slider/add">New</LazyNuxtLink>
+                                    <LazyNuxtLink to="/slider/add">{{ $t('slider.new') }}</LazyNuxtLink>
                                 </li>
                             </ol>
                         </div>
@@ -29,18 +29,18 @@
                             <div class="row">
                                 <div class="col-lg-8 col-md-8 col-sm-12 mb-2">
                                     <input type="text" v-model="searchQuery" class="form-control"
-                                        placeholder="Search Product" />
+                                        :placeholder="$t('slider.searchPlaceholder')" />
                                 </div>
 
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
                                     <select v-model="selectedFilter" class="form-control" @change="filterData">
-                                        <option value="1">Active</option>
-                                        <option value="0">Inactive</option>
+                                        <option value="1">{{ $t('post.active') }}</option>
+                                        <option value="0">{{ $t('post.inactive') }}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
-                                    <button @click="filterData()" class="btn btn-primary w-100">Filter</button>
+                                    <button @click="filterData()" class="btn btn-primary w-100">{{ $t('common.filter') }}</button>
                                 </div>
                             </div>
 
@@ -56,10 +56,10 @@
                                         <table class="table w-100 table-wrapper">
                                             <thead>
                                                 <tr>
-                                                    <th>SL</th>
-                                                    <th>Slug</th>
-                                                    <th class="text-center">Images</th>
-                                                    <th class="text-center">Action</th>
+                                                    <th>{{ $t('slider.sl') }}</th>
+                                                    <th>{{ $t('slider.slug') }}</th>
+                                                    <th class="text-center">{{ $t('slider.images') }}</th>
+                                                    <th class="text-center">{{ $t('slider.action') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -79,10 +79,10 @@
                                             </tbody>
                                             <tfoot>
                                                 <tr>
-                                                    <th>SL</th>
-                                                    <th>Slug</th>
-                                                    <th class="text-center">Images</th>
-                                                    <th class="text-center">Action</th>
+                                                    <th>{{ $t('slider.sl') }}</th>
+                                                    <th>{{ $t('slider.slug') }}</th>
+                                                    <th class="text-center">{{ $t('slider.images') }}</th>
+                                                    <th class="text-center">{{ $t('slider.action') }}</th>
                                                 </tr>
                                             </tfoot>
                                         </table>
@@ -90,7 +90,7 @@
                                         <center>
                                             <div class="pagination" style="text-align: center">
                                                 <button :disabled="currentPage === 1" @click="fetchData(currentPage - 1)">
-                                                    Previous
+                                                    {{ $t('slider.previous') }}
                                                 </button>
                                                 <template v-for="pageNumber in displayedPages" :key="pageNumber">
                                                     <button @click="fetchData(pageNumber)">
@@ -99,7 +99,7 @@
                                                 </template>
                                                 <button :disabled="currentPage === totalPages"
                                                     @click="fetchData(currentPage + 1)">
-                                                    Next
+                                                    {{ $t('slider.next') }}
                                                 </button>
                                             </div>
                                         </center>

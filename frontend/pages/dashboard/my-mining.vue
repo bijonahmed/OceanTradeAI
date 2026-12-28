@@ -191,12 +191,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onUnmounted } from 'vue';
-import { storeToRefs } from 'pinia';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import DashboardSidebar from '~/layouts/DashboardSidebar.vue';
 import DashboardHeader from '~/layouts/DashboardHeader.vue';
-import { useDashboardHeaderStore } from '~~/stores/dashboardHeader';
 
 definePageMeta({
     middleware: 'is-logged-out',
@@ -208,9 +206,8 @@ const apiOrigin = (() => {
 })();
 
 const loading = ref(true);
-// OCN token, same store/value the DashboardHeader displays.
-const headerStore = useDashboardHeaderStore();
-const { showocntoken: ocnToken } = storeToRefs(headerStore);
+// OCN token balance shown in the header (local copy, not the shared store).
+const ocnToken = ref(0);
 // Wallet that boost upgrades actually debit (users.available_balance).
 const upgradeBalance = ref(0);
 const rentals = ref([]);
@@ -373,7 +370,6 @@ const loadConfigs = async (list) => {
 };
 
 const refresh = async () => {
-    await headerStore.load();
     try {
         const [rentalsRes, cyclesRes] = await Promise.all([
             axios.get('/mining/rentals'),
@@ -498,7 +494,6 @@ const claimCycle = async (cycle) => {
 };
 
 onMounted(async () => {
-    await headerStore.load();
     await refresh();
     tickTimer = setInterval(() => {
         now.value = Date.now();

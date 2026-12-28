@@ -1211,11 +1211,23 @@ PAGECONTENT3,
         );
 
         $items = [
-        ['question' => 'How do I create an account?', 'answer' => 'Please visit the relevant page in your dashboard or contact our support team for help.'],
-        ['question' => 'How do I deposit funds?', 'answer' => 'Please visit the relevant page in your dashboard or contact our support team for help.'],
-        ['question' => 'How do I start trading?', 'answer' => 'Please visit the relevant page in your dashboard or contact our support team for help.'],
-        ['question' => 'How do I withdraw my funds?', 'answer' => 'Please visit the relevant page in your dashboard or contact our support team for help.'],
+        ['question' => 'What is Ocean Trade AI?', 'answer' => 'Ocean Trade AI is an AI-powered trading platform designed to use advanced technology, quantitative analysis and automated trading strategies to identify potential opportunities across global financial markets.'],
+        ['question' => 'How does Ocean Trade AI work?', 'answer' => 'The platform uses AI-driven analysis and quantitative trading strategies to monitor market conditions, identify potential trading opportunities and support automated trading operations.'],
+        ['question' => 'Which markets does Ocean Trade AI support?', 'answer' => 'Ocean Trade AI is designed to cover four major markets: Cryptocurrency, Foreign Exchange (Forex), Stocks and Equities, Commodities. Market availability may depend on platform development and supported trading infrastructure.'],
+        ['question' => 'Do I need trading experience to participate?', 'answer' => 'No advanced trading knowledge is required to use the platform. Ocean Trade AI is designed to simplify access to technology-driven trading services. Users should still understand the associated risks before participating.'],
+        ['question' => 'How can I get started with Ocean Trade AI?', 'answer' => 'You can get started by visiting our official website or downloading the official application, creating an account, completing any required verification and following the available account participation instructions.'],
+        ['question' => 'Does Ocean Trade AI guarantee profits?', 'answer' => 'No. Trading involves financial risk, and profits are never guaranteed. Market conditions can change rapidly, and users may experience losses, including the loss of some or all of their invested capital. Past performance does not guarantee future results.'],
+        ['question' => 'How does Ocean Trade AI generate potential trading opportunities?', 'answer' => 'The platform is designed to analyse market prices, price differences, liquidity and other quantitative indicators to identify potential opportunities, including arbitrage opportunities. Actual results depend on market conditions, execution costs and trading risks.'],
+        ['question' => 'Can I monitor my account and trading performance?', 'answer' => 'The platform is designed to provide account-related information and trading performance reports through its digital interface. Available reporting features may depend on the version and services offered.'],
+        ['question' => 'How can I deposit or withdraw funds?', 'answer' => 'Users can follow the supported deposit and withdrawal procedures displayed in their accounts. Available payment methods, minimum amounts, processing times and applicable fees will be communicated through official platform channels.'],
+        ['question' => 'How can I contact Ocean Trade AI support?', 'answer' => 'For assistance with registration, account access, platform features or general enquiries, please contact Ocean Trade AI through the official website or authorised customer support channels.'],
         ];
+
+        // Remove stale FAQ rows that are no longer part of the seed data.
+        $keepSlugs = array_map(fn ($i) => Str::slug($i['question']), $items);
+        Post::where('categoryId', $category->id)
+            ->whereNotIn('slug', $keepSlugs)
+            ->delete();
 
         foreach ($items as $item) {
             $slug = Str::slug($item['question']);

@@ -59,7 +59,7 @@
                                                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                                             </svg>
                                         </span>
-                                        <span class="team_box__value">0.00 USDT</span>
+                                        <span class="team_box__value">{{ Number(totalDeposit || 0).toFixed(2) }} USDT</span>
                                     </div>
                                     <div class="team_box__body">
                                         <p class="team_box__label">Total Members</p>
@@ -187,6 +187,11 @@
                                     </div>
 
                                     <!-- always the 3 newest referrals (newest first) -->
+                                    <div v-if="levels.length" class="member_list_header">
+                                        <span class="member_list_header__member">Member</span>
+                                        <span class="member_list_header__deposit">Deposit</span>
+                                        <span class="member_list_header__earn">Profit</span>
+                                    </div>
                                     <ul v-if="levels.length">
                                         <li v-for="(level, index) in levels" :key="level.id">
                                             <div class="member_left">
@@ -199,10 +204,15 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            <strong class="member_deposit">{{ Number(level.total_deposit || 0).toFixed(2) }} USDT</strong>
                                             <strong class="member_earn"><span class="text-success">+0.00</span>
                                                 USDT</strong>
                                         </li>
                                     </ul>
+
+                                    <div v-if="levels.length" class="member_deposit_total">
+                                        Total Deposit: {{ levelDepositTotal.toFixed(2) }} USDT
+                                    </div>
 
                                     <div v-else class="affi_empty">
                                         <span class="affi_empty__icon">
@@ -373,7 +383,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 import axios from 'axios';
 import DashboardSidebar from "~/layouts/DashboardSidebar.vue";
 import DashboardHeader from "~/layouts/DashboardHeader.vue";
@@ -389,11 +399,16 @@ definePageMeta({
 const inviteCode = ref('');
 const intielink = ref('');
 const numberOfperson = ref('');
+const totalDeposit = ref(0);
 const total_referal_warnings = ref(0);
 const levelBonus = ref('');
 const levels = ref([]);
 // Total number of level-1 referrals — the list itself only holds the 3 newest.
 const levelOneTotal = ref(0);
+// Sum of the displayed referred members' approved deposits (status == 1).
+const levelDepositTotal = computed(() =>
+    levels.value.reduce((sum, lvl) => sum + Number(lvl.total_deposit || 0), 0)
+);
 
 // Level cards are driven by the affiliate_setup table: one card per active
 // row, labelled with its own name and trade profit commission. Seeded with
@@ -612,7 +627,6 @@ const formatTradeDate = (value) => {
 
 const fetchLevelData = async () => {
     try {
-        loading.value = true;
         const response = await axios.get("/user/getLevelDetails");
         if (Array.isArray(response.data.level_stats)) {
             const counts = {};
@@ -623,6 +637,7 @@ const fetchLevelData = async () => {
             applyLevelStats();
         }
         numberOfperson.value = response.data.numberOfperson;
+        totalDeposit.value = response.data.total_deposit ?? 0;
         levels.value = Array.isArray(response.data.levels) ? response.data.levels : [];
         // Badge shows the full level-1 total, not just the 3 rows we received.
         levelOneTotal.value = response.data.level_1_total ?? levels.value.length;
@@ -630,19 +645,22 @@ const fetchLevelData = async () => {
         total_referal_warnings.value = response.data.total_referal_warnings;
     } catch (error) {
         console.error("Error fetching data:", error);
-    } finally {
-        loading.value = false;
     }
 };
 
 onMounted(async () => {
+    loading.value = true;
     getInviteCode();
-    // Setup first, so the cards know their names/commissions before the
-    // member counts land.
-    await fetchAffiliateLevels();
-    fetchLevelData();
-    // Level-wise trade history (paginated, level + date filters)
-    fetchTradeHistory(1);
+    // Run all independent requests in parallel to avoid sequential loading delay.
+    try {
+        await Promise.all([
+            fetchAffiliateLevels(),
+            fetchLevelData(),
+            fetchTradeHistory(1),
+        ]);
+    } finally {
+        loading.value = false;
+    }
 });
 
 onBeforeUnmount(() => {
@@ -1152,6 +1170,7 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 10px;
+    flex: 1 1 auto;
     min-width: 0;
 }
 
@@ -1215,11 +1234,57 @@ onBeforeUnmount(() => {
 }
 
 .dashboard.affiliate-page .member_earn {
-    flex: 0 0 auto;
+    flex: 0 0 90px;
+    text-align: right;
     color: var(--ds-text);
     font-size: 12.5px;
     font-weight: 600;
     white-space: nowrap;
+}
+
+.dashboard.affiliate-page .member_deposit {
+    flex: 0 0 110px;
+    text-align: center;
+    color: var(--ds-text);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dashboard.affiliate-page .member_deposit_total {
+    padding: 10px 12px 12px;
+    text-align: center;
+    color: var(--ds-text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    border-top: 1px solid var(--ds-border);
+}
+
+.dashboard.affiliate-page .member_list_header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ds-border);
+    color: var(--ds-text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.dashboard.affiliate-page .member_list_header__member {
+    flex: 1 1 auto;
+}
+
+.dashboard.affiliate-page .member_list_header__deposit {
+    flex: 0 0 110px;
+    text-align: center;
+}
+
+.dashboard.affiliate-page .member_list_header__earn {
+    flex: 0 0 90px;
+    text-align: right;
 }
 
 .dashboard.affiliate-page .member_earn .text-success {

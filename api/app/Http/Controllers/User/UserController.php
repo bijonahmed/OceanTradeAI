@@ -366,14 +366,19 @@ class UserController extends Controller
 
         $user_id = $userid;
 
-        $active_matching        = MiningServicesBuyHistory::where('user_id', $user_id)->first();
+        $active_matching        = MiningServicesBuyHistory::where('user_id', $user_id)->get();
         $adj_type_sum           = ManualAdjustment::where('user_id', $user_id)->where('adjustment_type', 1)->sum('adjustment_amount'); // adjustment_type==1 (Sum)
         $adj_type_minus         = ManualAdjustment::where('user_id', $user_id)->where('adjustment_type', 2)->sum('adjustment_amount'); // adjustment_type==1 (Minus)
 
         $setting                = Setting::find(1)->first();
 
         $today_date             = date("Y-m-d");
-        $service_price          = $active_matching && $active_matching->end_date >= $today_date ? (!empty($active_matching->service_price) ? $active_matching->service_price : 0) : 0;
+        $service_price          = 0;
+        foreach ($active_matching as $matching) {
+            if ($matching->end_date >= $today_date) {
+                $service_price += !empty($matching->service_price) ? $matching->service_price : 0;
+            }
+        }
 
         // OCN token balance for this user, using the same formula as the
         // user-facing dashboard (BalanceController::getBalance): mining balance
@@ -417,13 +422,30 @@ class UserController extends Controller
         $withdraw_usdt          = Withdraw::where('user_id', $user_id)->where('status', 1)->sum('withdrawal_amount');
         $withdraw_uic           = 0;
 
+        $bot_bost               = \App\Models\UserBotHistory::where('user_id', $user_id)->sum('level_cost');
+        $mining_bost            = \App\Models\UserMiningHistory::where('user_id', $user_id)->sum('level_cost');
+        $trading                = \App\Models\Trade::where('user_id', $user_id)->whereIn('status', [0, 1])->sum('tradeAmount');
+        $tradingComplete        = \App\Models\Trade::where('user_id', $user_id)->where('status', 1)->sum('return_amount');
+        $buyToken               = \App\Models\BuyToken::where('user_id', $user_id)->sum('usdt_amount');
+        $loanApproved           = (float) \App\Models\LoanRequest::where('user_id', $user_id)->where('status', 1)->sum('loan_value');
+        $loanReturned           = (float) \App\Models\LoanReturn::where('user_id', $user_id)->where('status', 1)->sum('receivable_amount');
+        $loanBalance            = $loanApproved - $loanReturned;
+        $rewardAmount           = 0;
+        if ($this->tableExists('reward_center_request') && $this->tableExists('rewards_centers_settings')) {
+            $rewardAmount        = (float) DB::table('reward_center_request')
+                ->join('rewards_centers_settings', 'reward_center_request.reward_center_id', '=', 'rewards_centers_settings.id')
+                ->where('reward_center_request.user_id', $user_id)
+                ->where('reward_center_request.status', 1)
+                ->sum('rewards_centers_settings.value');
+        }
+
         $reciv_usdt_amount      = 0;
         $usdtAmount             = 0;
         if ($this->tableExists('send_received')) {
             $reciv_usdt_amount  = SendReceived::where('receiver_user_id', $user_id)->where('wallet_type', 2)->sum('amount');
             $usdtAmount         = SendReceived::where('user_id', $user_id)->where('wallet_type', 2)->sum('amount');
         }
-        $usdt_amount            = $deposit - $service_price - $usdtAmount + $reciv_usdt_amount - $swap_type_2_frm + $swap_type_1_to;
+        $usdt_amount            = $deposit - $service_price - $bot_bost - $mining_bost - $trading - $buyToken - $withdraw_usdt + $tradingComplete + $loanBalance + $rewardAmount - $usdtAmount + $reciv_usdt_amount - $swap_type_2_frm + $swap_type_1_to;
 
         $row                    = User::where('id', $user_id)->first();
         $mining_amount          = User::where('status', 1)->sum('mining_amount');
@@ -946,6 +968,13 @@ class UserController extends Controller
             ];
         }
 
+        // Format a DB timestamp; returns "" (not the 1970 epoch) when the
+        // stored value is empty/invalid, because strtotime() returns false.
+        $fmtTs = function ($value) {
+            $ts = $value ? strtotime($value) : false;
+            return $ts ? date("Y-M-d H:i:s", $ts) : "";
+        };
+
         $data = [
             'marketCap'         => $marketCap,
             'currentPrice_top'  => $currentPrice_top,
@@ -970,8 +999,8 @@ class UserController extends Controller
             'lastlogin_ip'  => $item->lastlogin_ip,
             'register_country'  => isset($ipdat->geoplugin_countryName) ? $ipdat->geoplugin_countryName : "",
             'lastlogin_country' => $item->lastlogin_country,
-            'created_at'        => date("Y-M-d H:i:s", strtotime($item->created_at)),
-            'updated_at'        => date("Y-M-d H:i:s", strtotime($item->updated_at)),
+            'created_at'        => $fmtTs($item->created_at),
+            'updated_at'        => $fmtTs($item->updated_at),
             'phone_number'      => $item->phone_number,
             'show_password'     => $item->show_password,
             'u_details_user_id'  => $item->id,
@@ -1006,7 +1035,7 @@ class UserController extends Controller
             'gender'                      => !empty($item->gender) ? $item->gender : "",
             'date_of_birth'               => !empty($item->date_of_birth) ? date("d-M-Y", strtotime($item->date_of_birth)) : "",
             'wallet_balance'              => number_format((float) $item->wallet_balance, 2),
-            'lastlogin_datetime'          => !empty($item->lastlogin_datetime) ? date("Y-M-d H:i:s", strtotime($item->lastlogin_datetime)) : "",
+            'lastlogin_datetime'          => $fmtTs($item->lastlogin_datetime),
             'email_verified'              => !empty($item->email_verified_at) ? 'Verified' : 'Not verified',
             'kyc_status'                  => !empty($item->doc_file) ? 'Submitted' : 'Not submitted',
             'invite_code'                 => !empty($item->inviteCode) ? $item->inviteCode : "",
@@ -1254,7 +1283,14 @@ class UserController extends Controller
         $activeCount   = (clone $countsQuery)->where('users.status', 1)->count();
         $inactiveCount = (clone $countsQuery)->where('users.status', 0)->count();
 
-        $modifiedCollection = $paginator->getCollection()->map(function ($item) {
+        // Format a DB timestamp; returns "" (not the 1970 epoch) when the
+        // stored value is empty/invalid, because strtotime() returns false.
+        $fmtTs = function ($value) {
+            $ts = $value ? strtotime($value) : false;
+            return $ts ? date("Y-M-d H:i:s", $ts) : "";
+        };
+
+        $modifiedCollection = $paginator->getCollection()->map(function ($item) use ($fmtTs) {
 
             $telegram       = !empty($item->telegram) ? $item->telegram : "None";
             $phone          = !empty($item->phone_number) ? $item->phone_number : "";
@@ -1269,6 +1305,7 @@ class UserController extends Controller
 
             return [
                 'id'            => $item->id,
+                'role_id'       => $item->role_id,
                 'name'          => substr($item->name, 0, 250),
                 'rulename'      => substr($item->rulename, 0, 250),
                 'userInfo_1'    => "Name:" . $item->name,
@@ -1288,14 +1325,15 @@ class UserController extends Controller
                 'register_country'   => !empty($ipdat->geoplugin_countryName) ? $ipdat->geoplugin_countryName : "",
                 'lastlogin_country'  => !empty($item->lastlogin_country) ?: "",
 
-                'created_at'  => date("Y-M-d H:i:s", strtotime($item->created_at)), //$item->created_at,
-                'updated_at'  => date("Y-M-d H:i:s", strtotime($item->updated_at)), //$item->updated_at,
+                'created_at'  => $fmtTs($item->created_at),
+                'updated_at'  => $fmtTs($item->updated_at),
 
                 'phone_number'  => $item->phone_number,
                 'show_password' => $item->show_password,
                 'status'        => $status,
             ];
         });
+
         // Return the modified collection along with pagination metadata
         return response()->json([
             'data' => $modifiedCollection,
@@ -2220,6 +2258,19 @@ class UserController extends Controller
                         'total_profit_commission' => round((float) $statRow->total_profit_commission, 6),
                     ];
                 }
+
+                // Approved deposit total (status = 1) per downline member — one query per level.
+                $depositRows = DB::table('deposit')
+                    ->whereIn('user_id', $memberIds)
+                    ->where('status', 1)
+                    ->selectRaw('user_id, COALESCE(SUM(deposit_amount), 0) AS total_deposit')
+                    ->groupBy('user_id')
+                    ->get();
+
+                foreach ($depositRows as $depositRow) {
+                    $statsByUser[(int) $depositRow->user_id]['total_deposit'] =
+                        round((float) $depositRow->total_deposit, 2);
+                }
             }
 
             $levels[$index]['members']->transform(function ($member) use ($statsByUser) {
@@ -2227,6 +2278,7 @@ class UserController extends Controller
                 $member['total_trades'] = $stats['total_trades'] ?? 0;
                 $member['total_trade_amount'] = $stats['total_trade_amount'] ?? 0;
                 $member['total_profit_commission'] = $stats['total_profit_commission'] ?? 0;
+                $member['total_deposit'] = $stats['total_deposit'] ?? 0;
                 return $member;
             });
         }
@@ -2618,6 +2670,7 @@ class UserController extends Controller
         $levelOneMembers  = collect();
         $totalMembers     = 0;
         $totalEarnings    = 0;
+        $allMemberIds     = [];
         $parentIds        = [$userId];
 
         for ($level = 1; $level <= $maxLevel; $level++) {
@@ -2649,6 +2702,7 @@ class UserController extends Controller
 
             $totalMembers  += $count;
             $totalEarnings += $earning;
+            $allMemberIds   = array_merge($allMemberIds, $members->pluck('id')->toArray());
             $parentIds      = $members->pluck('id')->toArray();
 
             // No members at this level means every deeper level is empty too,
@@ -2670,6 +2724,30 @@ class UserController extends Controller
         $data['level_1']  = $levelStats[0]['count'] ?? 0;
         $data['level_2']  = $levelStats[1]['count'] ?? 0;
         $data['level_3']  = $levelStats[2]['count'] ?? 0;
+        // Approved deposit total (status = 1) per level-1 member, so the
+        // dashboard can show each referred member's deposit amount.
+        if ($levelOneMembers->isNotEmpty()) {
+            $depositRows = DB::table('deposit')
+                ->whereIn('user_id', $levelOneMembers->pluck('id')->all())
+                ->where('status', 1)
+                ->selectRaw('user_id, COALESCE(SUM(deposit_amount), 0) AS total_deposit')
+                ->groupBy('user_id')
+                ->get();
+
+            $depositsByUser = [];
+            foreach ($depositRows as $depositRow) {
+                $depositsByUser[(int) $depositRow->user_id] = round((float) $depositRow->total_deposit, 2);
+            }
+
+            foreach ($levelOneMembers as $member) {
+                $member->total_deposit = $depositsByUser[(int) $member->id] ?? 0;
+            }
+
+            $data['level_1_deposit_total'] = round((float) $depositRows->sum('total_deposit'), 2);
+        } else {
+            $data['level_1_deposit_total'] = 0;
+        }
+
         // Only the 3 newest level-1 referrals are sent down to the dashboard,
         // the complete level-1 size travels in level_1_total (badge count).
         $data['levels']   = $levelOneMembers->take(3)->values();
@@ -2679,6 +2757,16 @@ class UserController extends Controller
 
         // total referral earning
         $data['total_referal_warnings'] = $totalEarnings;
+
+        // Total approved deposit (status = 1) across the whole downline team.
+        $totalDeposit = 0;
+        if (!empty($allMemberIds)) {
+            $totalDeposit = (float) DB::table('deposit')
+                ->whereIn('user_id', $allMemberIds)
+                ->where('status', 1)
+                ->sum('deposit_amount');
+        }
+        $data['total_deposit'] = round($totalDeposit, 2);
 
         // Dynamic payload: Level 1 ... Level 10.
         $data['level_stats'] = $levelStats;

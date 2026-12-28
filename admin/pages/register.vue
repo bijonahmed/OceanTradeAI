@@ -6,27 +6,27 @@
                     <div class="w-full md:max-w-[550px] max-w-[360px] mx-auto">
                         <div class="mt-10">
                             <h1 class="lg:text-5xl text-3xl text-center font-extrabold">
-                                Create your account
+                                {{ $t('auth.signUp') }}
                             </h1>
 
                             <form class="mt-12" @submit.prevent="register()">
                                 <div>
-                                    <TextInput placeholder="Username" v-model:input="name" inputType="text"
+                                    <TextInput :placeholder="$t('common.name')" v-model:input="name" inputType="text"
                                         :error="errors && errors.name ? errors.name[0] : ''" />
                                 </div>
 
                                 <div class="mt-4">
-                                    <TextInput placeholder="Email: link@gmail.com" v-model:input="email"
+                                    <TextInput :placeholder="$t('auth.email')" v-model:input="email"
                                         inputType="email" :error="errors && errors.email ? errors.email[0] : ''" />
                                 </div>
 
                                 <div class="mt-4">
-                                    <TextInput placeholder="Password" v-model:input="password" inputType="password"
+                                    <TextInput :placeholder="$t('auth.password')" v-model:input="password" inputType="password"
                                         :error="errors && errors.password ? errors.password[0] : ''" />
                                 </div>
 
                                 <div class="mt-4">
-                                    <TextInput placeholder="Confirm Password" v-model:input="confirmPassword"
+                                    <TextInput :placeholder="$t('auth.confirmPassword')" v-model:input="confirmPassword"
                                         inputType="password" />
                                 </div>
 
@@ -36,15 +36,15 @@
                                         :class="(name && email && password && confirmPassword) ?
                                         'bg-[#8228D9] hover:bg-[#6c21b3] text-white' :
                                         'bg-[#EFF0EB] text-[#A7AAA2]'">
-                                        Create account
+                                        {{ $t('auth.signUp') }}
                                     </button>
                                 </div>
                             </form>
 
                             <div class="text-[14px] text-center pt-12">
-                                Already have an account?
+                                {{ $t('auth.login') }}?
                                 <NuxtLink to="/" class="text-[#8228D9] underline">
-                                    Log in
+                                    {{ $t('auth.login') }}
                                 </NuxtLink>
                             </div>
                         </div>

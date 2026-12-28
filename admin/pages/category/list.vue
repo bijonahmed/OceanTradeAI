@@ -1,12 +1,12 @@
 <template>
-    <title>Category List</title>
+    <title>{{ $t('category.title') }}</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Category</p>
+                            <p>{{ $t('category.category') }}</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
@@ -14,7 +14,7 @@
                                     <LazyNuxtLink to="/admin/dashboard">Home</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/category/add">New</LazyNuxtLink>
+                                    <LazyNuxtLink to="/category/add">{{ $t('category.new') }}</LazyNuxtLink>
                                 </li>
 
 
@@ -28,7 +28,7 @@
 
             <section class="content">
                 <div class="container-fluid">
-                    <div style="text-align: right;"><button @click="fetchData()"><i class="fas fa-filter"></i> Filter</button> </div>
+                    <div style="text-align: right;"><button @click="fetchData()"><i class="fas fa-filter"></i> {{ $t('category.filter') }}</button> </div>
                     <!-- Start -->
                     <div class="card border-top border-0 border-4 border-info">
                         <div class="border p-4 rounded">
@@ -41,13 +41,13 @@
                                         <li class="nav-item">
                                             <a class="nav-link active" id="custom-tabs-three-home-tab" data-toggle="pill"
                                                 href="#custom-tabs-three-home" role="tab"
-                                                aria-controls="custom-tabs-three-home" aria-selected="true">Active List</a>
+                                                aria-controls="custom-tabs-three-home" aria-selected="true">{{ $t('category.activeList') }}</a>
                                         </li>
                                         <li class="nav-item">
                                             <a class="nav-link" id="custom-tabs-three-profile-tab" data-toggle="pill"
                                                 href="#custom-tabs-two-profile" role="tab"
-                                                aria-controls="custom-tabs-three-profile" aria-selected="false">Inactive
-                                                List</a>
+                                                aria-controls="custom-tabs-three-profile" aria-selected="false">{{ $t('category.inactiveList') }}
+                                                </a>
                                         </li>
 
 

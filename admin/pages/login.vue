@@ -1,25 +1,25 @@
 <template>
     <div>
-        <title>Login</title>
+        <title>{{ $t('auth.login') }}</title>
         <div class="container">
-            <h1>This Login pages</h1>
+            <h1>{{ $t('auth.login') }}</h1>
             <hr />
     
             <div class="row justify-content-center">
                 <div class="col-md-6">
                     <div class="card">
-                        <div class="card-header">Login</div>
+                        <div class="card-header">{{ $t('auth.login') }}</div>
                         <div class="card-body">
                             <form @submit.prevent="login()">
                                 <div class="mb-3">
-                                    <label for="username" class="form-label">Email</label>
-                                    <input type="text" class="form-control" id="email" v-model="email" placeholder="Enter email">
+                                    <label for="username" class="form-label">{{ $t('auth.email') }}</label>
+                                    <input type="text" class="form-control" id="email" v-model="email" :placeholder="$t('auth.email')">
                                 </div>
                                 <div class="mb-3">
-                                    <label for="password" class="form-label">Password</label>
-                                    <input type="password" class="form-control" id="password" v-model="password" placeholder="Enter password">
+                                    <label for="password" class="form-label">{{ $t('auth.password') }}</label>
+                                    <input type="password" class="form-control" id="password" v-model="password" :placeholder="$t('auth.password')">
                                 </div>
-                                <button type="submit" class="btn btn-primary">Login</button>
+                                <button type="submit" class="btn btn-primary">{{ $t('auth.login') }}</button>
                             </form>
                         </div>
                     </div>

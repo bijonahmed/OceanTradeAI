@@ -175,8 +175,9 @@ class PostController extends Controller
         // Get search query from the request
         $searchQuery    = $request->searchQuery;
         // dd($selectedFilter);
-        $query = Post::orderBy('id', 'desc')
-            ->select('posts.*');
+        $query = Post::leftJoin('post_category', 'posts.categoryId', '=', 'post_category.id')
+            ->orderBy('posts.id', 'desc')
+            ->select('posts.*', 'post_category.name as category_name');
 
         if ($searchQuery !== null) {
             $query->where('posts.name', 'like', '%' . $searchQuery . '%');
@@ -185,9 +186,11 @@ class PostController extends Controller
         $paginator = $query->paginate($pageSize, ['*'], 'page', $page);
         $modifiedCollection = $paginator->getCollection()->map(function ($item) {
             return [
-                'id'            => $item->id,
-                'name'          => substr($item->name, 0, 250),
-                'status'        => $item->status,
+                'id'             => $item->id,
+                'name'           => substr($item->name, 0, 250),
+                'status'         => $item->status,
+                'categoryId'     => $item->categoryId,
+                'category_name'  => $item->category_name,
             ];
         });
 

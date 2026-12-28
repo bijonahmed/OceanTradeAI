@@ -163,7 +163,6 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import axios from 'axios';
 import Swal from 'sweetalert2';
-import { useDashboardHeaderStore } from '~~/stores/dashboardHeader';
 
 const props = defineProps({
   id: {
@@ -217,9 +216,8 @@ const machineUpgradeCost = (rental) => {
   );
   return match ? MACHINE_UPGRADE_TOKEN_PRICES[match] : null;
 };
-// Shared OCN token balance (single source of truth across components).
-const headerStore = useDashboardHeaderStore();
-const { showocntoken: availableBalance } = storeToRefs(headerStore);
+// Available token balance for boost upgrades (local to this component).
+const availableBalance = ref(0);
 const machineConfig = ref(null);
 const configLoading = ref(false);
 const boostOpen = ref(false);
@@ -314,9 +312,6 @@ const loadState = async (showLoading = true) => {
     state.value = 'loading';
     loadError.value = false;
   }
-
-  // Ensure the shared header store is loaded before we overwrite its balance.
-  await headerStore.load();
 
   try {
     const res = await axios.get('/mining/rentals');

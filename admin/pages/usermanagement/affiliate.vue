@@ -202,6 +202,7 @@
                                                     <th>Member</th>
                                                     <th>Registered</th>
                                                      <th>Total Trade</th>
+                                                    <th class="text-right">Total Deposit</th>
                                                     <th class="text-right">Total Trade Commission Amount</th>
                                                 </tr>
                                             </thead>
@@ -226,6 +227,7 @@
                                                     </td>
                                                     <td>{{ formatDate(row.member.created_at) }}</td>
                                                     <td>{{ Number(row.member.total_trades || 0) }}</td>
+                                                    <td class="text-right">${{ formatMoney(row.member.total_deposit || 0) }}</td>
                                                     <td class="text-right">
                                                         <span class="badge bg-primary">
                                                             ${{ formatMoney(row.member.total_profit_commission || 0) }}

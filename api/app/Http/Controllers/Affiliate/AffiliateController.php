@@ -72,6 +72,25 @@ class AffiliateController extends Controller
             }
         }
 
+        // Approved deposit total (status = 1) per member.
+        if ($members->isNotEmpty()) {
+            $depositRows = DB::table('deposit')
+                ->whereIn('user_id', $members->pluck('id')->all())
+                ->where('status', 1)
+                ->selectRaw('user_id, COALESCE(SUM(deposit_amount), 0) AS total_deposit')
+                ->groupBy('user_id')
+                ->get();
+
+            $depositsByUser = [];
+            foreach ($depositRows as $depositRow) {
+                $depositsByUser[(int) $depositRow->user_id] = round((float) $depositRow->total_deposit, 2);
+            }
+
+            foreach ($members as $member) {
+                $member->total_deposit = $depositsByUser[(int) $member->id] ?? 0;
+            }
+        }
+
         foreach ($members as $member) {
             $member->profit = round($totals[$member->id] ?? 0, 6);
         }

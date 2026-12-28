@@ -32,8 +32,8 @@
                 </svg>
                 Trading AI
               </span>
-              <h1>Smart <span class="trade_hero__accent">Trading</span></h1>
-              <p>Automate your crypto trades with our AI-powered trading strategies.</p>
+              <h1>Arbitrage  <span class="trade_hero__accent">Trade</span></h1>
+              <p>Automate your  trades with our AI-powered trading system.</p>
 
               <div class="trade_hero__stats">
                 <div class="hero_stat">

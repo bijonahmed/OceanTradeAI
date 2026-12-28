@@ -1,12 +1,12 @@
 <template>
-    <title>Market List</title>
+    <title>{{ $t('trading.title') }}</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Market List</p>
+                            <p>{{ $t('trading.title') }}</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
@@ -14,7 +14,7 @@
                                     <LazyNuxtLink to="/admin/dashboard">Home</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/trading/add-category">New</LazyNuxtLink>
+                                    <LazyNuxtLink to="/trading/add-category">{{ $t('trading.new') }}</LazyNuxtLink>
                                 </li>
                             </ol>
                         </div>
@@ -29,19 +29,19 @@
                             <div class="row">
                                 <div class="col-lg-8 col-md-8 col-sm-12 mb-2">
                                     <input type="text" v-model="searchQuery" class="form-control"
-                                        placeholder="Search by name" />
+                                        :placeholder="$t('trading.searchPlaceholder')" />
                                 </div>
 
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
                                     <select v-model="selectedFilter" class="form-control" @change="filterData">
-                                        <option value="0,1">All</option>
-                                        <option value="1">Active</option>
-                                        <option value="0">Inactive</option>
+                                        <option value="0,1">{{ $t('trading.all') }}</option>
+                                        <option value="1">{{ $t('trading.active') }}</option>
+                                        <option value="0">{{ $t('trading.inactive') }}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
-                                    <button @click="filterData()" class="btn btn-primary w-100">Filter</button>
+                                    <button @click="filterData()" class="btn btn-primary w-100">{{ $t('trading.filter') }}</button>
                                 </div>
                             </div>
 
@@ -57,10 +57,10 @@
                                         <table class="table w-100 table-wrapper">
                                             <thead>
                                                 <tr>
-                                                    <th class="text-left">Name</th>
+                                                    <th class="text-left">{{ $t('trading.name') }}</th>
                                                     
-                                                    <th class="text-center">Status</th>
-                                                    <th class="text-center">Action</th>
+                                                    <th class="text-center">{{ $t('trading.status') }}</th>
+                                                    <th class="text-center">{{ $t('trading.action') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -68,8 +68,8 @@
                                                     <td class="text-left">{{ item.name }}</td> 
                                                     
                                                     <td class="text-center">
-                                                        <span v-if="(item.status == 1)"> Active </span>
-                                                        <span v-else> Inactive </span>
+                                                        <span v-if="(item.status == 1)"> {{ $t('trading.active') }} </span>
+                                                        <span v-else> {{ $t('trading.inactive') }} </span>
                                                     </td>
                                                     <td>
                                                         <center>
@@ -82,10 +82,10 @@
                                             </tbody>
                                             <tfoot>
                                                 <tr>
-                                                    <th class="text-left">Name</th>
+                                                    <th class="text-left">{{ $t('trading.name') }}</th>
                                                     <!-- <th class="text-left">Selected Graph</th> -->
-                                                    <th class="text-center">Status</th>
-                                                    <th class="text-center">Action</th>
+                                                    <th class="text-center">{{ $t('trading.status') }}</th>
+                                                    <th class="text-center">{{ $t('trading.action') }}</th>
                                                 </tr>
                                             </tfoot>
                                         </table>
@@ -93,7 +93,7 @@
                                         <center>
                                             <div class="pagination" style="text-align: center">
                                                 <button :disabled="currentPage === 1" @click="fetchData(currentPage - 1)">
-                                                    Previous
+                                                    {{ $t('trading.previous') }}
                                                 </button>
                                                 <template v-for="pageNumber in displayedPages" :key="pageNumber">
                                                     <button @click="fetchData(pageNumber)">
@@ -102,7 +102,7 @@
                                                 </template>
                                                 <button :disabled="currentPage === totalPages"
                                                     @click="fetchData(currentPage + 1)">
-                                                    Next
+                                                    {{ $t('trading.next') }}
                                                 </button>
                                             </div>
                                         </center>

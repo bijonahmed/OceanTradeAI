@@ -72,7 +72,8 @@
                 <img src="/assets/images/usdt.png" alt="USDT">
                 <div class="ds-balance-info">
                     <span class="ds-balance-label">USDT Balance</span>
-                    <strong class="text-truncate">{{ usdtAmount }}</strong>
+                    <strong v-if="!loading" class="text-truncate">{{ usdtAmount }}</strong>
+                    <span v-else class="ds-skeleton ds-skeleton--value"></span>
                     <span class="ds-balance-sub">Loan: {{ loanDisplay }} USDT</span>
                 </div>
             </div>
@@ -80,7 +81,8 @@
                 <img src="/assets/images/gold_coin.png" alt="OCN">
                 <div class="ds-balance-info">
                     <span class="ds-balance-label">OCN Token</span>
-                    <strong class="text-truncate">{{ showocntoken }}</strong>
+                    <strong v-if="!loading" class="text-truncate">{{ showocntoken }}</strong>
+                    <span v-else class="ds-skeleton ds-skeleton--value"></span>
                     <span class="ds-balance-sub">{{ `C.P: ${curentPrice} USDT` }}</span>
                 </div>
             </div>
@@ -160,7 +162,7 @@ const mobileMenuOpen = ref(false);
 const userStore = useUserStore();
 const headerStore = useDashboardHeaderStore();
 const { full_name: storedUserName } = storeToRefs(userStore);
-const { usdtAmount, showocntoken, curentPrice, loanDisplay, notifCount } = storeToRefs(headerStore);
+const { usdtAmount, showocntoken, curentPrice, loanDisplay, notifCount, loading } = storeToRefs(headerStore);
 
 // Some users have an email address stored in users.name. Show only the name part.
 const userName = computed(() => {
@@ -346,6 +348,21 @@ onUnmounted(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.ds-skeleton {
+    display: block;
+    height: 18px;
+    width: 90px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.08) 100%);
+    background-size: 200% 100%;
+    animation: ds-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ds-skeleton-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
 }
 
 /* Avatar */

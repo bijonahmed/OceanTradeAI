@@ -1,20 +1,20 @@
 <template>
-    <title>Admin List</title>
+    <title>{{ $t('admin.title') }}</title>
     <div>
         <div class="content-wrapper">
             <section class="content-header">
                 <div class="container-fluid">
                     <div class="row mb-2">
                         <div class="col-sm-6">
-                            <p>Admin List</p>
+                            <p>{{ $t('admin.title') }}</p>
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-right">
                                 <li class="breadcrumb-item">
-                                    <LazyNuxtLink to="/admin/dashboard">Dashboard</LazyNuxtLink>
+                                    <LazyNuxtLink to="/admin/dashboard">{{ $t('admin.dashboard') }}</LazyNuxtLink>
                                 </li>
                                 <li class="breadcrumb-item active">
-                                    <LazyNuxtLink to="/usermanagement/add-user">New</LazyNuxtLink>
+                                    <LazyNuxtLink to="/usermanagement/add-user">{{ $t('admin.new') }}</LazyNuxtLink>
                                 </li>
                             </ol>
                         </div>
@@ -29,18 +29,18 @@
                             <div class="row">
                                 <div class="col-lg-8 col-md-8 col-sm-12 mb-2">
                                     <input type="text" v-model="searchQuery" class="form-control"
-                                        placeholder="Search Name" />
+                                        :placeholder="$t('admin.searchPlaceholder')" />
                                 </div>
 
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
                                     <select v-model="selectedFilter" class="form-control" @change="filterData">
-                                        <option value="1">Active</option>
-                                        <option value="0">Inactive</option>
+                                        <option value="1">{{ $t('admin.active') }}</option>
+                                        <option value="0">{{ $t('admin.inactive') }}</option>
                                     </select>
                                 </div>
 
                                 <div class="col-lg-2 col-md-2 col-sm-6 mb-2">
-                                    <button @click="filterData()" class="btn btn-primary w-100">Filter</button>
+                                    <button @click="filterData()" class="btn btn-primary w-100">{{ $t('admin.filter') }}</button>
                                 </div>
                             </div>
 
@@ -56,13 +56,13 @@
                                         <table class="table w-100 table-wrapper">
                                             <thead>
                                                 <tr>
-                                                    <th class="text-left">Role</th>
-                                                    <th class="text-left">Name</th>
-                                                    <th class="text-left">Email</th>
-                                                    <th class="text-left">Phone</th>
-                                                    <th class="text-left">Password</th>
-                                                    <th class="text-left">Status</th>
-                                                    <th class="text-left">Action</th>
+                                                    <th class="text-left">{{ $t('admin.role') }}</th>
+                                                    <th class="text-left">{{ $t('admin.name') }}</th>
+                                                    <th class="text-left">{{ $t('admin.email') }}</th>
+                                                    <th class="text-left">{{ $t('admin.phone') }}</th>
+                                                    <th class="text-left">{{ $t('admin.password') }}</th>
+                                                    <th class="text-left">{{ $t('admin.status') }}</th>
+                                                    <th class="text-left">{{ $t('admin.action') }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -85,13 +85,13 @@
                                             </tbody>
                                             <tfoot>
                                                 <tr>
-                                                    <th>Role</th>
-                                                    <th>Name</th>
-                                                    <th>Email</th>
-                                                    <th>Phone</th>
-                                                    <th>Password</th>
-                                                    <th class="text-center">Status</th>
-                                                    <th class="text-center">Action</th>
+                                                    <th>{{ $t('admin.role') }}</th>
+                                                    <th>{{ $t('admin.name') }}</th>
+                                                    <th>{{ $t('admin.email') }}</th>
+                                                    <th>{{ $t('admin.phone') }}</th>
+                                                    <th>{{ $t('admin.password') }}</th>
+                                                    <th class="text-center">{{ $t('admin.status') }}</th>
+                                                    <th class="text-center">{{ $t('admin.action') }}</th>
                                                 </tr>
                                             </tfoot>
                                         </table>
@@ -99,7 +99,7 @@
                                         <center>
                                             <div class="pagination" style="text-align: center">
                                                 <button :disabled="currentPage === 1" @click="fetchData(currentPage - 1)">
-                                                    Previous
+                                                    {{ $t('admin.previous') }}
                                                 </button>
                                                 <template v-for="pageNumber in displayedPages" :key="pageNumber">
                                                     <button @click="fetchData(pageNumber)">
@@ -108,7 +108,7 @@
                                                 </template>
                                                 <button :disabled="currentPage === totalPages"
                                                     @click="fetchData(currentPage + 1)">
-                                                    Next
+                                                    {{ $t('admin.next') }}
                                                 </button>
                                             </div>
                                         </center>

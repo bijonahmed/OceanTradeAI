@@ -186,8 +186,28 @@ class ProductController extends Controller
 
         $data['total_deposit']  = Deposit::where('status', 1)->count();;
         $data['total_withdraw'] = Withdraw::where('status', 1)->count();
+
+        // Sum of withdrawal_amount for withdrawals made today (approved, same scope as total_withdraw).
+        $data['today_withdraw'] = (float) Withdraw::where('status', 1)
+            ->whereDate('created_at', \Carbon\Carbon::today())
+            ->sum('withdrawal_amount');
         $data['total_users']    = User::where('role_id', 2)->where('status', 1)->count();
         $data['total_products'] = Product::where('status', 1)->count();
+
+        // Users registered today (same scope as the daily registration chart).
+        $data['today_users']    = User::where('role_id', 2)
+            ->whereDate('created_at', \Carbon\Carbon::today())
+            ->count();
+
+        // Number of new deposits made today (approved, same scope as total_deposit).
+        $data['today_new_deposit'] = Deposit::where('status', 1)
+            ->whereDate('created_at', \Carbon\Carbon::today())
+            ->count();
+
+        // Sum of deposit_amount for deposits made today (approved, same scope as total_deposit).
+        $data['today_deposit']  = (float) Deposit::where('status', 1)
+            ->whereDate('created_at', \Carbon\Carbon::today())
+            ->sum('deposit_amount');
 
         // User registrations per day for the last 30 days (oldest first).
         $start = \Carbon\Carbon::today()->subDays(29)->toDateString();
