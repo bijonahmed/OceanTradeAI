@@ -122,11 +122,7 @@
                                     <div class="afh-field afh-field--search">
                                         <label for="afh-email">Search by email</label>
                                         <div class="afh-input">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <circle cx="11" cy="11" r="7" />
-                                                <path d="m20 20-3.5-3.5" />
-                                            </svg>
+                                           
                                             <input id="afh-email" type="text" :placeholder="'Search by email'"
                                                 v-model="email" @input="fetchData">
                                         </div>

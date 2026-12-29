@@ -98,7 +98,7 @@
                                 </button>
                             </form>
 
-                            <p class="bottom">Dont have an account? <nuxt-link to="/sign-up">Sign up</nuxt-link></p>
+                            <p class="bottom">Don't have an account? <nuxt-link to="/sign-up">Sign up</nuxt-link></p>
                         </div>
                     </div>
                 </div>

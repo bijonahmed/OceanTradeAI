@@ -62,8 +62,69 @@
 
                     <!-- ============================ chart  -->
                     <div class="chart_card">
-                        <TradingViewChart v-if="chartSymbol" :symbol="chartSymbol" />
-                        <div v-else class="chart_card__empty">No chart available for this asset.</div>
+                        <!-- For Crypto  -->
+                        <span v-if="[1].includes(responseData.id)">
+                            <Btc />
+                        </span>
+                        <span v-if="[2].includes(responseData.id)">
+                            <Eth />
+                        </span>
+                        <span v-if="[4].includes(responseData.id)">
+                            <Sol />
+                        </span>
+                        <span v-if="[5].includes(responseData.id)">
+                            <Xrp />
+                        </span>
+                        <!-- For Currency  -->
+                        <span v-if="[6].includes(responseData.id)">
+                            <AUDUSD />
+                        </span>
+                        <span v-if="[7].includes(responseData.id)">
+                            <USDCAD />
+                        </span>
+                        <span v-if="[9].includes(responseData.id)">
+                            <GBPUSD />
+                        </span>
+                        <span v-if="[10].includes(responseData.id)">
+                            <USDJPY />
+                        </span>
+                        <span v-if="[23].includes(responseData.id)">
+                            <EURUSD />
+                        </span>
+                        <!-- For Stock  -->
+                        <span v-if="[11].includes(responseData.id)">
+                            <NFLX />
+                        </span>
+
+                        <span v-if="[12].includes(responseData.id)">
+                            <AMZN />
+                        </span>
+                        <span v-if="[14].includes(responseData.id)">
+                            <TASLA />
+                        </span>
+
+                        <span v-if="[15].includes(responseData.id)">
+                            <GOOGL />
+                        </span>
+
+                        <span v-if="[24].includes(responseData.id)">
+                            <APPL />
+                        </span>
+                        <!-- For Commodities Trade  -->
+                        <span v-if="[16].includes(responseData.id)">
+                            <GOLD />
+                        </span>
+                        <span v-if="[17].includes(responseData.id)">
+                            <Silver />
+                        </span>
+
+                        <span v-if="[19].includes(responseData.id)">
+                            <USOIL />
+                        </span>
+
+                        <span v-if="[20].includes(responseData.id)">
+                            <USOIL />
+                        </span>
                     </div>
 
                     <!-- ============================ durations + form  -->
@@ -200,7 +261,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 import Swiper from 'swiper';
 import { useRouter } from 'vue-router';
 const router = useRouter();
@@ -216,15 +277,6 @@ import { iosAlert, iosConfirm, iosToast } from '~/composables/useIosAlert';
 
 const loading = ref(false);
 const responseData = ref('');
-const CHART_SYMBOLS = {
-    1: 'BITSTAMP:BTCUSD', 2: 'BITSTAMP:ETHUSD', 4: 'BITSTAMP:SOLUSD',
-    5: 'BITSTAMP:XRPUSD', 6: 'CMCMARKETS:AUDUSD', 7: 'CMCMARKETS:USDCAD',
-    9: 'CMCMARKETS:GBPUSD', 10: 'CMCMARKETS:USDJPY', 11: 'NASDAQ:NFLX',
-    12: 'NASDAQ:AMZN', 14: 'NASDAQ:TSLA', 15: 'NASDAQ:GOOGL',
-    16: 'CAPITALCOM:GOLD', 17: 'CAPITALCOM:SILVER', 19: 'TVC:USOIL',
-    20: 'TVC:USOIL', 23: 'CMCMARKETS:EURUSD', 24: 'NASDAQ:AAPL',
-};
-const chartSymbol = computed(() => CHART_SYMBOLS[Number(responseData.value?.id)] || null);
 const responseDuration = ref([]);
 const errors = ref({});
 const errorsusdt = ref('');

@@ -77,11 +77,11 @@
                                         </div>
                                         <div class="box-icon">
                                             <img src="/assets/images/icon5.png" alt="" class="img-fluid content_icon">
-                                            <p>Create collections &amp; earn rewards</p>
+                                            <p>Invite friends and get rewards</p>
                                         </div>
                                         <div class="box-icon">
                                             <img src="/assets/images/icon6.png" alt="" class="img-fluid content_icon">
-                                            <p>Chase limited edition ICOLand</p>
+                                            <p>Strat mining and earn OCN</p>
                                         </div>
                                     </div>
                                 </div>
@@ -308,12 +308,9 @@
                     <div class="col-md-12">
                         <div class="join-now__main">
                             <h3>Join our Community</h3>
-                            <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Enim sed pulvinar nisl amet,
-                                viverra nulla ut. Aliquet nunc justo, bibendum nisl varius fringilla odio eu. Ut et,
-                                nullam tristique at ultrices. Viverra eget ultrices risus risus massa adipiscing
-                                adipiscing. Integer tempus aliquam vitae urna, ipsum mattis hendrerit quam.</p>
+                            <p>Join the Ocean Trade AI community and become part of a growing network driven by innovation, technology, and new opportunities. Connect with like-minded individuals, stay updated on the latest development.</p>
                             <div class="join-now__button">
-                                <a href="#" class="btn-action style-2"><span>JOIN COMMUNITY</span></a>
+                                <NuxtLink to="/sign-up" class="btn-action style-2"><span>JOIN COMMUNITY</span></NuxtLink>
                             </div>
                         </div>
                     </div>

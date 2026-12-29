@@ -37,14 +37,22 @@
           </div>
           <!-- Topbar part end here -->
   
-          <!-- TradingView Widget BEGIN -->
-          <div class="tradingview-widget-container" id="inactiveDiv">
-            <div id="tradingview_e223c"></div>
+          <!-- Two charts on the same line -->
+          <div class="charts_row row g-2">
+            <!-- TradingView (interactive) -->
+            <div class="col-md-6">
+              <div class="tradingview-widget-container" id="inactiveDiv">
+                <div id="tradingview_e223c"></div>
+              </div>
+            </div>
+            <!-- FreeCharting (second interactive chart) -->
+            <div class="col-md-6">
+              <div class="freechart_wrap">
+                <iframe src="https://www.freecharting.com/embed.html?provider=binance&amp;symbol=ETHUSDT&amp;tf=1h&amp;indicators=MA%2CVOL" width="100%" height="420" frameborder="0" loading="lazy" title="ETCUSDT chart" style="border:1px solid #d9dee8;border-radius:8px;max-width:100%"></iframe>
+                <p style="margin:4px 0 0;font:12px sans-serif;color:#667085"><a href="https://www.freecharting.com/chart.html?provider=binance&amp;symbol=ETCUSDT&amp;tf=1h" target="_blank" rel="noopener">ETCUSDT chart</a> by <a href="https://www.freecharting.com/" target="_blank" rel="noopener">FreeCharting</a></p>
+              </div>
+            </div>
           </div>
-          <!-- TradingView Widget END -->
-  
-          <!-- Day Filter -->
-         
         </div>
       </div>
     </div>
@@ -70,9 +78,9 @@
       "toolbar_bg": "#f1f3f6",
       "enable_publishing": false,
       "backgroundColor": "rgba(8, 19, 34, 1)",
-      "hide_top_toolbar": true,
-      "hide_legend": true,
-      "save_image": false,
+      "hide_top_toolbar": false,
+      "hide_legend": false,
+      "save_image": true,
       "container_id": "tradingview_e223c"
     });
   });
@@ -124,5 +132,13 @@
   .dashboard__main {
 	padding: 0px;
 }
+
+  .charts_row {
+    margin: 0;
+  }
+
+  .freechart_wrap {
+    width: 100%;
+  }
   </style>
-  
+  "

@@ -116,19 +116,19 @@
                                             </button>
                                         </div>
                                     </template>
-                                    <template v-else>
-                                        <div class="mm-cycle__row">
+                                    <template v-else class="d-none" style="display: none;">
+                                        <!-- <div class="mm-cycle__row">
                                             <p v-if="claimableCycle(rental)">A finished cycle is ready to claim.</p>
                                             <p v-else-if="rental.status === 'active'">No mining cycle is running.</p>
                                             <p v-else>This rental is {{ rental.status }}.</p>
-                                        </div>
-                                        <div class="mm-cycle__actions">
-                                            <button type="button" class="mm-btn mm-btn--gold"
+                                        </div> -->
+                                        <div class="_mm-cycle__actions" style="display: none;">
+                                            <!-- <button type="button" class="mm-btn mm-btn--gold"
                                                 v-if="rental.status === 'active'"
                                                 :disabled="actionBusy === rental.id + ':start'"
                                                 @click="startCycle(rental)">
                                                 {{ actionBusy === rental.id + ':start' ? 'Starting...' : (cyclesFor(rental.id).length ? 'Restart mining' : 'Start mining') }}
-                                            </button>
+                                            </button> -->
                                             <button type="button" class="mm-btn mm-btn--success"
                                                 v-if="claimableCycle(rental)"
                                                 :disabled="actionBusy === rental.id + ':claim'"
