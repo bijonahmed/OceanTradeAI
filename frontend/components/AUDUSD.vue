@@ -19,7 +19,7 @@
                     </a>
                   </div>
                   <!-- Coin title -->
-                  <h1> AUDUSD
+                  <h1> AUDUSDT
                      <!-- <span>+0.10%</span> -->
                     </h1>
                 </div>

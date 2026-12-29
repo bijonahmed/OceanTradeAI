@@ -118,57 +118,6 @@
                                     </ul>
                                 </div>
 
-                                <!-- ============== Welcome Bonus card ============== -->
-                                <div class="col-xl-12 col-md-12" v-if="bonusVisible">
-                                    <div class="wb-card" :class="{ 'wb-card--claimed': bonus && bonus.claimed }">
-                                        <div class="wb-card__body">
-                                            <span class="wb-card__ico" aria-hidden="true">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M20 12v9H4v-9" />
-                                                    <path d="M2 7h20v5H2z" />
-                                                    <path d="M12 22V7" />
-                                                    <path d="M12 7S9.5 2.5 7 4.5 9.5 7 12 7Z" />
-                                                    <path d="M12 7s2.5-4.5 5-2.5S14.5 7 12 7Z" />
-                                                </svg>
-                                            </span>
-
-                                            <div class="wb-card__copy">
-                                                <template v-if="!bonus.claimed">
-                                                    <span class="wb-card__eyebrow">Welcome Bonus</span>
-                                                    <h5 class="wb-card__title">Congratulations!</h5>
-                                                    <p class="wb-card__text">Claim your FREE Mining Machine worth
-                                                        <strong>10 USDT</strong> for <strong>30 Days</strong>.</p>
-                                                </template>
-                                                <template v-else>
-                                                    <span class="wb-card__eyebrow wb-card__eyebrow--ok">Welcome Bonus
-                                                        Activated</span>
-                                                    <h5 class="wb-card__title">{{ bonusMachineName }} is live</h5>
-                                                    <p class="wb-card__text" v-if="bonusRentalActive">
-                                                        Active until <strong>{{ bonusExpiry }}</strong> — every mined
-                                                        reward is yours to claim.
-                                                    </p>
-                                                    <p class="wb-card__text" v-else>
-                                                        This free rental ended on <strong>{{ bonusExpiry }}</strong>.
-                                                    </p>
-                                                </template>
-                                            </div>
-
-                                            <div class="wb-card__action">
-                                                <button v-if="!bonus.claimed" type="button"
-                                                    class="btn-action style-1 wb-card__btn" :disabled="bonusActivating"
-                                                    @click="activateWelcomeBonus">
-                                                    {{ bonusActivating ? 'Activating...' : 'Activate Now' }}
-                                                </button>
-                                                <nuxt-link v-else to="/dashboard/my-mining"
-                                                    class="btn-action-outline style-5 wb-card__btn">
-                                                    <span>View Mining</span>
-                                                </nuxt-link>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <div class="col-md-12">
                                     <section class="slider_section">
                                         <div class="slider">
@@ -473,11 +422,65 @@
             </div>
         </div>
 
+        <!-- Welcome Bonus popup (shown once per user) -->
+        <div class="wb-modal-backdrop" v-if="bonusModalOpen" @click="closeWelcomeBonus">
+            <div class="wb-modal" @click.stop>
+                <button type="button" class="wb-modal__close" aria-label="Close" @click="closeWelcomeBonus">&times;</button>
+                <div class="wb-card" :class="{ 'wb-card--claimed': bonus && bonus.claimed }">
+                    <div class="wb-card__body">
+                        <span class="wb-card__ico" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 12v9H4v-9" />
+                                <path d="M2 7h20v5H2z" />
+                                <path d="M12 22V7" />
+                                <path d="M12 7S9.5 2.5 7 4.5 9.5 7 12 7Z" />
+                                <path d="M12 7s2.5-4.5 5-2.5S14.5 7 12 7Z" />
+                            </svg>
+                        </span>
+
+                        <div class="wb-card__copy">
+                            <template v-if="!bonus.claimed">
+                                <span class="wb-card__eyebrow">Welcome Bonus</span>
+                                <h5 class="wb-card__title">Congratulations!</h5>
+                                <p class="wb-card__text">Claim your FREE Mining Machine worth
+                                    <strong>10 USDT</strong> for <strong>30 Days</strong>.</p>
+                            </template>
+                            <template v-else>
+                                <span class="wb-card__eyebrow wb-card__eyebrow--ok">Welcome Bonus
+                                    Activated</span>
+                                <h5 class="wb-card__title">{{ bonusMachineName }} is live</h5>
+                                <p class="wb-card__text" v-if="bonusRentalActive">
+                                    Active until <strong>{{ bonusExpiry }}</strong> — every mined
+                                    reward is yours to claim.
+                                </p>
+                                <p class="wb-card__text" v-else>
+                                    This free rental ended on <strong>{{ bonusExpiry }}</strong>.
+                                </p>
+                            </template>
+                        </div>
+
+                        <div class="wb-card__action">
+                            <button v-if="!bonus.claimed" type="button"
+                                class="btn-action style-1 wb-card__btn" :disabled="bonusActivating"
+                                @click="activateWelcomeBonus">
+                                {{ bonusActivating ? 'Activating...' : 'Activate Now' }}
+                            </button>
+                            <nuxt-link v-else to="/dashboard/my-mining"
+                                class="btn-action-outline style-5 wb-card__btn" @click="closeWelcomeBonus">
+                                <span>View Mining</span>
+                            </nuxt-link>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue';
 import axios from 'axios';
 import DashboardSidebar from "~/layouts/DashboardSidebar.vue";
 import DashboardHeader from "~/layouts/DashboardHeader.vue";
@@ -855,12 +858,44 @@ const getLoanBalance = async () => {
 const bonus = ref(null);
 const bonusLoaded = ref(false);
 const bonusActivating = ref(false);
+const bonusModalOpen = ref(false);
+
+const localWelcomeBonusShown = () => {
+    try { return localStorage.getItem('miningWelcomeBonusShownV2') === '1'; } catch (e) { return false; }
+};
+
+// Capture the local flag once when the page loads. Removing the flag later
+// (after 10 seconds) must not make the card/alert appear on this visit.
+const initialLocalShown = ref(localWelcomeBonusShown());
 
 const bonusVisible = computed(() => {
     if (!bonusLoaded.value || !bonus.value) return false;
-    // Unclaimed users only see the offer when the bonus package exists.
-    return bonus.value.claimed === true || !!bonus.value.package;
+    // Permanently hidden once it has been shown/claimed for this user.
+    if (bonus.value.shown === true || localWelcomeBonusShown()) return false;
+    // Show the card on the first visit whenever bonus data is available.
+    return true;
 });
+
+const shownMarkRequested = ref(false);
+
+// Persist the one-time display so the card never appears again for this user,
+// even on another device or browser. The flag is stored in the database.
+const markWelcomeBonusShown = () => {
+    bonusModalOpen.value = false;
+    if (shownMarkRequested.value) return;
+    if (!bonus.value || bonus.value.shown === true) return;
+    shownMarkRequested.value = true;
+    initialLocalShown.value = true;
+    try { localStorage.setItem('miningWelcomeBonusShownV2', '1'); } catch (e) {}
+    axios.post('/mining/welcome-bonus/shown').catch(() => {
+        shownMarkRequested.value = false;
+    });
+};
+
+const closeWelcomeBonus = () => {
+    bonusModalOpen.value = false;
+    markWelcomeBonusShown();
+};
 
 const bonusMachineName = computed(() => {
     const bonusRental = bonus.value && bonus.value.rental;
@@ -894,6 +929,10 @@ const loadWelcomeBonus = async () => {
         bonus.value = null;
     } finally {
         bonusLoaded.value = true;
+        const shouldShow = !!(bonus.value && bonus.value.shown !== true);
+        if (shouldShow) {
+            bonusModalOpen.value = true;
+        }
     }
 };
 
@@ -903,21 +942,21 @@ const activateWelcomeBonus = async () => {
     try {
         await axios.post('/mining/welcome-bonus');
         await loadWelcomeBonus();
-        const Toast = Swal.mixin({
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 3500,
-            timerProgressBar: true,
-            didOpen: (toast) => {
-                toast.onmouseenter = Swal.stopTimer;
-                toast.onmouseleave = Swal.resumeTimer;
-            },
-        });
-        Toast.fire({
-            icon: 'success',
-            title: 'Welcome bonus activated! Your free mining machine is active for 30 days.',
-        });
+        // const Toast = Swal.mixin({
+        //     toast: true,
+        //     position: 'top-end',
+        //     showConfirmButton: false,
+        //     timer: 3500,
+        //     timerProgressBar: true,
+        //     didOpen: (toast) => {
+        //         toast.onmouseenter = Swal.stopTimer;
+        //         toast.onmouseleave = Swal.resumeTimer;
+        //     },
+        // });
+        // Toast.fire({
+        //     icon: 'success',
+        //     title: 'Welcome bonus activated! Your free mining machine is active for 30 days.',
+        // });
     } catch (error) {
         if (error.response && error.response.status === 409) {
             // Someone already claimed it — refresh to show the active state.
@@ -3032,6 +3071,38 @@ important;
   .mining-page .wb-card__btn {
     width: 100%;
   }
+}
+
+/* Welcome bonus popup */
+.wb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 16px;
+}
+.wb-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+}
+.wb-modal__close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: #333;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
 </style>
 

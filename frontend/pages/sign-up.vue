@@ -311,6 +311,11 @@ const activateBonus = async () => {
 // Closes the popup and continues to the mining dashboard (the session is
 // already established, so the bonus card there can be claimed later too).
 const finishBonus = () => {
+  // Mark the welcome alert as seen before redirect, so mining.vue does not
+  // show the iOS alert again after this sign-up flow.
+  try {
+    localStorage.setItem('miningWelcomeBonusShownV2', '1');
+  } catch (e) {}
   showWelcomeBonus.value = false;
   router.push('/dashboard/mining');
 };

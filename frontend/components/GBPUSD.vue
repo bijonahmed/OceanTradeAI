@@ -19,7 +19,7 @@
                     </a>
                   </div>
                   <!-- Coin title -->
-                  <h1> GBPUSD
+                  <h1> GBPUSDT
                      <!-- <span>+0.10%</span> -->
                     </h1>
                 </div>

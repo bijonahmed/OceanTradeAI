@@ -19,7 +19,7 @@
                     </a>
                   </div>
                   <!-- Coin title -->
-                  <h1> EURUSD
+                  <h1> EURUSDT
                      <!-- <span>+0.10%</span> -->
                     </h1>
                 </div>

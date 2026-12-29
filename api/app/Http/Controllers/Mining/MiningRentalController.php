@@ -221,6 +221,9 @@ class MiningRentalController extends Controller
             ->latest('id')
             ->first();
 
+        $claimed = $transaction !== null;
+        $popupShown = (bool) User::where('id', $userId)->value('mining_signin_popup_shown') || $claimed;
+
         $rental = null;
         if ($transaction && $transaction->user_mining_rental_id) {
             $found = UserMiningRental::with(['machine', 'package'])
@@ -249,6 +252,7 @@ class MiningRentalController extends Controller
 
         return response()->json([
             'claimed' => $transaction !== null,
+            'shown'   => $popupShown,
             'package' => $package ? [
                 'id'            => $package->id,
                 'package_name'  => $package->package_name,
@@ -262,6 +266,27 @@ class MiningRentalController extends Controller
             ] : null,
             'rental'  => $rental,
         ]);
+    }
+
+    /**
+     * Mark the one-time welcome bonus / sign-in popup as shown for the
+     * authenticated user. The status is stored per user in the database,
+     * so it persists across devices and browsers.
+     */
+    public function markWelcomeBonusShown()
+    {
+        $userId = $this->authUser();
+
+        $updated = User::where('id', $userId)->update([
+            'mining_signin_popup_shown' => true,
+            'updated_at' => now(),
+        ]);
+
+        if (!$updated) {
+            return response()->json(['message' => 'User not found.'], 404);
+        }
+
+        return response()->json(['shown' => true]);
     }
 
     /**
@@ -349,6 +374,11 @@ class MiningRentalController extends Controller
                     'expires_at'    => $expiresAt->toDateTimeString(),
                 ],
             ]);
+
+            // The welcome bonus has now been claimed and shown; hide it on
+            // every subsequent visit, including other devices/browsers.
+            $user->mining_signin_popup_shown = true;
+            $user->save();
 
             return [
                 'ok'     => true,

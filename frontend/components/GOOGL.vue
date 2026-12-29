@@ -3,7 +3,7 @@
     <div class="dashboard__main">
       <div class="row">
         <div class="col-md-6">
-          <a href="#" @click.prevent="goBack"><i class="fa-solid fa-arrow-left"></i></a>
+          <a href="#" @click.prevent="goBack" :title="'Back'"><i class="fa-solid fa-arrow-left"></i></a>
         </div>
       </div>
       <div class="row">
@@ -36,15 +36,22 @@
             </div>
           </div>
           <!-- Topbar part end here -->
-  
-          <!-- TradingView Widget BEGIN -->
-          <div class="tradingview-widget-container" id="inactiveDiv">
-            <div id="tradingview_e223c"></div>
+
+          <!-- Two charts on the same line -->
+          <div class="charts_row row g-2">
+            <!-- TradingView (interactive) -->
+            <div class="col-12 col-md-12">
+              <div class="tradingview-widget-container" id="inactiveDiv">
+                <div id="tradingview_e223c"></div>
+              </div>
+            </div>
+            <!-- Investing.com (second chart) -->
+            <!-- <div class="col-12 col-md-6">
+              <div class="investing_wrap">
+                <iframe src="https://ssltvc.investing.com/?pair_ID=6369&height=480&width=650&interval=300&plotStyle=area&domain_ID=1&lang_ID=1&timezone_ID=7" width="650" height="480" frameborder="0" loading="lazy" referrerpolicy="no-referrer" title="GOOGL chart" style="border:1px solid #d9dee8;border-radius:8px;max-width:100%"></iframe>
+              </div>
+            </div> -->
           </div>
-          <!-- TradingView Widget END -->
-  
-          <!-- Day Filter -->
-         
         </div>
       </div>
     </div>
@@ -53,7 +60,6 @@
   <script setup>
   import { ref, onMounted } from 'vue';
   
-
   function goBack() {
     history.back();
   }
@@ -123,6 +129,34 @@
 
   .dashboard__main {
 	padding: 0px;
-}
+  }
+
+  .charts_row {
+    margin: 0;
+  }
+
+  .tradingview-widget-container {
+    width: 100%;
+  }
+
+  .investing_wrap {
+    width: 100%;
+  }
+
+  .investing_wrap iframe {
+    width: 100%;
+    max-width: 100%;
+    height: 480px;
+    display: block;
+  }
+
+  @media (max-width: 767.98px) {
+    .investing_wrap iframe {
+      height: 360px;
+    }
+    .charts_row :deep(.tradingview-widget-container iframe) {
+      min-height: 40vh;
+    }
+  }
   </style>
-  
+  "

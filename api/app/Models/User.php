@@ -38,6 +38,7 @@ class User extends Authenticatable implements JWTSubject
     'old_pin',
     'new_pin',
     'remarks',
+    'mining_signin_popup_shown',
   ];
   protected $hidden = [
     'password',
@@ -46,6 +47,7 @@ class User extends Authenticatable implements JWTSubject
   protected $casts = [
     'email_verified_at' => 'datetime',
     'password' => 'hashed',
+    'mining_signin_popup_shown' => 'boolean',
   ];
   public function getJWTIdentifier()
   {

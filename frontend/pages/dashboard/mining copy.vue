@@ -42,10 +42,6 @@
                                                         <span class="hero-slider__badge">{{ slide.badge }}</span>
                                                         <h2 class="hero-slider__title">{{ slide.title }}</h2>
                                                         <p class="hero-slider__text">{{ slide.text }}</p>
-                                                        <nuxt-link :to="heroCtaLink"
-                                                            class="btn-action style-5 hero-slider__cta">
-                                                            <span>{{ slide.cta }}</span>
-                                                        </nuxt-link>
                                                     </div>
                                                 </div>
                                             </div>
@@ -137,6 +133,7 @@
                                                 </svg>
                                             </span>
 
+                                            
                                             <div class="wb-card__copy">
                                                 <template v-if="!bonus.claimed">
                                                     <span class="wb-card__eyebrow">Welcome Bonus</span>
@@ -157,6 +154,7 @@
                                                     </p>
                                                 </template>
                                             </div>
+
 
                                             <div class="wb-card__action">
                                                 <button v-if="!bonus.claimed" type="button"
@@ -515,41 +513,55 @@ const machineImage = (v) => {
     return '/assets/images/mining.png';
 };
 
-const heroCtaLink = computed(() => {
-    const first = Array.isArray(categoryData.value) && categoryData.value.length ? categoryData.value[0] : null;
-    return first ? `/dashboard/miningcategory/${first.slug || first.id}` : '/dashboard/pricing';
-});
-// Full-width hero slider slides — cryptocurrency images brought online (Unsplash CDN)
-const heroSlides = ref([
+// Full-width hero slider slides — loaded dynamically from the API,
+// falling back to these defaults if the request fails or returns nothing.
+const defaultHeroSlides = [
     {
         badge: 'Bitcoin Network',
         title: 'Mine Bitcoin, Earn Every Day',
         text: 'Power up your rig and start earning OCN rewards with the world’s most trusted cryptocurrency.',
-        cta: 'Start Mining',
         image: 'https://images.unsplash.com/photo-1621761191319-c6fb62004040?w=1600&q=80',
     },
     {
         badge: 'Crypto Trading',
         title: 'Trade Smart With Live Markets',
         text: 'Follow real-time crypto prices and grow your portfolio with OceanTradeAI.',
-        cta: 'View Markets',
         image: 'https://images.unsplash.com/photo-1640340434855-6084b1f4901c?w=1600&q=80',
     },
     {
         badge: 'Ethereum & Altcoins',
         title: 'Earn Rewards Across Chains',
         text: 'Boost your mining power and unlock rewards across Ethereum and leading altcoins.',
-        cta: 'Boost Now',
         image: 'https://images.unsplash.com/photo-1605792657660-596af9009e82?w=1600&q=80',
     },
     {
         badge: 'Blockchain Future',
         title: 'The Future Of Digital Assets',
         text: 'Join thousands of miners building wealth on a secure, transparent blockchain.',
-        cta: 'Get Started',
         image: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=1600&q=80',
     },
-]);
+];
+const heroSlides = ref([...defaultHeroSlides]);
+
+const loadHeroSlides = async () => {
+    try {
+        const response = await axios.get('/mining/hero-slides');
+        const slides = Array.isArray(response.data?.data) ? response.data.data : [];
+        if (slides.length) {
+            heroSlides.value = slides.map((slide) => ({
+                ...slide,
+                image: slide.image
+                    ? (/^https?:\/\//i.test(slide.image)
+                        ? slide.image
+                        : apiOrigin + (slide.image.startsWith('/') ? slide.image : '/' + slide.image))
+                    : '',
+            }));
+            heroIndex.value = 0;
+        }
+    } catch (error) {
+        console.error('Error fetching hero slides:', error);
+    }
+};
 
 const heroIndex = ref(0);
 let heroTimer = null;
@@ -959,6 +971,7 @@ onMounted(() => {
     presetting();
     fetchData();
     loadWelcomeBonus();
+    loadHeroSlides();
     startHero();
 });
 

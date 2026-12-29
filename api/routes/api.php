@@ -359,6 +359,7 @@ Route::middleware(['auth:api', CheckUserStatus::class])->group(function () {
         // Welcome bonus — free 10 USDT machine for 30 days, once per user
         Route::get('welcome-bonus', [MiningRentalController::class, 'welcomeBonusStatus']);
         Route::post('welcome-bonus', [MiningRentalController::class, 'claimWelcomeBonus']);
+        Route::post('welcome-bonus/shown', [MiningRentalController::class, 'markWelcomeBonusShown']);
 
         // Mining page hero slider slides (dynamic)
         Route::get('hero-slides', [MiningHeroSlideController::class, 'index']);

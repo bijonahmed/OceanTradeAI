@@ -137,7 +137,7 @@
                                 </ul>
                             </div>
 
-                            <div class="pr-pricing__block" v-if="boostTypes(v).length">
+                            <div class="pr-pricing__block d-none" v-if="boostTypes(v).length">
                                 <p class="pr-pricing__title">Boost upgrades</p>
                                 <div v-for="type in boostTypes(v)" :key="type" class="pr-pricing__boost">
                                     <p class="pr-pricing__boost-name">
