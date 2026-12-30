@@ -222,7 +222,10 @@ class MiningRentalController extends Controller
             ->first();
 
         $claimed = $transaction !== null;
-        $popupShown = (bool) User::where('id', $userId)->value('mining_signin_popup_shown') || $claimed;
+        // Only the dedicated column decides whether the sign-in popup has
+        // been seen. Claiming the bonus must NOT hide it: the popup still
+        // has to appear on the first visit to the mining page.
+        $popupShown = (bool) User::where('id', $userId)->value('mining_signin_popup_shown');
 
         $rental = null;
         if ($transaction && $transaction->user_mining_rental_id) {
@@ -251,7 +254,7 @@ class MiningRentalController extends Controller
         }
 
         return response()->json([
-            'claimed' => $transaction !== null,
+            'claimed' => $claimed,
             'shown'   => $popupShown,
             'package' => $package ? [
                 'id'            => $package->id,
@@ -375,10 +378,9 @@ class MiningRentalController extends Controller
                 ],
             ]);
 
-            // The welcome bonus has now been claimed and shown; hide it on
-            // every subsequent visit, including other devices/browsers.
-            $user->mining_signin_popup_shown = true;
-            $user->save();
+            // Claiming the bonus does NOT mark the mining sign-in popup as
+            // seen — that flag is only written when the popup itself is
+            // dismissed (POST /mining/welcome-bonus/shown).
 
             return [
                 'ok'     => true,

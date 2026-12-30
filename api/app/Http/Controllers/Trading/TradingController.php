@@ -87,6 +87,12 @@ class TradingController extends Controller
         return response()->json($response, 200);
     }
 
+    /**
+     * Minimum USDT balance an account must keep before it may buy OCN
+     * tokens. Mirrored by the frontend in pages/dashboard/mining.vue.
+     */
+    private const MIN_USDT_BALANCE = 20;
+
     public function buyocnToken(Request $request)
     {
         try {
@@ -105,16 +111,59 @@ class TradingController extends Controller
             if ($request->usdt_amount <= $checkSetting) {
                 return response()->json(['errors' => ['usdt_amount' => ['Your usdt amount is low']]], 422);
             }
-            $data = array(
 
-                'usdt_amount'        => $request->usdt_amount,
-                'current_price'      => $request->current_price,
-                'get_token'          => $request->get_token,
-                'user_id'            => $this->userid
-            );
-            $last_Id = BuyToken::insertGetId($data);
+            $userId = (int) $this->userid;
 
-            return response()->json($last_Id);
+            // The balance check and the purchase must be atomic: locking the
+            // user row serialises concurrent purchases from the same account,
+            // so the balance can never be spent twice (race protection).
+            $result = DB::transaction(function () use ($userId, $request) {
+                $lockedUser = User::where('id', $userId)->lockForUpdate()->first();
+                if (! $lockedUser) {
+                    return [
+                        'status'  => 404,
+                        'payload' => ['error' => 'User not found.'],
+                    ];
+                }
+
+                // Real balance from the database — the client value is never
+                // trusted. Below the minimum: nothing is deducted and no OCN
+                // tokens are issued.
+                $balance = $this->usdtBalance();
+
+                if ($balance < self::MIN_USDT_BALANCE) {
+                    return [
+                        'status'  => 422,
+                        'payload' => [
+                            'code'            => 'insufficient_balance',
+                            'message'         => 'Insufficient USDT Balance',
+                            'errors'          => [
+                                'usdt_balance' => [
+                                    'You must maintain a minimum balance of ' . self::MIN_USDT_BALANCE . ' USDT in your account to purchase OCN tokens. Please deposit more USDT and try again.',
+                                ],
+                            ],
+                            'usdt_balance'    => round($balance, 2),
+                            'minimum_balance' => self::MIN_USDT_BALANCE,
+                        ],
+                    ];
+                }
+
+                $data = array(
+
+                    'usdt_amount'        => $request->usdt_amount,
+                    'current_price'      => $request->current_price,
+                    'get_token'          => $request->get_token,
+                    'user_id'            => $userId
+                );
+                $last_Id = BuyToken::insertGetId($data);
+
+                return [
+                    'status'  => 200,
+                    'payload' => $last_Id,
+                ];
+            });
+
+            return response()->json($result['payload'], $result['status']);
         } catch (QueryException $e) {
             // Log the error or handle it as needed
             return response()->json(['error' => 'Database error occurred.'], 500);
@@ -122,6 +171,24 @@ class TradingController extends Controller
             // Handle other exceptions
             return response()->json(['error' => 'An unexpected error occurred.'], 500);
         }
+    }
+
+    /**
+     * Authoritative USDT balance of the authenticated user, calculated by the
+     * shared BalanceController (the same formula the wallet / header shows).
+     */
+    private function usdtBalance(): float
+    {
+        $response = app(\App\Http\Controllers\Balance\BalanceController::class)->getBalance();
+
+        if ($response instanceof JsonResponse) {
+            $data    = $response->getData(true);
+            $balance = $data['usdtamount'] ?? $data['usdt_amount'] ?? 0;
+
+            return is_numeric($balance) ? (float) str_replace(',', '', (string) $balance) : 0.0;
+        }
+
+        return 0.0;
     }
 
     /**

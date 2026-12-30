@@ -74,7 +74,8 @@
                     <span class="ds-balance-label">USDT Balance</span>
                     <strong v-if="!loading" class="text-truncate">{{ usdtAmount }}</strong>
                     <span v-else class="ds-skeleton ds-skeleton--value"></span>
-                    <span class="ds-balance-sub">Loan: {{ loanDisplay }} USDT</span>
+                    <span v-if="!loading" class="ds-balance-sub">Loan: {{ loanDisplay }} USDT</span>
+                    <span v-else class="ds-skeleton ds-skeleton--value"></span>
                 </div>
             </div>
             <div class="ds-balance flex-shrink-1 min-w-0">
@@ -83,7 +84,8 @@
                     <span class="ds-balance-label">OCN Token</span>
                     <strong v-if="!loading" class="text-truncate">{{ showocntoken }}</strong>
                     <span v-else class="ds-skeleton ds-skeleton--value"></span>
-                    <span class="ds-balance-sub">{{ `C.P: ${curentPrice} USDT` }}</span>
+                    <span v-if="!loading" class="ds-balance-sub">{{ `C.P: ${curentPrice} USDT` }}</span>
+                    <span v-else class="ds-skeleton ds-skeleton--value"></span>
                 </div>
             </div>
 

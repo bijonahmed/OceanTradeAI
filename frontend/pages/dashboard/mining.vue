@@ -1,482 +1,476 @@
 <template>
-    <div class="dashboard show mining-page ios-page">
-        <title>Mining</title>
-        <DashboardSidebar />
-        <div class="dashboard_main_content">
-            <div class="dashboard__content">
-                <DashboardHeader />
-                <!-- Colourful loader, shown before the page data is ready -->
-                <div class="mining-loading" v-if="loading">
-                    <div class="mining-loader">
-                        <span class="mining-loader-ring"></span>
-                        <span class="mining-loader-core">OCN</span>
-                    </div>
-                    <p class="mining-loading-text">Loading mining data...</p>
-                    <div class="mining-progress">
-                        <div class="mining-progress-bar"></div>
-                    </div>
-                </div>
-                <div class="">
-                    <div class="banner">
-                        <div class="container-fluid">
-                            <div class="row">
+  <div class="dashboard show mining-page ios-page">
+    <title>Mining</title>
+    <DashboardSidebar />
+    <div class="dashboard_main_content">
+      <div class="dashboard__content">
+        <DashboardHeader />
+        <!-- Colourful loader, shown before the page data is ready -->
+        <div class="mining-loading" v-if="loading">
+          <div class="mining-loader">
+            <span class="mining-loader-ring"></span>
+            <span class="mining-loader-core">OCN</span>
+          </div>
+          <p class="mining-loading-text">Loading mining data...</p>
+          <div class="mining-progress">
+            <div class="mining-progress-bar"></div>
+          </div>
+        </div>
+        <div class="">
+          <div class="banner">
+            <div class="container-fluid">
+              <div class="row">
 
 
 
-                                
-                                <!-- Full-width responsive cryptocurrency hero slider -->
-                                <div class="col-xl-12 col-md-12">
-                                    <div class="hero-slider" @mouseenter="pauseHero" @mouseleave="playHero"
-                                        @touchstart="onHeroTouchStart" @touchend="onHeroTouchEnd">
-                                        <div class="hero-slider__viewport">
-                                            <div class="hero-slider__track"
-                                                :style="{ transform: `translateX(-${heroIndex * 100}%)` }">
-                                                <div class="hero-slider__slide" v-for="(slide, index) in heroSlides"
-                                                    :key="'hero-' + index"
-                                                    :class="{ 'is-active': index === heroIndex }">
-                                                    <img class="hero-slider__img" :src="slide.image" :alt="slide.title"
-                                                        :loading="index === 0 ? 'eager' : 'lazy'"
-                                                        @error="$event.target.style.display = 'none'">
-                                                    <div class="hero-slider__overlay"></div>
-                                                    <div class="hero-slider__content">
-                                                        <span class="hero-slider__badge">{{ slide.badge }}</span>
-                                                        <h2 class="hero-slider__title">{{ slide.title }}</h2>
-                                                        <p class="hero-slider__text">{{ slide.text }}</p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
 
-                                        <!-- Prev / Next arrows -->
-                                        <button type="button" class="hero-slider__nav hero-slider__nav--prev"
-                                            aria-label="Previous slide" @click="prevHero">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="m15 5-7 7 7 7" />
-                                            </svg>
-                                        </button>
-                                        <button type="button" class="hero-slider__nav hero-slider__nav--next"
-                                            aria-label="Next slide" @click="nextHero">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="m9 5 7 7-7 7" />
-                                            </svg>
-                                        </button>
-
-                                        <!-- Dots -->
-                                        <div class="hero-slider__dots">
-                                            <button type="button" class="hero-slider__dot"
-                                                v-for="(slide, index) in heroSlides"
-                                                :key="'dot-' + index" :class="{ 'is-active': index === heroIndex }"
-                                                :aria-label="`Go to slide ${index + 1}`" @click="goToHero(index)">
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Mobile-only wallet info shown directly under the hero slider -->
-                                <div class="col-12 mobile-wallet-bar">
-                                    <div class="mobile-wallet">
-                                        <div class="mobile-wallet__card">
-                                            <img src="/assets/images/usdt.png" alt="USDT">
-                                            <div class="mobile-wallet__info">
-                                                <span class="mobile-wallet__label">USDT Balance</span>
-                                                <strong class="text-truncate">{{ usdtAmount }}</strong>
-                                                <span class="mobile-wallet__sub">{{ `Loan: ${loanBalance} USDT` }}</span>
-                                            </div>
-                                        </div>
-                                        <div class="mobile-wallet__card">
-                                            <img src="/assets/images/gold_coin.png" alt="OCN">
-                                            <div class="mobile-wallet__info">
-                                                <span class="mobile-wallet__label">OCN Token</span>
-                                                <strong class="text-truncate">{{ showocntoken }}</strong>
-                                                <span class="mobile-wallet__sub">{{ `C.P: ${currentprice || 0} USDT` }}</span>
-                                            </div>
-                                        </div>
-                                        
-                                    </div>
-                                </div>
-
-                                <div class="col-xl-12 col-md-12 section-stats">
-                                    <ul class="content-list">
-                                        <li>
-                                            <h5>{{ setting.maximum_supply_level }}</h5>
-                                            <p>Max Supply</p>
-                                        </li>
-                                        <li>
-                                            <h5>+{{ setting.total_supply_level }}</h5>
-                                            <p>Total Supply</p>
-                                        </li>
-                                        <li>
-                                            <h5>+{{ cirSupply }}</h5>
-                                            <p>Circulating Supply</p>
-                                        </li>
-                                        <li>
-                                            <h5>+{{ marketcapt || '0.00' }}</h5>
-                                            <p>Market Cap</p>
-                                        </li>
-                                    </ul>
-                                </div>
-
-                                <div class="col-md-12">
-                                    <section class="slider_section">
-                                        <div class="slider">
-                                            <div class="slide-track">
-                                                <div class="slide" v-for="user in users" :key="user.username">
-                                                    <h6> {{ user.username }} - {{ user.amount }} OCN </h6>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </section>
-                                </div>
-
-                                <div class="col-xl-12 col-md-12">
-                                    <div class="banner-top__sale">
-                                        <div class="mechine_container">
-
-                                            <div class="mechine" v-for="v in categoryData" :key="v.id">
-                                                <h4>{{ v.name }}</h4>
-
-                                                <div class="mechine__mining">
-                                                    <CountdownTimerCat :id="v.id" :image="machineImage(v)" />
-                                                </div>
-                                            </div>
-
-                                        </div>
-
-                                        <div class="sale-content">
-                                            <h5>Sale Ends In</h5>
-                                            <CountdownTimer :timer="17712000" />
-                                        </div>
-
-                                        <div class="group-button justify-content-center">
-                                            <!-- while the timer runs, show a status line and no buy button -->
-
-                                            <a href="#" type="button" class="btn-action-outline style-5"
-                                                data-bs-toggle="offcanvas" data-bs-target="#buyToken"
-                                                aria-controls="buyToken"><span>Buy Token</span></a>
-                                            <nuxt-link to="/white-paper" class="btn-action-outline style-5"><span>White Paper</span></nuxt-link>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                                
+                <!-- Full-width responsive cryptocurrency hero slider -->
+                <div class="col-xl-12 col-md-12">
+                  <div class="hero-slider" @mouseenter="pauseHero" @mouseleave="playHero" @touchstart="onHeroTouchStart"
+                    @touchend="onHeroTouchEnd">
+                    <div class="hero-slider__viewport">
+                      <div class="hero-slider__track" :style="{ transform: `translateX(-${heroIndex * 100}%)` }">
+                        <div class="hero-slider__slide" v-for="(slide, index) in heroSlides" :key="'hero-' + index"
+                          :class="{ 'is-active': index === heroIndex }">
+                          <img class="hero-slider__img" :src="slide.image" :alt="slide.title"
+                            :loading="index === 0 ? 'eager' : 'lazy'" @error="$event.target.style.display = 'none'">
+                          <div class="hero-slider__overlay"></div>
+                          <div class="hero-slider__content">
+                            <span class="hero-slider__badge">{{ slide.badge }}</span>
+                            <h2 class="hero-slider__title">{{ slide.title }}</h2>
+                            <p class="hero-slider__text">{{ slide.text }}</p>
+                          </div>
                         </div>
+                      </div>
                     </div>
+
+                    <!-- Prev / Next arrows -->
+                    <button type="button" class="hero-slider__nav hero-slider__nav--prev" aria-label="Previous slide"
+                      @click="prevHero">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m15 5-7 7 7 7" />
+                      </svg>
+                    </button>
+                    <button type="button" class="hero-slider__nav hero-slider__nav--next" aria-label="Next slide"
+                      @click="nextHero">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m9 5 7 7-7 7" />
+                      </svg>
+                    </button>
+
+                    <!-- Dots -->
+                    <div class="hero-slider__dots">
+                      <button type="button" class="hero-slider__dot" v-for="(slide, index) in heroSlides"
+                        :key="'dot-' + index" :class="{ 'is-active': index === heroIndex }"
+                        :aria-label="`Go to slide ${index + 1}`" @click="goToHero(index)">
+                      </button>
+                    </div>
+                  </div>
                 </div>
+
+                <!-- Mobile-only wallet info shown directly under the hero slider -->
+                <div class="col-12 mobile-wallet-bar">
+                  <div class="mobile-wallet">
+                    <div class="mobile-wallet__card">
+                      <img src="/assets/images/usdt.png" alt="USDT">
+                      <div class="mobile-wallet__info">
+                        <span class="mobile-wallet__label">USDT Balance</span>
+                        <strong class="text-truncate">{{ usdtAmount }}</strong>
+                        <span class="mobile-wallet__sub">{{ `Loan: ${loanBalance} USDT` }}</span>
+                      </div>
+                    </div>
+                    <div class="mobile-wallet__card">
+                      <img src="/assets/images/gold_coin.png" alt="OCN">
+                      <div class="mobile-wallet__info">
+                        <span class="mobile-wallet__label">OCN Token</span>
+                        <strong class="text-truncate">{{ showocntoken }}</strong>
+                        <span class="mobile-wallet__sub">{{ `C.P: ${currentprice || 0} USDT` }}</span>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+
+                <div class="col-xl-12 col-md-12 section-stats">
+                  <ul class="content-list">
+                    <li>
+                      <h5>{{ setting.maximum_supply_level }}</h5>
+                      <p>Max Supply</p>
+                    </li>
+                    <li>
+                      <h5>+{{ setting.total_supply_level }}</h5>
+                      <p>Total Supply</p>
+                    </li>
+                    <li>
+                      <h5>+{{ cirSupply }}</h5>
+                      <p>Circulating Supply</p>
+                    </li>
+                    <li>
+                      <h5>+{{ marketcapt || '0.00' }}</h5>
+                      <p>Market Cap</p>
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="col-md-12">
+                  <section class="slider_section">
+                    <div class="slider">
+                      <div class="slide-track">
+                        <div class="slide" v-for="user in users" :key="user.username">
+                          <h6> {{ user.username }} - {{ user.amount }} OCN </h6>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+
+                <div class="col-xl-12 col-md-12">
+                  <div class="banner-top__sale">
+                    <div class="mechine_container">
+
+                      <div class="mechine" v-for="v in categoryData" :key="v.id">
+                        <h4>{{ v.name }}</h4>
+
+                        <div class="mechine__mining">
+                          <CountdownTimerCat :id="v.id" :image="machineImage(v)" />
+                        </div>
+                      </div>
+
+                    </div>
+
+                    <div class="sale-content">
+                      <h5>Sale Ends In</h5>
+                      <CountdownTimer :timer="17712000" />
+                    </div>
+
+                    <div class="group-button justify-content-center">
+                      <!-- while the timer runs, show a status line and no buy button -->
+
+                      <!-- Buy Token: opens #buyToken sheet (openBuyToken below) -->
+                      <a href="#buyToken" type="button" class="btn-action-outline style-5 buy-token-btn"
+                        data-bs-toggle="offcanvas" data-bs-target="#buyToken" aria-controls="buyToken"
+                        @click="openBuyToken"><span>Buy Token</span></a>
+
+                      <nuxt-link to="/white-paper" class="btn-action-outline style-5"><span>White
+                          Paper</span></nuxt-link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================== Boost modal ================  -->
+    <div class="modal fade" id="boostModal" tabindex="-1" aria-labelledby="boostModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content boost-modal">
+          <div class="boost-modal__head">
+            <span class="boost-modal__orb boost-modal__orb--a"></span>
+            <span class="boost-modal__orb boost-modal__orb--b"></span>
+
+            <div class="boost-modal__title">
+              <span class="boost-modal__ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" />
+                </svg>
+              </span>
+              <div>
+                <h5 class="modal-title" id="boostModalLabel">Boost</h5>
+                <p>Boost your mining power</p>
+              </div>
+            </div>
+
+            <button type="button" class="boost-modal__close" data-bs-dismiss="modal" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="modal-body boost-modal__body">
+            <div class="boost_form">
+              <div class="top_balance top">
+                <p>Shared Balance</p>
+                <h4 class="text-center"><img src="/assets/images/gold_coin.png" alt="" class="img-fluid img_g_coin">
+                  2500</h4>
+              </div>
+              <div class="top_balance">
+                <p>USDT Balance</p>
+                <h4 class="text-center"><img src="/assets/images/usdt.png" alt="" class="img-fluid img_g_coin"> 2500
+                </h4>
+              </div>
+              <form action="">
+                <h5 class="boost-modal__label">Select Machine</h5>
+                <div class="select_mechine">
+                  <div class="input_group d-flex">
+                    <input type="radio" id="d_digger" name="machine" checked>
+                    <label for="d_digger">
+                      <img src="/assets/images/m1.png" alt="" class="img-fluid">
+                      <p>Dolphin Digger</p>
+                    </label>
+                  </div>
+                  <div class="input_group">
+                    <input type="radio" id="Shark" name="machine">
+                    <label for="Shark">
+                      <img src="/assets/images/m2.png" alt="" class="img-fluid">
+                      <p>Shark Driller</p>
+                    </label>
+                  </div>
+                  <div class="input_group">
+                    <input type="radio" id="Orca" name="machine">
+                    <label for="Orca">
+                      <img src="/assets/images/m3.png" alt="" class="img-fluid">
+                      <p>Orca Drillmaster</p>
+                    </label>
+                  </div>
+                  <div class="input_group">
+                    <input type="radio" id="Whale" name="machine">
+                    <label for="Whale">
+                      <img src="/assets/images/m4.png" alt="" class="img-fluid">
+                      <p>Whale Excavator</p>
+                    </label>
+                  </div>
+                </div>
+              </form>
+            </div>
+            <div class="boost_options">
+              <h5 class="boost-modal__label">Boosted</h5>
+              <button class="btn_boost_option" data-bs-toggle="offcanvas" data-bs-target="#mininge_confirm"
+                aria-controls="mininge_confirm">
+                <div class="m_btn_left">
+                  <img src="/assets/images/mining.png" alt="" class="img-fluid">
+                  <div>
+                    <h6>Mining</h6>
+                    <p><img src="/assets/images/usdt.png" alt="" class="img-fluid">200 ||
+                      {{ `Level ${1}` }}</p>
+                  </div>
+                </div>
+                <svg class="boost-modal__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" />
+                </svg>
+              </button>
+              <button class="btn_boost_option" data-bs-toggle="offcanvas" data-bs-target="#bot_confirm"
+                aria-controls="bot_confirm">
+                <div class="m_btn_left">
+                  <img src="/assets/images/bot.png" alt="" class="img-fluid">
+                  <div>
+                    <h6>Bot</h6>
+                    <p><img src="/assets/images/usdt.png" alt="" class="img-fluid">200 || {{ `Level ${1}` }}
+                    </p>
+                  </div>
+                </div>
+                <svg class="boost-modal__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m9 5 7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- mining offcanvas  -->
+    <div class="offcanvas offcanvas-bottom " tabindex="-1" id="mininge_confirm" aria-labelledby="mininge_confirmLabel">
+      <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="mininge_confirmLabel"></h5>
+        <button type="button" class="btn_close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"><i
+            class="fas fa-times"></i></button>
+      </div>
+      <div class="offcanvas-body small">
+        <div class="confirmation_box">
+          <div class="row">
+            <div class="col-md-8 m-auto">
+              <div class="confirm_details">
+                <img src="/assets/images/mining.png" alt="" class="img-fluid message_icon">
+                <h4>Mining</h4>
+                <p>Tap to confirm your mining boost.</p>
+                <p>Tap per level reward</p>
+                <h6><img src="/assets/images/usdt.png" alt="" class="img-fluid">200</h6>
+                <button class="btn-action style-1">Got It</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Bot offcanvas  -->
+    <div class="offcanvas offcanvas-bottom " tabindex="-1" id="bot_confirm" aria-labelledby="bot_confirmLabel">
+      <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="mininge_confirmLabel"></h5>
+        <button type="button" class="btn_close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"><i
+            class="fas fa-times"></i></button>
+      </div>
+      <div class="offcanvas-body small">
+        <div class="confirmation_box">
+          <div class="row">
+            <div class="col-md-8 m-auto">
+              <div class="confirm_details">
+                <img src="/assets/images/bot.png" alt="" class="img-fluid message_icon">
+                <h4>Bot</h4>
+                <p>Tap to confirm your mining boost.</p>
+                <p>Tap per level reward</p>
+                <h6><img src="/assets/images/usdt.png" alt="" class="img-fluid">200</h6>
+                <button class="btn-action style-1">Got It</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- buy token offcanvas  -->
+    <div class="offcanvas offcanvas-bottom buy_popup buy-sheet" tabindex="-1" id="buyToken"
+      aria-labelledby="buyTokenLabel">
+      <div class="offcanvas-header buy-sheet__head">
+        <span class="buy-sheet__orb buy-sheet__orb--a"></span>
+        <span class="buy-sheet__orb buy-sheet__orb--b"></span>
+
+        <div class="buy-sheet__title">
+          <span class="buy-sheet__ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.6" />
+              <path d="M12 7.4v9.2M9 9.4h6M9 12.4h6" />
+            </svg>
+          </span>
+          <div>
+            <h5 class="offcanvas-title" id="buyTokenLabel">Buy Token</h5>
+            <p>Purchase OCN with your USDT balance</p>
+          </div>
         </div>
 
-        <!-- ================== Boost modal ================  -->
-        <div class="modal fade" id="boostModal" tabindex="-1" aria-labelledby="boostModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content boost-modal">
-                    <div class="boost-modal__head">
-                        <span class="boost-modal__orb boost-modal__orb--a"></span>
-                        <span class="boost-modal__orb boost-modal__orb--b"></span>
-
-                        <div class="boost-modal__title">
-                            <span class="boost-modal__ico">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" />
-                                </svg>
-                            </span>
-                            <div>
-                                <h5 class="modal-title" id="boostModalLabel">Boost</h5>
-                                <p>Boost your mining power</p>
-                            </div>
-                        </div>
-
-                        <button type="button" class="boost-modal__close" data-bs-dismiss="modal"
-                            aria-label="Close">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M6 6l12 12M18 6 6 18" />
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div class="modal-body boost-modal__body">
-                        <div class="boost_form">
-                            <div class="top_balance top">
-                                <p>Shared Balance</p>
-                                <h4 class="text-center"><img src="/assets/images/gold_coin.png" alt=""
-                                        class="img-fluid img_g_coin"> 2500</h4>
-                            </div>
-                            <div class="top_balance">
-                                <p>USDT Balance</p>
-                                <h4 class="text-center"><img src="/assets/images/usdt.png" alt=""
-                                        class="img-fluid img_g_coin"> 2500</h4>
-                            </div>
-                            <form action="">
-                                <h5 class="boost-modal__label">Select Machine</h5>
-                                <div class="select_mechine">
-                                    <div class="input_group d-flex">
-                                        <input type="radio" id="d_digger" name="machine" checked>
-                                        <label for="d_digger">
-                                            <img src="/assets/images/m1.png" alt="" class="img-fluid">
-                                            <p>Dolphin Digger</p>
-                                        </label>
-                                    </div>
-                                    <div class="input_group">
-                                        <input type="radio" id="Shark" name="machine">
-                                        <label for="Shark">
-                                            <img src="/assets/images/m2.png" alt="" class="img-fluid">
-                                            <p>Shark Driller</p>
-                                        </label>
-                                    </div>
-                                    <div class="input_group">
-                                        <input type="radio" id="Orca" name="machine">
-                                        <label for="Orca">
-                                            <img src="/assets/images/m3.png" alt="" class="img-fluid">
-                                            <p>Orca Drillmaster</p>
-                                        </label>
-                                    </div>
-                                    <div class="input_group">
-                                        <input type="radio" id="Whale" name="machine">
-                                        <label for="Whale">
-                                            <img src="/assets/images/m4.png" alt="" class="img-fluid">
-                                            <p>Whale Excavator</p>
-                                        </label>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="boost_options">
-                            <h5 class="boost-modal__label">Boosted</h5>
-                            <button class="btn_boost_option" data-bs-toggle="offcanvas"
-                                data-bs-target="#mininge_confirm" aria-controls="mininge_confirm">
-                                <div class="m_btn_left">
-                                    <img src="/assets/images/mining.png" alt="" class="img-fluid">
-                                    <div>
-                                        <h6>Mining</h6>
-                                        <p><img src="/assets/images/usdt.png" alt="" class="img-fluid">200 ||
-                                            {{ `Level ${1}` }}</p>
-                                    </div>
-                                </div>
-                                <svg class="boost-modal__chev" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                                    stroke-linejoin="round" aria-hidden="true">
-                                    <path d="m9 5 7 7-7 7" />
-                                </svg>
-                            </button>
-                            <button class="btn_boost_option" data-bs-toggle="offcanvas" data-bs-target="#bot_confirm"
-                                aria-controls="bot_confirm">
-                                <div class="m_btn_left">
-                                    <img src="/assets/images/bot.png" alt="" class="img-fluid">
-                                    <div>
-                                        <h6>Bot</h6>
-                                        <p><img src="/assets/images/usdt.png" alt="" class="img-fluid">200 || {{ `Level ${1}` }}
-                                        </p>
-                                    </div>
-                                </div>
-                                <svg class="boost-modal__chev" viewBox="0 0 24 24" fill="none"
-                                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                                    stroke-linejoin="round" aria-hidden="true">
-                                    <path d="m9 5 7 7-7 7" />
-                                </svg>
-                            </button>
-                        </div>
-
-                    </div>
+        <button type="button" class="buy-sheet__close" data-bs-dismiss="offcanvas" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="offcanvas-body small buy-sheet__body">
+        <div class="confirmation_box">
+          <div class="row">
+            <div class="col-md-6 m-auto">
+              <div class="confirm_details">
+                <div class="top_balance top buy-sheet__balance">
+                  <p>USDT Balance</p>
+                  <h4 class="text-center"><img src="/assets/images/usdt.png" alt="" class="img-fluid img_g_coin">
+                    {{ usdtAmount }}
+                  </h4>
+                  <center class="text-danger"> {{ errorinput }}</center>
                 </div>
-            </div>
-        </div>
-
-        <!-- mining offcanvas  -->
-        <div class="offcanvas offcanvas-bottom " tabindex="-1" id="mininge_confirm"
-            aria-labelledby="mininge_confirmLabel">
-            <div class="offcanvas-header">
-                <h5 class="offcanvas-title" id="mininge_confirmLabel"></h5>
-                <button type="button" class="btn_close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"><i
-                        class="fas fa-times"></i></button>
-            </div>
-            <div class="offcanvas-body small">
-                <div class="confirmation_box">
-                    <div class="row">
-                        <div class="col-md-8 m-auto">
-                            <div class="confirm_details">
-                                <img src="/assets/images/mining.png" alt="" class="img-fluid message_icon">
-                                <h4>Mining</h4>
-                                <p>Tap to confirm your mining boost.</p>
-                                <p>Tap per level reward</p>
-                                <h6><img src="/assets/images/usdt.png" alt="" class="img-fluid">200</h6>
-                                <button class="btn-action style-1">Got It</button>
-                            </div>
-                        </div>
+                <form @submit.prevent="sendrequest()" id="formrest" class="but_token_form">
+                  <div class="buy-sheet__field">
+                    <label for="buy-usdt">USDT <span>min purchase amount: 20 USDT</span> </label>
+                    <div class="input_group">
+                      <input type="text" id="buy-usdt" class="form-control" placeholder="00.00" v-model="usdtAmt"
+                        @keypress="isNumber($event)" @keyup="calcuatedtoken">
+                      <img src="/assets/images/usdt.png" alt="" class="img-fluid img_g_coin">
                     </div>
-                </div>
-            </div>
-        </div>
-        <!-- Bot offcanvas  -->
-        <div class="offcanvas offcanvas-bottom " tabindex="-1" id="bot_confirm" aria-labelledby="bot_confirmLabel">
-            <div class="offcanvas-header">
-                <h5 class="offcanvas-title" id="mininge_confirmLabel"></h5>
-                <button type="button" class="btn_close text-reset" data-bs-dismiss="offcanvas" aria-label="Close"><i
-                        class="fas fa-times"></i></button>
-            </div>
-            <div class="offcanvas-body small">
-                <div class="confirmation_box">
-                    <div class="row">
-                        <div class="col-md-8 m-auto">
-                            <div class="confirm_details">
-                                <img src="/assets/images/bot.png" alt="" class="img-fluid message_icon">
-                                <h4>Bot</h4>
-                                <p>Tap to confirm your mining boost.</p>
-                                <p>Tap per level reward</p>
-                                <h6><img src="/assets/images/usdt.png" alt="" class="img-fluid">200</h6>
-                                <button class="btn-action style-1">Got It</button>
-                            </div>
-                        </div>
+                    <span class="text-danger" v-if="errors.usdt_amount">{{ errors.usdt_amount[0]
+                    }}</span>
+                  </div>
+                  <div class="buy-sheet__field">
+                    <h6>You will get </h6>
+                    <div class="input_group">
+                      <input type="text" class="form-control" disabled placeholder="00.00" v-model="get_token">
+                      <img src="/assets/images/gold_coin.png" alt="" class="img-fluid">
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- buy token offcanvas  -->
-        <div class="offcanvas offcanvas-bottom buy_popup buy-sheet" tabindex="-1" id="buyToken"
-            aria-labelledby="buyTokenLabel">
-            <div class="offcanvas-header buy-sheet__head">
-                <span class="buy-sheet__orb buy-sheet__orb--a"></span>
-                <span class="buy-sheet__orb buy-sheet__orb--b"></span>
-
-                <div class="buy-sheet__title">
-                    <span class="buy-sheet__ico">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="12" cy="12" r="8.6" />
-                            <path d="M12 7.4v9.2M9 9.4h6M9 12.4h6" />
-                        </svg>
-                    </span>
-                    <div>
-                        <h5 class="offcanvas-title" id="buyTokenLabel">Buy Token</h5>
-                        <p>Purchase OCN with your USDT balance</p>
-                    </div>
-                </div>
-
-                <button type="button" class="buy-sheet__close" data-bs-dismiss="offcanvas" aria-label="Close">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M6 6l12 12M18 6 6 18" />
+                    <span class="text-danger" v-if="errors.get_token">{{ errors.get_token[0]
+                    }}</span>
+                  </div>
+                  <button class="btn-action style-1 buy-sheet__submit" id="submit-button" @click="closeBuyToken">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <path d="m5 12.5 4.5 4.5L19 7" />
                     </svg>
-                </button>
-            </div>
-            <div class="offcanvas-body small buy-sheet__body">
-                <div class="confirmation_box">
-                    <div class="row">
-                        <div class="col-md-6 m-auto">
-                            <div class="confirm_details">
-                                <div class="top_balance top buy-sheet__balance">
-                                    <p>USDT Balance</p>
-                                    <h4 class="text-center"><img src="/assets/images/usdt.png" alt=""
-                                            class="img-fluid img_g_coin"> {{ usdtAmount }}
-                                    </h4>
-                                    <center class="text-danger"> {{ errorinput }}</center>
-                                </div>
-                                <form @submit.prevent="sendrequest()" id="formrest" class="but_token_form">
-                                    <div class="buy-sheet__field">
-                                        <label for="buy-usdt">USDT <span>min purchase amount: 20 USDT</span> </label>
-                                        <div class="input_group">
-                                            <input type="text" id="buy-usdt" class="form-control" placeholder="00.00"
-                                                v-model="usdtAmt" @keypress="isNumber($event)"
-                                                @keyup="calcuatedtoken">
-                                            <img src="/assets/images/usdt.png" alt="" class="img-fluid img_g_coin">
-                                        </div>
-                                        <span class="text-danger" v-if="errors.usdt_amount">{{ errors.usdt_amount[0]
-                                            }}</span>
-                                    </div>
-                                    <div class="buy-sheet__field">
-                                        <h6>You will get </h6>
-                                        <div class="input_group">
-                                            <input type="text" class="form-control" disabled placeholder="00.00"
-                                                v-model="get_token">
-                                            <img src="/assets/images/gold_coin.png" alt="" class="img-fluid">
-                                        </div>
-                                        <span class="text-danger" v-if="errors.get_token">{{ errors.get_token[0]
-                                            }}</span>
-                                    </div>
-                                    <button class="btn-action style-1 buy-sheet__submit" id="submit-button">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="m5 12.5 4.5 4.5L19 7" />
-                                        </svg>
-                                        Confirm
-                                    </button>
-                                    <p class="buy-sheet__note text-center my-2">The estimated value of your purchased
-                                        Ocean (OCN) coin after the launch is estimated to be <strong>125 USDT</strong>.
-                                    </p>
-                                </form>
-                                <div class="refer_members latest_buy text-start buy-sheet__latest">
-                                    <h6>Latest purchase</h6>
-                                    <ul>
-                                        <li v-for="user in users.slice(0, 12)" :key="user.username">
-                                            <strong>@{{ user.username }} buy {{ user.amount }} OCN</strong>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    Confirm
+                  </button>
+                  <p class="buy-sheet__note text-center my-2">The estimated value of your purchased
+                    Ocean (OCN) coin after the launch is estimated to be <strong>125 USDT</strong>.
+                  </p>
+                </form>
+                <div class="refer_members latest_buy text-start buy-sheet__latest">
+                  <h6>Latest purchase</h6>
+                  <ul>
+                    <li v-for="user in users.slice(0, 12)" :key="user.username">
+                      <strong>@{{ user.username }} buy {{ user.amount }} OCN</strong>
+                    </li>
+                  </ul>
                 </div>
+              </div>
             </div>
+          </div>
         </div>
+      </div>
+    </div>
 
-        <!-- Welcome Bonus popup (shown once per user) -->
-        <div class="wb-modal-backdrop" v-if="bonusModalOpen" @click="closeWelcomeBonus">
-            <div class="wb-modal" @click.stop>
-                <button type="button" class="wb-modal__close" aria-label="Close" @click="closeWelcomeBonus">&times;</button>
-                <div class="wb-card" :class="{ 'wb-card--claimed': bonus && bonus.claimed }">
-                    <div class="wb-card__body">
-                        <span class="wb-card__ico" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M20 12v9H4v-9" />
-                                <path d="M2 7h20v5H2z" />
-                                <path d="M12 22V7" />
-                                <path d="M12 7S9.5 2.5 7 4.5 9.5 7 12 7Z" />
-                                <path d="M12 7s2.5-4.5 5-2.5S14.5 7 12 7Z" />
-                            </svg>
-                        </span>
+    <!-- Welcome Bonus popup (shown once per user) -->
+    <div class="wb-modal-backdrop" v-if="bonusModalOpen" @click="closeWelcomeBonus">
+      <div class="wb-modal" @click.stop>
+        <button type="button" class="wb-modal__close" aria-label="Close" @click="closeWelcomeBonus">&times;</button>
+        <div class="wb-card" :class="{ 'wb-card--claimed': bonus && bonus.claimed }">
+          <div class="wb-card__body">
+            <span class="wb-card__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M20 12v9H4v-9" />
+                <path d="M2 7h20v5H2z" />
+                <path d="M12 22V7" />
+                <path d="M12 7S9.5 2.5 7 4.5 9.5 7 12 7Z" />
+                <path d="M12 7s2.5-4.5 5-2.5S14.5 7 12 7Z" />
+              </svg>
+            </span>
 
-                        <div class="wb-card__copy">
-                            <template v-if="!bonus.claimed">
-                                <span class="wb-card__eyebrow">Welcome Bonus</span>
-                                <h5 class="wb-card__title">Congratulations!</h5>
-                                <p class="wb-card__text">Claim your FREE Mining Machine worth
-                                    <strong>10 USDT</strong> for <strong>30 Days</strong>.</p>
-                            </template>
-                            <template v-else>
-                                <span class="wb-card__eyebrow wb-card__eyebrow--ok">Welcome Bonus
-                                    Activated</span>
-                                <h5 class="wb-card__title">{{ bonusMachineName }} is live</h5>
-                                <p class="wb-card__text" v-if="bonusRentalActive">
-                                    Active until <strong>{{ bonusExpiry }}</strong> — every mined
-                                    reward is yours to claim.
-                                </p>
-                                <p class="wb-card__text" v-else>
-                                    This free rental ended on <strong>{{ bonusExpiry }}</strong>.
-                                </p>
-                            </template>
-                        </div>
+            <div class="wb-card__copy">
+              <template v-if="!(bonus && bonus.claimed)">
+                <span class="wb-card__eyebrow">Welcome Bonus</span>
+                <h5 class="wb-card__title">Congratulations!</h5>
+                <p class="wb-card__text">Claim your FREE Mining Machine worth
+                  <strong>10 USDT</strong> for <strong>30 Days</strong>.
+                </p>
+              </template>
+              <template v-else>
+                <span class="wb-card__eyebrow wb-card__eyebrow--ok">Welcome Bonus
+                  Activated</span>
+                <h5 class="wb-card__title">{{ bonusMachineName }} is live</h5>
+                <p class="wb-card__text" v-if="bonusRentalActive">
+                  Active until <strong>{{ bonusExpiry }}</strong> — every mined
+                  reward is yours to claim.
+                </p>
+                <p class="wb-card__text" v-else>
+                  This free rental ended on <strong>{{ bonusExpiry }}</strong>.
+                </p>
+              </template>
+            </div>
 
-                        <div class="wb-card__action">
-                            <button v-if="!bonus.claimed" type="button"
+            <div class="wb-card__action">
+              <!-- <button v-if="!bonus.claimed" type="button"
                                 class="btn-action style-1 wb-card__btn" :disabled="bonusActivating"
                                 @click="activateWelcomeBonus">
                                 {{ bonusActivating ? 'Activating...' : 'Activate Now' }}
-                            </button>
-                            <nuxt-link v-else to="/dashboard/my-mining"
-                                class="btn-action-outline style-5 wb-card__btn" @click="closeWelcomeBonus">
-                                <span>View Mining</span>
-                            </nuxt-link>
-                        </div>
-                    </div>
-                </div>
+                            </button>  -->
+              <nuxt-link to="/dashboard/my-mining" class="btn-action-outline style-5 wb-card__btn"
+                @click="closeWelcomeBonus">
+                <span>View Mining</span>
+              </nuxt-link>
             </div>
+          </div>
         </div>
-
+      </div>
     </div>
+
+  </div>
 </template>
 
 <script setup>
@@ -488,108 +482,112 @@ import { useRandomUsers } from '@/compositions/useRandomUsers';
 const { users } = useRandomUsers();
 import { useRouter } from 'vue-router';
 import Swal from "sweetalert2";
+// Global iOS style alert library (~/composables/useIosAlert.js)
+import { iosAlert } from '~/composables/useIosAlert';
+// Same store DashboardHeader uses for its {{ usdtAmount }} balance display
+import { useDashboardHeaderStore } from '~/stores/dashboardHeader';
 const router = useRouter();
 const apiOrigin = (() => {
-    const base = axios.defaults.baseURL || '';
-    return base.replace(/\/api\/?$/, '');
+  const base = axios.defaults.baseURL || '';
+  return base.replace(/\/api\/?$/, '');
 })();
 const loading = ref(false);
 // true after the token sale countdown reaches zero
 const saleEnded = ref(false);
 
 definePageMeta({
-    middleware: 'is-logged-out',
+  middleware: 'is-logged-out',
 })
 const categoryData = ref([]);
 const configs = reactive({});
 
 const machineImage = (v) => {
-    const image = v && v.image;
-    if (image) {
-        if (/^https?:\/\//i.test(image)) return image;
-        return apiOrigin + (image.startsWith('/') ? image : '/' + image);
-    }
-    const id = Number(v && v.id);
-    if (id >= 1 && id <= 4) return `/assets/images/${id}.png`;
-    return '/assets/images/mining.png';
+  const image = v && v.image;
+  if (image) {
+    if (/^https?:\/\//i.test(image)) return image;
+    return apiOrigin + (image.startsWith('/') ? image : '/' + image);
+  }
+  const id = Number(v && v.id);
+  if (id >= 1 && id <= 4) return `/assets/images/${id}.png`;
+  return '/assets/images/mining.png';
 };
 
 // Full-width hero slider slides — loaded dynamically from the API,
 // falling back to these defaults if the request fails or returns nothing.
 const defaultHeroSlides = [
-    {
-        badge: 'Bitcoin Network',
-        title: 'Mine Bitcoin, Earn Every Day',
-        text: 'Power up your rig and start earning OCN rewards with the world’s most trusted cryptocurrency.',
-        image: 'https://images.unsplash.com/photo-1621761191319-c6fb62004040?w=1600&q=80',
-    },
-    {
-        badge: 'Crypto Trading',
-        title: 'Trade Smart With Live Markets',
-        text: 'Follow real-time crypto prices and grow your portfolio with OceanTradeAI.',
-        image: 'https://images.unsplash.com/photo-1640340434855-6084b1f4901c?w=1600&q=80',
-    },
-    {
-        badge: 'Ethereum & Altcoins',
-        title: 'Earn Rewards Across Chains',
-        text: 'Boost your mining power and unlock rewards across Ethereum and leading altcoins.',
-        image: 'https://images.unsplash.com/photo-1605792657660-596af9009e82?w=1600&q=80',
-    },
-    {
-        badge: 'Blockchain Future',
-        title: 'The Future Of Digital Assets',
-        text: 'Join thousands of miners building wealth on a secure, transparent blockchain.',
-        image: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=1600&q=80',
-    },
+  {
+    badge: 'Bitcoin Network',
+    title: 'Mine Bitcoin, Earn Every Day',
+    text: 'Power up your rig and start earning OCN rewards with the world’s most trusted cryptocurrency.',
+    image: 'https://images.unsplash.com/photo-1621761191319-c6fb62004040?w=1600&q=80',
+  },
+  {
+    badge: 'Crypto Trading',
+    title: 'Trade Smart With Live Markets',
+    text: 'Follow real-time crypto prices and grow your portfolio with OceanTradeAI.',
+    image: 'https://images.unsplash.com/photo-1640340434855-6084b1f4901c?w=1600&q=80',
+  },
+  {
+    badge: 'Ethereum & Altcoins',
+    title: 'Earn Rewards Across Chains',
+    text: 'Boost your mining power and unlock rewards across Ethereum and leading altcoins.',
+    image: 'https://images.unsplash.com/photo-1605792657660-596af9009e82?w=1600&q=80',
+  },
+  {
+    badge: 'Blockchain Future',
+    title: 'The Future Of Digital Assets',
+    text: 'Join thousands of miners building wealth on a secure, transparent blockchain.',
+    image: 'https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=1600&q=80',
+  },
 ];
 const heroSlides = ref([...defaultHeroSlides]);
 
 const loadHeroSlides = async () => {
-    try {
-        const response = await axios.get('/mining/hero-slides');
-        const slides = Array.isArray(response.data?.data) ? response.data.data : [];
-        if (slides.length) {
-            heroSlides.value = slides.map((slide) => ({
-                ...slide,
-                image: slide.image
-                    ? (/^https?:\/\//i.test(slide.image)
-                        ? slide.image
-                        : apiOrigin + (slide.image.startsWith('/') ? slide.image : '/' + slide.image))
-                    : '',
-            }));
-            heroIndex.value = 0;
-        }
-    } catch (error) {
-        console.error('Error fetching hero slides:', error);
+  try {
+    const response = await axios.get('/mining/hero-slides');
+    const slides = Array.isArray(response.data?.data) ? response.data.data : [];
+    if (slides.length) {
+      heroSlides.value = slides.map((slide) => ({
+        ...slide,
+        image: slide.image
+          ? (/^https?:\/\//i.test(slide.image)
+            ? slide.image
+            : apiOrigin + (slide.image.startsWith('/') ? slide.image : '/' + slide.image))
+          : '',
+      }));
+      heroIndex.value = 0;
     }
+  } catch (error) {
+    console.error('Error fetching hero slides:', error);
+  }
 };
 
 const heroIndex = ref(0);
 let heroTimer = null;
 
 const nextHero = () => {
-    heroIndex.value = (heroIndex.value + 1) % heroSlides.value.length;
+  heroIndex.value = (heroIndex.value + 1) % heroSlides.value.length;
 };
 
 const prevHero = () => {
-    heroIndex.value =
-        (heroIndex.value - 1 + heroSlides.value.length) % heroSlides.value.length;
+  heroIndex.value =
+    (heroIndex.value - 1 + heroSlides.value.length) % heroSlides.value.length;
 };
 
 const goToHero = (index) => {
-    heroIndex.value = index;
+  heroIndex.value = index;
 };
 
 const startHero = () => {
-    stopHero();
-    heroTimer = setInterval(nextHero, 5000);
+  stopHero();
+  heroTimer = setInterval(nextHero, 5000);
 };
 
 const stopHero = () => {
-    if (heroTimer) {
-        clearInterval(heroTimer);
-        heroTimer = null;
-    }
+  if (heroTimer) {
+    clearInterval(heroTimer);
+    heroTimer = null;
+  }
 };
 
 const pauseHero = () => stopHero();
@@ -598,15 +596,15 @@ const playHero = () => startHero();
 // Swipe support on touch devices
 let heroTouchX = null;
 const onHeroTouchStart = (e) => {
-    heroTouchX = e.changedTouches[0].clientX;
+  heroTouchX = e.changedTouches[0].clientX;
 };
 const onHeroTouchEnd = (e) => {
-    if (heroTouchX === null) return;
-    const diff = e.changedTouches[0].clientX - heroTouchX;
-    if (Math.abs(diff) > 45) {
-        diff < 0 ? nextHero() : prevHero();
-    }
-    heroTouchX = null;
+  if (heroTouchX === null) return;
+  const diff = e.changedTouches[0].clientX - heroTouchX;
+  if (Math.abs(diff) > 45) {
+    diff < 0 ? nextHero() : prevHero();
+  }
+  heroTouchX = null;
 };
 
 const notifyMsg = ref("");
@@ -622,398 +620,543 @@ const cirSupply = ref('0');
 const marketcapt = ref('0.00');
 const errors = ref([]);
 
+/* ---------------------------------------------------------------------------
+   Minimum USDT balance required to buy OCN tokens.
+   Frontend gate (nice UX) + authoritative server-side gate in
+   TradingController::buyocnToken() — the client value is never trusted.
+--------------------------------------------------------------------------- */
+const MIN_USDT_BALANCE = 20;
+const headerStore = useDashboardHeaderStore();
+
+// The balance comes back formatted ("1,234.56"), so commas are stripped
+// before it is turned into a number.
+const parseBalance = (value) => {
+    if (value === null || value === undefined || value === '') return NaN;
+    const normalized = typeof value === 'string' ? value.replace(/,/g, '') : value;
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : NaN;
+};
+
+// Live balance shown by DashboardHeader ({{ usdtAmount }}); falls back to the
+// balance this page loads itself while the store is still warming up.
+const currentUsdtBalance = () => {
+    const fromStore = parseBalance(headerStore.usdtAmount);
+    if (Number.isFinite(fromStore) && fromStore > 0) return fromStore;
+    const fromPage = parseBalance(usdtAmount.value);
+    return Number.isFinite(fromPage) ? fromPage : 0;
+};
+
+const INSUFFICIENT_BALANCE_MSG =
+    'You must maintain a minimum balance of 20 USDT in your account to purchase OCN tokens. Please deposit more USDT and try again.';
+
+const showInsufficientBalanceAlert = (message) => {
+    iosAlert({
+        type: 'error',
+        title: 'Insufficient USDT Balance',
+        text: message || INSUFFICIENT_BALANCE_MSG,
+        confirmText: 'OK',
+    });
+};
+
 
 const sendrequest = () => {
 
-    const amount = parseFloat(usdtAmt.value);
-    if (!Number.isFinite(amount) || amount < 20) {
-        errorinput.value = "Minimum purchase amount is 20 USDT.";
+  // 0) Confirm = hide the Buy Token sheet, always and immediately.
+  //    The button's @click also does this, but it is repeated here so the
+  //    sheet can never stay open — even if validation below bails out.
+  //    Errors are reported through the iOS alerts because the form is gone.
+  closeBuyToken();
+
+  // 1) Minimum balance gate — runs first so an under-funded account never
+  //    reaches the Buy Token API.
+  const balance = currentUsdtBalance();
+  if (!Number.isFinite(balance) || balance < MIN_USDT_BALANCE) {
+    showInsufficientBalanceAlert();
+    return;
+  }
+
+  const amount = parseFloat(usdtAmt.value);
+  if (!Number.isFinite(amount) || amount < 20) {
+    errorinput.value = "Minimum purchase amount is 20 USDT.";
+    iosAlert({
+      type: 'error',
+      title: 'Minimum amount required',
+      text: errorinput.value,
+      confirmText: 'OK',
+    });
+    return;
+  }
+
+  const submitButton = document.getElementById("submit-button");
+  submitButton.disabled = true; // Disable the button to prevent double-click
+
+  const formData = new FormData();
+  formData.append("usdt_amount", usdtAmt.value);
+  formData.append("current_price", currentprice.value);
+  formData.append("get_token", get_token.value);
+  const headers = {
+    "Content-Type": "multipart/form-data",
+  };
+  axios
+    .post("/trading/buyocnToken", formData, { headers })
+    .then((res) => {
+      document.getElementById("formrest").reset();
+      success_noti();
+      router.push("/dashboard/wallet");
+    })
+    .catch((error) => {
+      const data = (error && error.response && error.response.data) || {};
+      const balanceErrors = data.errors && data.errors.usdt_balance;
+
+      // Authoritative server-side balance rejection — same iOS alert as above.
+      if (error.response && error.response.status === 422 &&
+          (data.code === 'insufficient_balance' || balanceErrors)) {
+        errorinput.value = (balanceErrors && balanceErrors[0]) || INSUFFICIENT_BALANCE_MSG;
+        showInsufficientBalanceAlert(balanceErrors && balanceErrors[0]);
         return;
-    }
+      }
 
-    const submitButton = document.getElementById("submit-button");
-    submitButton.disabled = true; // Disable the button to prevent double-click
-
-    const formData = new FormData();
-    formData.append("usdt_amount", usdtAmt.value);
-    formData.append("current_price", currentprice.value);
-    formData.append("get_token", get_token.value);
-    const headers = {
-        "Content-Type": "multipart/form-data",
-    };
-    axios
-        .post("/trading/buyocnToken", formData, { headers })
-        .then((res) => {
-            document.getElementById("formrest").reset();
-            success_noti();
-            router.push("/dashboard/wallet");
-        })
-        .catch((error) => {
-            if (error.response && error.response.status === 422) {
-                errors.value = error.response.data.errors;
-                console.log("errors " + error.response.data.errors.usdt_amount);
-                errorinput.value = error.response.data.errors.usdt_amount?.[0] || 'Please check the amount.';
-            } else {
-                // Handle other types of errors here errorinput
-                console.error("An error occurred:", error);
-            }
-        })
-        .finally(() => {
-            submitButton.disabled = false; // Re-enable the button
+      if (error.response && error.response.status === 422) {
+        errors.value = data.errors || {};
+        console.log("errors " + (data.errors && data.errors.usdt_amount));
+        errorinput.value = (data.errors && data.errors.usdt_amount && data.errors.usdt_amount[0]) || 'Please check the amount.';
+        iosAlert({
+          type: 'error',
+          title: 'Purchase failed',
+          text: errorinput.value,
+          confirmText: 'OK',
         });
+      } else {
+        // Handle other types of errors here errorinput
+        console.error("An error occurred:", error);
+        iosAlert({
+          type: 'error',
+          title: 'Purchase failed',
+          text: 'Something went wrong while processing your purchase. Please try again.',
+          confirmText: 'OK',
+        });
+      }
+    })
+    .finally(() => {
+      submitButton.disabled = false; // Re-enable the button
+    });
 };
 
 
 const calcuatedtoken = () => {
 
-    const inputUsdtAmount = parseFloat(usdtAmt.value);
-    const cprices = parseFloat(currentprice.value);
+  const inputUsdtAmount = parseFloat(usdtAmt.value);
+  const cprices = parseFloat(currentprice.value);
 
-    // Price not loaded yet (or zero): do not divide by it
-    if (!Number.isFinite(cprices) || cprices <= 0) {
-        errorinput.value = "Price is not ready yet. Please wait a moment.";
-        get_token.value = '';
-        return;
-    }
+  // Price not loaded yet (or zero): do not divide by it
+  if (!Number.isFinite(cprices) || cprices <= 0) {
+    errorinput.value = "Price is not ready yet. Please wait a moment.";
+    get_token.value = '';
+    return;
+  }
 
-    if (Number.isFinite(inputUsdtAmount) && inputUsdtAmount > 0) {
-        const gettokens = (inputUsdtAmount / cprices).toFixed(2);
-        get_token.value = gettokens;
-        errorinput.value = "";
+  if (Number.isFinite(inputUsdtAmount) && inputUsdtAmount > 0) {
+    const gettokens = (inputUsdtAmount / cprices).toFixed(2);
+    get_token.value = gettokens;
+    errorinput.value = "";
 
-        console.log("current prices: ", cprices);
-        console.log("gettokens: ", gettokens);
-    } else {
-        errorinput.value = "USDT amount must be greater than zero.";
-        //error_noti("USDT amount must be greater than zero.");
-        get_token.value = ''; // Clear the token value
-        console.log("Invalid USDT amount: ", inputUsdtAmount);
-    }
+    console.log("current prices: ", cprices);
+    console.log("gettokens: ", gettokens);
+  } else {
+    errorinput.value = "USDT amount must be greater than zero.";
+    //error_noti("USDT amount must be greater than zero.");
+    get_token.value = ''; // Clear the token value
+    console.log("Invalid USDT amount: ", inputUsdtAmount);
+  }
 
 }
 
 const getCurrentPrices = async () => {
-    try {
-        localStorage.removeItem('miningMarketcaptCache');
-        const cached = localStorage.getItem('miningMarketcaptCacheV2');
-        if (cached && Number.isFinite(parseFloat(cached))) {
-            marketcapt.value = cached;
-        } else {
-            localStorage.removeItem('miningMarketcaptCacheV2');
-        }
-        const response = await axios.get("/trading/getCurrentPrice");
-        currentprice.value = response.data.current_price;
-
-        const cp = parseFloat(response.data.current_price) || 0;
-        const cs = parseFloat(cirSupply.value) || 0;
-        const result = cp * cs;
-        marketcapt.value = Number.isFinite(result) ? result.toFixed(2) : '0.00';
-        try { localStorage.setItem('miningMarketcaptCacheV2', marketcapt.value); } catch (e) {}
-
-        console.log("=================CP:" + cp);
-        console.log("=================CS:" + cs);
-
-
-    } catch (error) {
-        console.error("Error fetching data:", error);
+  try {
+    localStorage.removeItem('miningMarketcaptCache');
+    const cached = localStorage.getItem('miningMarketcaptCacheV2');
+    if (cached && Number.isFinite(parseFloat(cached))) {
+      marketcapt.value = cached;
+    } else {
+      localStorage.removeItem('miningMarketcaptCacheV2');
     }
+    const response = await axios.get("/trading/getCurrentPrice");
+    currentprice.value = response.data.current_price;
+
+    const cp = parseFloat(response.data.current_price) || 0;
+    const cs = parseFloat(cirSupply.value) || 0;
+    const result = cp * cs;
+    marketcapt.value = Number.isFinite(result) ? result.toFixed(2) : '0.00';
+    try { localStorage.setItem('miningMarketcaptCacheV2', marketcapt.value); } catch (e) { }
+
+    console.log("=================CP:" + cp);
+    console.log("=================CS:" + cs);
+
+
+  } catch (error) {
+    console.error("Error fetching data:", error);
+  }
 };
 
 const isNumber = ($event) => {
-    let keyCode = $event.keyCode ? $event.keyCode : $event.which;
-    if ((keyCode < 48 || keyCode > 57) && keyCode !== 46) {
-        // 46 is dot
-        $event.preventDefault();
-    }
+  let keyCode = $event.keyCode ? $event.keyCode : $event.which;
+  if ((keyCode < 48 || keyCode > 57) && keyCode !== 46) {
+    // 46 is dot
+    $event.preventDefault();
+  }
 };
 
 const machineConfig = (v) => (v && v.id) ? (configs[v.id] || null) : null;
 
 const loadConfigs = async (list) => {
-    const items = Array.isArray(list) ? list : [];
-    const ids = [...new Set(items.map((v) => v && v.id).filter(Boolean))];
-    await Promise.all(
-        ids.filter((id) => !(id in configs)).map(async (id) => {
-            try {
-                const res = await axios.get(`/category/minningCategoryrow/${id}`);
-                configs[id] = res.data?.data || null;
-            } catch (e) {
-                configs[id] = null;
-            }
-        })
-    );
+  const items = Array.isArray(list) ? list : [];
+  const ids = [...new Set(items.map((v) => v && v.id).filter(Boolean))];
+  await Promise.all(
+    ids.filter((id) => !(id in configs)).map(async (id) => {
+      try {
+        const res = await axios.get(`/category/minningCategoryrow/${id}`);
+        configs[id] = res.data?.data || null;
+      } catch (e) {
+        configs[id] = null;
+      }
+    })
+  );
 };
 
 const packagesFor = (v) => {
-    const cfg = machineConfig(v);
-    const list = Array.isArray(cfg?.rental_packages) ? cfg.rental_packages : (Array.isArray(cfg?.packages) ? cfg.packages : []);
-    return list.filter((p) => p && (p.status === undefined || Number(p.status) !== 0));
+  const cfg = machineConfig(v);
+  const list = Array.isArray(cfg?.rental_packages) ? cfg.rental_packages : (Array.isArray(cfg?.packages) ? cfg.packages : []);
+  return list.filter((p) => p && (p.status === undefined || Number(p.status) !== 0));
 };
 
 const formatAmount = (value) => {
-    const n = Number(value);
-    if (!Number.isFinite(n)) return '0';
-    return String(parseFloat(n.toFixed(8)));
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '0';
+  return String(parseFloat(n.toFixed(8)));
 };
 
 const fetchData = async () => {
-    loading.value = true;
+  loading.value = true;
+  try {
     try {
-        try {
-            const response = await axios.get('/category/allMiningCategoryes', {
-                params: { page: 1, pageSize: 100, selectedFilter: 1 },
-            });
-            categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
-        } catch (machinesError) {
-            console.error('Error fetching mining machines:', machinesError);
-            try {
-                const response = await axios.get('/category/getMiningMainCategorys');
-                categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
-            } catch (e) {
-                console.error('Error fetching legacy mining categories:', e);
-            }
-        }
-        // Load machine configs in the background so the page renders sooner.
-        loadConfigs(categoryData.value).catch(() => {});
-    } catch (error) {
-        console.error('Error fetching mining machines:', error);
-    } finally {
-        loading.value = false;
+      const response = await axios.get('/category/allMiningCategoryes', {
+        params: { page: 1, pageSize: 100, selectedFilter: 1 },
+      });
+      categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
+    } catch (machinesError) {
+      console.error('Error fetching mining machines:', machinesError);
+      try {
+        const response = await axios.get('/category/getMiningMainCategorys');
+        categoryData.value = Array.isArray(response.data?.data) ? response.data.data : [];
+      } catch (e) {
+        console.error('Error fetching legacy mining categories:', e);
+      }
     }
+    // Load machine configs in the background so the page renders sooner.
+    loadConfigs(categoryData.value).catch(() => { });
+  } catch (error) {
+    console.error('Error fetching mining machines:', error);
+  } finally {
+    loading.value = false;
+  }
 };
 
 const getcsupply = async () => {
-    try {
-        localStorage.removeItem('miningCirSupplyCache');
-        const cached = localStorage.getItem('miningCirSupplyCacheV2');
-        if (cached) cirSupply.value = cached;
-        const response = await axios.get("/trading/cerculatingSupply");
-        if (response.data && response.data.csupply !== undefined && response.data.csupply !== null) {
-            cirSupply.value = response.data.csupply;
-            try { localStorage.setItem('miningCirSupplyCacheV2', cirSupply.value); } catch (e) {}
-            if (currentprice.value) {
-                const cs = parseFloat(cirSupply.value) || 0;
-                const result = parseFloat(currentprice.value) * cs;
-                marketcapt.value = Number.isFinite(result) ? result.toFixed(2) : '0.00';
-            }
-        }
-    } catch (error) {
-        console.error("Error fetching data:", error);
+  try {
+    localStorage.removeItem('miningCirSupplyCache');
+    const cached = localStorage.getItem('miningCirSupplyCacheV2');
+    if (cached) cirSupply.value = cached;
+    const response = await axios.get("/trading/cerculatingSupply");
+    if (response.data && response.data.csupply !== undefined && response.data.csupply !== null) {
+      cirSupply.value = response.data.csupply;
+      try { localStorage.setItem('miningCirSupplyCacheV2', cirSupply.value); } catch (e) { }
+      if (currentprice.value) {
+        const cs = parseFloat(cirSupply.value) || 0;
+        const result = parseFloat(currentprice.value) * cs;
+        marketcapt.value = Number.isFinite(result) ? result.toFixed(2) : '0.00';
+      }
     }
+  } catch (error) {
+    console.error("Error fetching data:", error);
+  }
 }
 
 const presetting = async () => {
-    try {
-        localStorage.removeItem('miningSettingCache');
-        const cached = localStorage.getItem('miningSettingCacheV2');
-        if (cached) {
-            try { setting.value = JSON.parse(cached); } catch (e) {}
-        }
-        const response = await axios.get("/trading/getSetting");
-        if (response.data && response.data.data && response.data.data.maximum_supply_level !== undefined && response.data.data.maximum_supply_level !== null) {
-            setting.value = response.data.data;
-            try { localStorage.setItem('miningSettingCacheV2', JSON.stringify(response.data.data)); } catch (e) {}
-        }
-    } catch (error) {
-        console.error("Error fetching data:", error);
+  try {
+    localStorage.removeItem('miningSettingCache');
+    const cached = localStorage.getItem('miningSettingCacheV2');
+    if (cached) {
+      try { setting.value = JSON.parse(cached); } catch (e) { }
     }
+    const response = await axios.get("/trading/getSetting");
+    if (response.data && response.data.data && response.data.data.maximum_supply_level !== undefined && response.data.data.maximum_supply_level !== null) {
+      setting.value = response.data.data;
+      try { localStorage.setItem('miningSettingCacheV2', JSON.stringify(response.data.data)); } catch (e) { }
+    }
+  } catch (error) {
+    console.error("Error fetching data:", error);
+  }
 }
 
 const getWalletUsdtAmount = async () => {
-    try {
-        loading.value = true;
-        const response = await axios.get("/deposit/getDepositfetchdata");
-        usdtAmount.value = response.data.depositAmount;
+  try {
+    loading.value = true;
+    const response = await axios.get("/deposit/getDepositfetchdata");
+    usdtAmount.value = response.data.depositAmount;
 
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    } finally {
-        loading.value = false;
-    }
+  } catch (error) {
+    console.error("Error fetching data:", error);
+  } finally {
+    loading.value = false;
+  }
 };
 
 const getOcnToken = async () => {
-    try {
-        const response = await axios.get("/trading/getToken");
-        showocntoken.value = response.data.ocntoken;
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    }
+  try {
+    const response = await axios.get("/trading/getToken");
+    showocntoken.value = response.data.ocntoken;
+  } catch (error) {
+    console.error("Error fetching data:", error);
+  }
 };
 
 const getLoanBalance = async () => {
-    try {
-        const response = await axios.get("/loan/getAdminSendingLoan");
-        loanBalance.value = response.data.loanBalance;
-    } catch (error) {
-        console.error("Error fetching data:", error);
-    }
+  try {
+    const response = await axios.get("/loan/getAdminSendingLoan");
+    loanBalance.value = response.data.loanBalance;
+  } catch (error) {
+    console.error("Error fetching data:", error);
+  }
 };
 
 /* ---------------------------------------------------------------------------
-   Welcome bonus — free 10 USDT machine for 30 days, claimable once per user.
-   GET  /mining/welcome-bonus  -> { claimed, package, rental }
-   POST /mining/welcome-bonus  -> activates it (409 when already claimed)
+   Welcome sign-in popup — shown once per user, on the first visit to this page.
+   GET  /mining/welcome-bonus       -> { claimed, shown, package, rental }
+   POST /mining/welcome-bonus/shown -> writes users.mining_signin_popup_shown
 --------------------------------------------------------------------------- */
 const bonus = ref(null);
-const bonusLoaded = ref(false);
 const bonusActivating = ref(false);
 const bonusModalOpen = ref(false);
-
-const localWelcomeBonusShown = () => {
-    try { return localStorage.getItem('miningWelcomeBonusShownV2') === '1'; } catch (e) { return false; }
-};
-
-// Capture the local flag once when the page loads. Removing the flag later
-// (after 10 seconds) must not make the card/alert appear on this visit.
-const initialLocalShown = ref(localWelcomeBonusShown());
-
-const bonusVisible = computed(() => {
-    if (!bonusLoaded.value || !bonus.value) return false;
-    // Permanently hidden once it has been shown/claimed for this user.
-    if (bonus.value.shown === true || localWelcomeBonusShown()) return false;
-    // Show the card on the first visit whenever bonus data is available.
-    return true;
-});
-
 const shownMarkRequested = ref(false);
 
-// Persist the one-time display so the card never appears again for this user,
-// even on another device or browser. The flag is stored in the database.
+// Persist the one-time display in the database (users.mining_signin_popup_shown)
+// so the popup never appears again for this user, on any device or browser.
+// Runs instantly on any dismiss: a click inside the popup (button / close X)
+// or a click on the backdrop (outside click).
 const markWelcomeBonusShown = () => {
-    bonusModalOpen.value = false;
-    if (shownMarkRequested.value) return;
-    if (!bonus.value || bonus.value.shown === true) return;
-    shownMarkRequested.value = true;
-    initialLocalShown.value = true;
-    try { localStorage.setItem('miningWelcomeBonusShownV2', '1'); } catch (e) {}
-    axios.post('/mining/welcome-bonus/shown').catch(() => {
-        shownMarkRequested.value = false;
-    });
+  if (shownMarkRequested.value) return;
+  if (!bonus.value || bonus.value.shown === true) return;
+  shownMarkRequested.value = true;
+  // Optimistic local flag so the popup cannot reopen during this visit.
+  bonus.value.shown = true;
+  axios.post('/mining/welcome-bonus/shown').catch(() => {
+    shownMarkRequested.value = false;
+    if (bonus.value) bonus.value.shown = false;
+  });
 };
 
 const closeWelcomeBonus = () => {
-    bonusModalOpen.value = false;
-    markWelcomeBonusShown();
+  bonusModalOpen.value = false;
+  markWelcomeBonusShown();
 };
 
 const bonusMachineName = computed(() => {
-    const bonusRental = bonus.value && bonus.value.rental;
-    if (bonusRental && bonusRental.machine && bonusRental.machine.name) return bonusRental.machine.name;
-    const pkg = bonus.value && bonus.value.package;
-    if (pkg && pkg.machine && pkg.machine.name) return pkg.machine.name;
-    return 'Mining Machine';
+  const bonusRental = bonus.value && bonus.value.rental;
+  if (bonusRental && bonusRental.machine && bonusRental.machine.name) return bonusRental.machine.name;
+  const pkg = bonus.value && bonus.value.package;
+  if (pkg && pkg.machine && pkg.machine.name) return pkg.machine.name;
+  return 'Mining Machine';
 });
 
 const bonusExpiry = computed(() => {
-    const bonusRental = bonus.value && bonus.value.rental;
-    const raw = bonusRental ? bonusRental.expires_at : null;
-    if (!raw) return '';
-    const date = new Date(raw);
-    if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const bonusRental = bonus.value && bonus.value.rental;
+  const raw = bonusRental ? bonusRental.expires_at : null;
+  if (!raw) return '';
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 });
 
 const bonusRentalActive = computed(() => {
-    const bonusRental = bonus.value && bonus.value.rental;
-    return !!(bonusRental && bonusRental.is_active);
+  const bonusRental = bonus.value && bonus.value.rental;
+  return !!(bonusRental && bonusRental.is_active);
 });
 
 const loadWelcomeBonus = async () => {
-    try {
-        const response = await axios.get('/mining/welcome-bonus');
-        bonus.value = response.data;
-    } catch (error) {
-        // The bonus card is optional — never let it break the mining page.
-        console.error('Error fetching welcome bonus status:', error);
-        bonus.value = null;
-    } finally {
-        bonusLoaded.value = true;
-        const shouldShow = !!(bonus.value && bonus.value.shown !== true);
-        if (shouldShow) {
-            bonusModalOpen.value = true;
-        }
+  try {
+    const response = await axios.get('/mining/welcome-bonus');
+    bonus.value = response.data;
+  } catch (error) {
+    // The popup is optional — never let it break the mining page.
+    console.error('Error fetching welcome bonus status:', error);
+    bonus.value = null;
+  } finally {
+    // First visit for this user: show the popup. It is dismissed for good
+    // as soon as the user clicks it or clicks outside of it.
+    if (bonus.value && bonus.value.shown !== true) {
+      bonusModalOpen.value = true;
     }
+  }
 };
 
 const activateWelcomeBonus = async () => {
-    if (bonusActivating.value) return;
-    bonusActivating.value = true;
-    try {
-        await axios.post('/mining/welcome-bonus');
-        await loadWelcomeBonus();
-        // const Toast = Swal.mixin({
-        //     toast: true,
-        //     position: 'top-end',
-        //     showConfirmButton: false,
-        //     timer: 3500,
-        //     timerProgressBar: true,
-        //     didOpen: (toast) => {
-        //         toast.onmouseenter = Swal.stopTimer;
-        //         toast.onmouseleave = Swal.resumeTimer;
-        //     },
-        // });
-        // Toast.fire({
-        //     icon: 'success',
-        //     title: 'Welcome bonus activated! Your free mining machine is active for 30 days.',
-        // });
-    } catch (error) {
-        if (error.response && error.response.status === 409) {
-            // Someone already claimed it — refresh to show the active state.
-            await loadWelcomeBonus();
-        } else {
-            error_noti(error.response?.data?.message ||
-                'Could not activate the welcome bonus. Please try again.');
-        }
-    } finally {
-        bonusActivating.value = false;
+  if (bonusActivating.value) return;
+  bonusActivating.value = true;
+  try {
+    await axios.post('/mining/welcome-bonus');
+    await loadWelcomeBonus();
+    // const Toast = Swal.mixin({
+    //     toast: true,
+    //     position: 'top-end',
+    //     showConfirmButton: false,
+    //     timer: 3500,
+    //     timerProgressBar: true,
+    //     didOpen: (toast) => {
+    //         toast.onmouseenter = Swal.stopTimer;
+    //         toast.onmouseleave = Swal.resumeTimer;
+    //     },
+    // });
+    // Toast.fire({
+    //     icon: 'success',
+    //     title: 'Welcome bonus activated! Your free mining machine is active for 30 days.',
+    // });
+  } catch (error) {
+    if (error.response && error.response.status === 409) {
+      // Someone already claimed it — refresh to show the active state.
+      await loadWelcomeBonus();
+    } else {
+      error_noti(error.response?.data?.message ||
+        'Could not activate the welcome bonus. Please try again.');
     }
+  } finally {
+    bonusActivating.value = false;
+  }
 };
 
 const error_noti = (msgtitle) => {
-    Swal.fire({
-        icon: "error",
-        title: "Oops...",
-        text: msgtitle,
-        // footer: '<a href="#">Why do I have this issue?</a>'
-    });
+  Swal.fire({
+    icon: "error",
+    title: "Oops...",
+    text: msgtitle,
+    // footer: '<a href="#">Why do I have this issue?</a>'
+  });
 };
 
 
 const success_noti = () => {
-    const Toast = Swal.mixin({
-        toast: true,
-        position: "top-end",
-        showConfirmButton: false,
-        timer: 2200,
-        timerProgressBar: true,
-        didOpen: (toast) => {
-            toast.onmouseenter = Swal.stopTimer;
-            toast.onmouseleave = Swal.resumeTimer;
-        },
-    });
-    Toast.fire({
-        icon: "success",
-        title: "Successfully send your request.",
-    });
+  const Toast = Swal.mixin({
+    toast: true,
+    position: "top-end",
+    showConfirmButton: false,
+    timer: 2200,
+    timerProgressBar: true,
+    didOpen: (toast) => {
+      toast.onmouseenter = Swal.stopTimer;
+      toast.onmouseleave = Swal.resumeTimer;
+    },
+  });
+  Toast.fire({
+    icon: "success",
+    title: "Successfully send your request.",
+  });
 };
 
 
+/* ---------------------------------------------------------------------------
+   Buy Token sheet (#buyToken)
+   The anchor keeps its Bootstrap data-api attributes, but the click is also
+   handled here so the button is always active: the document-level data-api
+   handlers (there are two Bootstrap copies on this page) can toggle the sheet
+   open and immediately closed again. stopPropagation() stops them, and the
+   sheet is opened explicitly through the Bootstrap API with a plain
+   class-toggle fallback when the Bootstrap JS is missing.
+--------------------------------------------------------------------------- */
+const openBuyToken = (event) => {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const el = document.getElementById('buyToken');
+  if (!el) return;
+
+  // Undo the forced hide (inline display:none set by closeBuyToken) first,
+  // otherwise nothing can ever show this sheet again.
+  el.style.removeProperty('display');
+
+  const bootstrapNs = (typeof window !== 'undefined') ? window.bootstrap : null;
+  const OffcanvasCtor = bootstrapNs && bootstrapNs.Offcanvas;
+  if (OffcanvasCtor && typeof OffcanvasCtor.getOrCreateInstance === 'function') {
+    const instance = OffcanvasCtor.getOrCreateInstance(el);
+    // A forced close can leave the instance thinking it is still open, which
+    // would make show() a no-op — clear that stale flag before showing.
+    if (instance._isShown && !el.classList.contains('show')) {
+      instance._isShown = false;
+    }
+    instance.show(); // no-op when already open
+    return;
+  }
+
+  // Fallback: no Bootstrap JS on the page — toggle the sheet ourselves.
+  if (el.classList.contains('show')) return;
+  el.classList.add('show');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('role', 'dialog');
+  document.body.classList.add('modal-open');
+  if (!document.querySelector('.offcanvas-backdrop')) {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'offcanvas-backdrop show';
+    backdrop.addEventListener('click', closeBuyToken);
+    document.body.appendChild(backdrop);
+  }
+};
+
+const closeBuyToken = () => {
+  const el = document.getElementById('buyToken');
+  if (!el) return;
+
+  // 1) Ask Bootstrap to close it properly — this resets its internal state
+  //    (so the Buy Token button keeps working) and cleans up the backdrop.
+  const bootstrapNs = (typeof window !== 'undefined') ? window.bootstrap : null;
+  const instance = bootstrapNs && bootstrapNs.Offcanvas && bootstrapNs.Offcanvas.getInstance
+    ? bootstrapNs.Offcanvas.getInstance(el)
+    : null;
+  if (instance) {
+    try { instance.hide(); } catch (e) { /* ignore — forced hide below */ }
+  }
+
+  // 2) Force the hidden state NOW. The page's CSS cannot be trusted here:
+  //    the project's bootstrap.min.css never turns visibility back on for
+  //    .offcanvas.show and other rules push visibility:visible !important, so
+  //    class toggling alone may leave the sheet on screen. An inline
+  //    !important declaration beats every author rule, which makes this
+  //    deterministic. openBuyToken() removes it again on the next open.
+  el.style.setProperty('display', 'none', 'important');
+  el.classList.remove('show');
+  el.classList.remove('showing');
+  el.removeAttribute('aria-modal');
+  el.removeAttribute('role');
+
+  // 3) Remove every backdrop and the body scroll-lock (a second Bootstrap
+  //    copy can leave its own behind).
+  document.querySelectorAll('.offcanvas-backdrop').forEach((backdrop) => backdrop.remove());
+  document.body.classList.remove('modal-open');
+};
+
 onMounted(() => {
-    getcsupply();
-    getCurrentPrices();
-    getWalletUsdtAmount();
-    getOcnToken();
-    getLoanBalance();
-    presetting();
-    fetchData();
-    loadWelcomeBonus();
-    loadHeroSlides();
-    startHero();
+  getcsupply();
+  getCurrentPrices();
+  getWalletUsdtAmount();
+  getOcnToken();
+  getLoanBalance();
+  presetting();
+  fetchData();
+  loadWelcomeBonus();
+  loadHeroSlides();
+  startHero();
 });
 
 onUnmounted(() => {
-    stopHero();
+  stopHero();
 });
 
 </script>
@@ -1041,7 +1184,9 @@ onUnmounted(() => {
 }
 
 @keyframes mining-text-shine {
-  to { background-position: -300% 0; }
+  to {
+    background-position: -300% 0;
+  }
 }
 
 /* Colourful rings, turning around the OCN text */
@@ -1082,12 +1227,21 @@ onUnmounted(() => {
 }
 
 @keyframes mining-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes mining-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.08); }
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
 }
 
 .sale-status {
@@ -1162,12 +1316,19 @@ onUnmounted(() => {
 }
 
 @keyframes mining-progress {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(350%); }
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(350%);
+  }
 }
 
 @keyframes mining-bar-shine {
-  to { background-position: -300% 0; }
+  to {
+    background-position: -300% 0;
+  }
 }
 
 /* Full-width design */
@@ -1657,6 +1818,7 @@ onUnmounted(() => {
 
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
+
   .hero-slider__track,
   .hero-slider__img,
   .hero-slider__dot,
@@ -1678,342 +1840,342 @@ onUnmounted(() => {
     gap: 12px !important;
   }
 }
-
 </style>
 
 <style scoped>
 .dashboard .dashboard__content .dashboard__main .banner .banner-top__sale {
   padding-top: 4px;
 }
+
 /* ============================================================
    iOS-style visual refresh
    Frosted glass, large radii, soft shadows, spring motion.
    Scoped to .ios-page (page root) so no other page is affected.
    ============================================================ */
 .ios-page {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ---------- Buttons: iOS pills with spring interaction ---------- */
 .ios-page .btn-action,
 .ios-page .btn-action.style-2 {
-    padding: 15px 30px;
-    border-radius: 999px;
-    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
-        box-shadow 0.35s ease, filter 0.35s ease;
+  padding: 15px 30px;
+  border-radius: 999px;
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.35s ease, filter 0.35s ease;
 }
 
 .ios-page .btn-action:hover,
 .ios-page .btn-action.style-2:hover {
-    transform: translateY(-2px) scale(1.02);
-    box-shadow: 0 16px 36px -14px rgba(192, 4, 222, 0.9);
-    filter: brightness(1.06);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 36px -14px rgba(192, 4, 222, 0.9);
+  filter: brightness(1.06);
 }
 
 .ios-page .btn-action:active,
 .ios-page .btn-action.style-2:active {
-    transform: scale(0.97);
-    box-shadow: 0 8px 20px -12px rgba(192, 4, 222, 0.8);
+  transform: scale(0.97);
+  box-shadow: 0 8px 20px -12px rgba(192, 4, 222, 0.8);
 }
 
 /* ---------- Hero ---------- */
 .ios-page .banner-top.style-2 .banner-top__sale>img {
-    filter: drop-shadow(0 34px 55px rgba(192, 4, 222, 0.3));
+  filter: drop-shadow(0 34px 55px rgba(192, 4, 222, 0.3));
 }
 
 .ios-page .banner-top.style-2 .banner-top__sale .sale-content {
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 26px;
-    background:
-        radial-gradient(120% 120% at 0% 0%, rgba(192, 4, 222, 0.18), transparent 62%),
-        linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025));
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    backdrop-filter: blur(24px) saturate(160%);
-    box-shadow:
-        0 30px 60px -34px rgba(192, 4, 222, 0.8),
-        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(192, 4, 222, 0.18), transparent 62%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.025));
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow:
+    0 30px 60px -34px rgba(192, 4, 222, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* Stats become frosted iOS tiles */
 .ios-page .banner-top.style-2 .banner-top__content .content-list {
-    gap: 12px;
+  gap: 12px;
 }
 
 .ios-page .banner-top.style-2 .banner-top__content .content-list li {
-    flex: 1 1 0;
-    padding: 18px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 20px;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 18px 36px -28px rgba(0, 0, 0, 0.85);
-    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s ease;
+  flex: 1 1 0;
+  padding: 18px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 18px 36px -28px rgba(0, 0, 0, 0.85);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s ease;
 }
 
 .ios-page .banner-top.style-2 .banner-top__content .content-list li:hover {
-    transform: translateY(-4px);
-    border-color: rgba(192, 4, 222, 0.35);
+  transform: translateY(-4px);
+  border-color: rgba(192, 4, 222, 0.35);
 }
 
 .ios-page .banner-top.style-2 .banner-top__content .content-list li::after {
-    display: none;
+  display: none;
 }
 
 /* ---------- Feature boxes: frosted glass cards ---------- */
 .ios-page .about.style-2 .about__content .tf-box .box-icon {
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 22px;
-    background:
-        radial-gradient(120% 120% at 12% 8%, rgba(192, 4, 222, 0.22), transparent 60%),
-        linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
-    backdrop-filter: blur(20px) saturate(150%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 24px 46px -32px rgba(0, 0, 0, 0.9);
-    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
-        border-color 0.3s ease, box-shadow 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 120% at 12% 8%, rgba(192, 4, 222, 0.22), transparent 60%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 46px -32px rgba(0, 0, 0, 0.9);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .ios-page .about.style-2 .about__content .tf-box .box-icon:hover {
-    transform: translateY(-6px) scale(1.02);
-    border-color: rgba(192, 4, 222, 0.4);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        0 30px 55px -30px rgba(192, 4, 222, 0.6);
+  transform: translateY(-6px) scale(1.02);
+  border-color: rgba(192, 4, 222, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 30px 55px -30px rgba(192, 4, 222, 0.6);
 }
 
 /* ---------- Mining rig cards: rounded glass (no notched corners) ---------- */
 .ios-page .creation .rig-card {
-    clip-path: none;
-    border-radius: 28px;
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    backdrop-filter: blur(20px) saturate(140%);
-    background:
-        radial-gradient(85% 55% at 50% 0%, rgba(192, 4, 222, 0.22), transparent 62%) padding-box,
-        linear-gradient(168deg, rgba(32, 10, 44, 0.94), rgba(12, 3, 18, 0.97)) padding-box,
-        linear-gradient(150deg, rgba(218, 72, 255, 0.9), rgba(94, 9, 120, 0.25) 45%, rgba(218, 72, 255, 0.75)) border-box;
-    box-shadow:
-        0 28px 60px -32px rgba(192, 4, 222, 0.7),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08),
-        inset 0 0 45px rgba(192, 4, 222, 0.1);
-    transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.45s ease;
+  clip-path: none;
+  border-radius: 28px;
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  background:
+    radial-gradient(85% 55% at 50% 0%, rgba(192, 4, 222, 0.22), transparent 62%) padding-box,
+    linear-gradient(168deg, rgba(32, 10, 44, 0.94), rgba(12, 3, 18, 0.97)) padding-box,
+    linear-gradient(150deg, rgba(218, 72, 255, 0.9), rgba(94, 9, 120, 0.25) 45%, rgba(218, 72, 255, 0.75)) border-box;
+  box-shadow:
+    0 28px 60px -32px rgba(192, 4, 222, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 45px rgba(192, 4, 222, 0.1);
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.45s ease;
 }
 
 .ios-page .creation .rig-card:hover {
-    transform: translateY(-10px) scale(1.015);
-    box-shadow:
-        0 40px 80px -36px rgba(192, 4, 222, 1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        inset 0 0 60px rgba(192, 4, 222, 0.22);
+  transform: translateY(-10px) scale(1.015);
+  box-shadow:
+    0 40px 80px -36px rgba(192, 4, 222, 1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 60px rgba(192, 4, 222, 0.22);
 }
 
 .ios-page .creation .rig-card .rig-card__media {
-    border-radius: 20px;
+  border-radius: 20px;
 }
 
 .ios-page .rig-card__tier {
-    border-radius: 999px;
+  border-radius: 999px;
 }
 
 /* ---------- Document cards: glass tiles ---------- */
 .ios-page .document.style-1 .document__content {
-    margin: 0 -10px;
-    margin-top: 28px;
+  margin: 0 -10px;
+  margin-top: 28px;
 }
 
 .ios-page .document.style-1 .box-document {
-    width: calc(25% - 20px);
-    margin: 0 10px 20px;
-    padding: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 24px;
-    background:
-        radial-gradient(120% 120% at 0% 0%, rgba(192, 4, 222, 0.14), transparent 62%),
-        linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.1),
-        0 22px 40px -30px rgba(0, 0, 0, 0.9);
-    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
-        border-color 0.3s ease, box-shadow 0.3s ease;
+  width: calc(25% - 20px);
+  margin: 0 10px 20px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(192, 4, 222, 0.14), transparent 62%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 22px 40px -30px rgba(0, 0, 0, 0.9);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .ios-page .document.style-1 .box-document:hover {
-    margin-top: 0;
-    transform: translateY(-6px);
-    border-color: rgba(192, 4, 222, 0.35);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 28px 55px -32px rgba(192, 4, 222, 0.7);
+  margin-top: 0;
+  transform: translateY(-6px);
+  border-color: rgba(192, 4, 222, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 28px 55px -32px rgba(192, 4, 222, 0.7);
 }
 
 .ios-page .document.style-1 .box-document .content {
-    clip-path: none;
-    border-radius: 18px;
-    background: rgba(192, 4, 222, 0.08);
-    height: 150px;
+  clip-path: none;
+  border-radius: 18px;
+  background: rgba(192, 4, 222, 0.08);
+  height: 150px;
 }
 
 @media (max-width: 1024px) {
-    .ios-page .document.style-1 .box-document {
-        width: calc(50% - 20px);
-    }
+  .ios-page .document.style-1 .box-document {
+    width: calc(50% - 20px);
+  }
 }
 
 @media (max-width: 767px) {
-    .ios-page .document.style-1 .document__content {
-        margin: 0 -8px;
-        margin-top: 20px;
-    }
+  .ios-page .document.style-1 .document__content {
+    margin: 0 -8px;
+    margin-top: 20px;
+  }
 
-    .ios-page .document.style-1 .box-document {
-        width: calc(50% - 16px);
-        margin: 0 8px 14px;
-        padding: 8px;
-    }
+  .ios-page .document.style-1 .box-document {
+    width: calc(50% - 16px);
+    margin: 0 8px 14px;
+    padding: 8px;
+  }
 
-    .ios-page .document.style-1 .box-document .content {
-        height: 118px;
-    }
+  .ios-page .document.style-1 .box-document .content {
+    height: 118px;
+  }
 }
 
 /* ---------- FAQ: iOS grouped list ---------- */
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle {
-    padding: 20px 22px;
-    margin-bottom: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 20px;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    backdrop-filter: blur(18px) saturate(150%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
-        border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+  padding: 20px 22px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle::before {
-    display: none;
+  display: none;
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle:hover {
-    border-color: rgba(192, 4, 222, 0.35);
+  border-color: rgba(192, 4, 222, 0.35);
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle.active {
-    padding: 20px 22px;
-    border-color: rgba(192, 4, 222, 0.55);
-    background: linear-gradient(160deg, rgba(192, 4, 222, 0.22), rgba(192, 4, 222, 0.05));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 20px 44px -30px rgba(192, 4, 222, 0.85);
+  padding: 20px 22px;
+  border-color: rgba(192, 4, 222, 0.55);
+  background: linear-gradient(160deg, rgba(192, 4, 222, 0.22), rgba(192, 4, 222, 0.05));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 44px -30px rgba(192, 4, 222, 0.85);
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle .toggle-title {
-    padding-right: 34px;
+  padding-right: 34px;
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle .toggle-title::after {
-    color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle.active .toggle-title {
-    color: #f0c9ff;
+  color: #f0c9ff;
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle.active .toggle-title::after {
-    color: #e37bff;
+  color: #e37bff;
 }
 
 .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle .toggle-content {
-    font-size: 15px;
-    line-height: 1.6;
-    color: rgba(246, 246, 246, 0.65);
-    padding-right: 34px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(246, 246, 246, 0.65);
+  padding-right: 34px;
 }
 
 .ios-page .section-faq.style-2 .faq__images img {
-    animation: ios-float 6s ease-in-out infinite alternate;
-    filter: drop-shadow(0 30px 45px rgba(192, 4, 222, 0.35));
+  animation: ios-float 6s ease-in-out infinite alternate;
+  filter: drop-shadow(0 30px 45px rgba(192, 4, 222, 0.35));
 }
 
 @keyframes ios-float {
-    from {
-        transform: translateY(-8px) rotate(-1.2deg);
-    }
+  from {
+    transform: translateY(-8px) rotate(-1.2deg);
+  }
 
-    to {
-        transform: translateY(8px) rotate(1.2deg);
-    }
+  to {
+    transform: translateY(8px) rotate(1.2deg);
+  }
 }
 
 /* ---------- Join community: large glass panel ---------- */
 .ios-page .join-now__main {
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 32px;
-    background:
-        radial-gradient(90% 120% at 50% 0%, rgba(192, 4, 222, 0.28), transparent 65%),
-        linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
-    backdrop-filter: blur(22px) saturate(150%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 40px 80px -50px rgba(192, 4, 222, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 32px;
+  background:
+    radial-gradient(90% 120% at 50% 0%, rgba(192, 4, 222, 0.28), transparent 65%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 40px 80px -50px rgba(192, 4, 222, 0.9);
 }
 
 .ios-page .join-now__main p {
-    color: rgba(246, 246, 246, 0.65);
-    font-size: 17px;
-    line-height: 1.6;
+  color: rgba(246, 246, 246, 0.65);
+  font-size: 17px;
+  line-height: 1.6;
 }
 
 /* ---------- Mobile polish ---------- */
 @media (max-width: 767px) {
-    .ios-page .banner-top.style-2 .banner-top__content .content-list li {
-        padding: 14px 8px;
-        border-radius: 18px;
-    }
+  .ios-page .banner-top.style-2 .banner-top__content .content-list li {
+    padding: 14px 8px;
+    border-radius: 18px;
+  }
 
-    .ios-page .creation .rig-card {
-        border-radius: 22px;
-    }
+  .ios-page .creation .rig-card {
+    border-radius: 22px;
+  }
 
-    .ios-page .creation .rig-card .rig-card__media {
-        border-radius: 16px;
-    }
+  .ios-page .creation .rig-card .rig-card__media {
+    border-radius: 16px;
+  }
 
-    .ios-page .document.style-1 .box-document .content {
-        height: auto;
-        min-height: 118px;
-        padding: 12px 6px 8px;
-        gap: 8px;
-    }
+  .ios-page .document.style-1 .box-document .content {
+    height: auto;
+    min-height: 118px;
+    padding: 12px 6px 8px;
+    gap: 8px;
+  }
 
-    /* Touch devices: show the download link without needing hover */
-    .ios-page .document.style-1 .box-document .content .icon {
-        opacity: 1;
-        visibility: visible;
-        margin-bottom: 0;
-    }
+  /* Touch devices: show the download link without needing hover */
+  .ios-page .document.style-1 .box-document .content .icon {
+    opacity: 1;
+    visibility: visible;
+    margin-bottom: 0;
+  }
 
-    .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle,
-    .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle.active {
-        padding: 16px 18px;
-        border-radius: 18px;
-    }
+  .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle,
+  .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle.active {
+    padding: 16px 18px;
+    border-radius: 18px;
+  }
 
-    .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle .toggle-title {
-        padding-right: 30px;
-    }
+  .ios-page .section-faq.style-2 .faq__content .flat-tabs .content-tab .flat-toggle .toggle-title {
+    padding-right: 30px;
+  }
 
-    .ios-page .join-now__main {
-        border-radius: 26px;
-    }
+  .ios-page .join-now__main {
+    border-radius: 26px;
+  }
 }
 </style>
 
@@ -2342,7 +2504,7 @@ onUnmounted(() => {
   text-align: left;
 }
 
-#boostModal .boost-modal .m_btn_left > img {
+#boostModal .boost-modal .m_btn_left>img {
   flex: 0 0 auto;
   height: 40px !important;
   width: 40px;
@@ -2371,8 +2533,7 @@ onUnmounted(() => {
 }
 
 #boostModal .boost-modal .m_btn_left p img {
-  height: 15px !
-important;
+  height: 15px ! important;
   width: 15px;
   margin: 0 !important;
   padding: 0;
@@ -2528,6 +2689,7 @@ important;
   background: rgba(255, 255, 255, 0.32);
   transform: rotate(90deg);
 }
+
 /* ---------- Body ---------- */
 #buyToken .buy-sheet__body {
   padding: 18px 22px 26px !important;
@@ -2860,7 +3022,7 @@ important;
   box-shadow: 0 8px 24px -18px rgba(192, 4, 222, 0.6);
 }
 
-.mobile-wallet__card > img {
+.mobile-wallet__card>img {
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
@@ -3084,11 +3246,13 @@ important;
   z-index: 1050;
   padding: 16px;
 }
+
 .wb-modal {
   position: relative;
   width: 100%;
   max-width: 460px;
 }
+
 .wb-modal__close {
   position: absolute;
   top: -12px;
@@ -3102,7 +3266,43 @@ important;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------------------------------------------------------------------------
+   Buy Token button — filled background (magenta → violet, same palette as the
+   #buyToken sheet) so it reads as the primary action next to White Paper.
+   NOTE: design-system.css forces `background: rgba(255,255,255,.72) !important`
+   on `.dashboard.mining-page .group-button .btn-action-outline`, so these rules
+   need !important (and an extra class) to win.
+   ------------------------------------------------------------------------- */
+.mining-page .group-button a.buy-token-btn,
+.dashboard.mining-page .group-button a.buy-token-btn {
+  background: linear-gradient(135deg, #c004de 0%, #7b1fd4 50%, #3f26d9 100%) !important;
+  background-clip: padding-box !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px -12px rgba(192, 4, 222, 0.9) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.mining-page .group-button a.buy-token-btn:hover,
+.mining-page .group-button a.buy-token-btn:focus-visible,
+.dashboard.mining-page .group-button a.buy-token-btn:hover,
+.dashboard.mining-page .group-button a.buy-token-btn:focus-visible {
+  background: linear-gradient(135deg, #d81ee6 0%, #8b2be0 50%, #4b33e6 100%) !important;
+  color: #ffffff !important;
+  filter: brightness(1.08);
+  box-shadow: 0 14px 30px -12px rgba(192, 4, 222, 1) !important;
+}
+
+.mining-page .group-button a.buy-token-btn:active {
+  transform: scale(0.98);
+}
+
+/* Keep the slide-in fill effect on top of the gradient background */
+.mining-page .group-button a.buy-token-btn::before {
+  background: rgba(255, 255, 255, 0.18);
+  z-index: 0;
 }
 </style>
-
